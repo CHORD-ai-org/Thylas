@@ -90,6 +90,14 @@ export function isFileKind(value: unknown): value is FileKind {
   return typeof value === 'string' && (FILE_KINDS as readonly string[]).includes(value);
 }
 
+/** Extension decides the kind; browser MIME types are not trustworthy enough. */
+export function fileKindFromName(name: string): FileKind | null {
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot === name.length - 1) return null;
+  const ext = name.slice(dot + 1).toLowerCase();
+  return isFileKind(ext) ? ext : null;
+}
+
 /** Header values are URL-encoded because HTTP headers cannot carry Unicode. */
 export function decodeFileName(raw: string | undefined): string | null {
   if (!raw) return null;

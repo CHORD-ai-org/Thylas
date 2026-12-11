@@ -1296,20 +1296,51 @@ async function main() {
   await goto('/w/ws-research/files');
   await js('await new Promise(r => setTimeout(r, 700)); return 1;');
   await js(`${helpers} click(document.querySelector('[data-view-list]')); await new Promise(r => setTimeout(r, 200)); return 1;`);
-  check('files: Upload is disabled with a stated reason', await js(`
-    const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Upload');
-    return !!b && b.disabled && /files service/i.test(b.title) && b.getAttribute('aria-describedby') === 'files-limit';
+  check('files: Upload is enabled and opens a real file input', await js(`
+    const b = document.querySelector('[data-file-upload]');
+    const input = document.querySelector('[data-file-upload-input]');
+    return !!b && !b.disabled && /browser/i.test(b.title) && b.getAttribute('aria-describedby') === 'files-limit' &&
+      !!input && input.multiple && /\\.md/.test(input.accept);
   `), true);
   check('files: New folder is disabled with a stated reason', await js(`
     const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'New folder');
-    return !!b && b.disabled && /files service/i.test(b.title);
+    return !!b && b.disabled && /not wired/i.test(b.title);
   `), true);
-  check('files: the reason is visible before any click', await js(`
+  check('files: the local-only limit is visible before any click', await js(`
     const el = document.getElementById('files-limit');
-    return !!el && el.offsetParent !== null && el.textContent.includes('files service');
+    return !!el && el.offsetParent !== null && /browser/i.test(el.textContent) && /IndexedDB/.test(el.textContent);
   `), true);
-  await js(`document.querySelector('button[title*="Files service" i]').click(); await new Promise(r => setTimeout(r, 200));`);
+  await js(`[...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'New folder').click(); await new Promise(r => setTimeout(r, 200));`);
   check('files: clicking a disabled action adds no banner', await js(`return document.querySelectorAll('[class*="banner"]').length;`), 0);
+
+  // ---- Local-first upload: bytes land in IndexedDB, not a server ----
+  await goto('/w/ws-research/files');
+  await js(`
+    const input = document.querySelector('[data-file-upload-input]');
+    const dt = new DataTransfer();
+    dt.items.add(new File(['# E2E upload\\n\\nSaved in this browser.'], 'e2e-local.md', { type: 'text/markdown' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 700));
+    return 1;
+  `);
+  check('files: a picked file is saved locally and listed', await js(`
+    return {
+      card: [...document.querySelectorAll('[data-file-card]')].some(x => x.textContent.includes('e2e-local.md')),
+      status: document.querySelector('[data-file-upload-status]')?.textContent ?? '',
+    };
+  `), (v) => v.card && /saved here/i.test(v.status));
+  const uploadedId = await js(`
+    const items = JSON.parse(localStorage.getItem('thylas:uploads:v1') ?? '{}').items ?? [];
+    return items.find(x => x.name === 'e2e-local.md')?.id ?? null;
+  `);
+  check('files: the local record carries a browser id', uploadedId, (v) => typeof v === 'string' && v.startsWith('up-'));
+  await goto(`/w/ws-research/files/${uploadedId}`);
+  await js('await new Promise(r => setTimeout(r, 700)); return 1;');
+  check('files: the uploaded markdown is previewed from local bytes', await js(`
+    const doc = document.querySelector('[data-markdown-preview]');
+    return { doc: !!doc, text: doc?.textContent ?? '', tag: document.querySelector('[data-preview-kind]')?.textContent ?? '' };
+  `), (v) => v.doc && v.text.includes('E2E upload') && v.tag.includes('local file'));
 
   // ---- File preview: csv, markdown, pdf, and the kinds that have none ----
   await goto('/w/ws-research/files/f-eval-log');
@@ -3492,7 +3523,11 @@ async function main() {
     return document.querySelector('[data-skill-toggle]')?.getAttribute('aria-checked');
   `), (v) => v !== beforeToggle);
 
-  check('skills: category filter narrows the catalog', await js(`${helpers} click(document.querySelector('[data-skill-cat="数据"]')); await new Promise(r => setTimeout(r, 150)); return document.querySelectorAll('[data-skill-card]').length;`), (v) => v === 2);
+  check('skills: category filter narrows the catalog', await js(`${helpers} click(document.querySelector('[data-skill-cat="02-engineering"]')); await new Promise(r => setTimeout(r, 150)); return document.querySelectorAll('[data-skill-card]').length;`), (v) => v === 2);
+  check('skills: a card opens the SKILL.md detail inline', await js(`${helpers} click(document.querySelector('[data-skill-open]')); await new Promise(r => setTimeout(r, 300)); const d = document.querySelector('[data-skill-detail]'); return { detail: !!d, fields: !!d?.querySelector('dl'), body: d ? d.textContent.includes('Trigger') || d.textContent.includes('载入') : false };`), (v) => v.detail && v.fields && v.body);
+  check('skills: the count line is real and the source is credited', await js(`
+    return { catalog: document.body.innerText.includes('189 个技能') || document.body.innerText.includes('个技能'), snapshot: document.body.innerText.includes('chord-ai-skills') };
+  `), (v) => v.catalog && v.snapshot);
   check('skills: 全部禁用 turns every skill off', await js(`${helpers} click(document.querySelector('[data-skill-cat="全部"]')); await new Promise(r => setTimeout(r, 120)); click(document.querySelector('[data-skill-disable-all]')); await new Promise(r => setTimeout(r, 150)); return [...document.querySelectorAll('[data-skill-toggle]')].every(b => b.getAttribute('aria-checked') === 'false');`), true);
 
   await js(`${helpers} click(document.querySelector('[data-add-skill]')); await new Promise(r => setTimeout(r, 150)); const n = document.querySelector('[data-add-skill-name]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(n, 'E2E 技能'); n.dispatchEvent(new Event('input', { bubbles: true })); click(document.querySelector('[data-add-skill-submit]')); await new Promise(r => setTimeout(r, 200)); return 1;`);

@@ -569,6 +569,14 @@
   color: var(--ink-3);
 }
 
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .searchInput {
   height: 28px;
   width: 180px;

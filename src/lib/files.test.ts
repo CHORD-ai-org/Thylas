@@ -5,6 +5,7 @@ import {
   FILE_MAX_BYTES,
   decodeFileName,
   fileFailure,
+  fileKindFromName,
   isFileKind,
   isSafeSegment,
   statusForFile,
@@ -47,6 +48,14 @@ describe('files contract', () => {
     expect(isFileKind('pdf')).toBe(true);
     expect(isFileKind('exe')).toBe(false);
     expect(isFileKind(null)).toBe(false);
+  });
+
+  it('reads the kind from the extension', () => {
+    expect(fileKindFromName('Report.FINAL.pdf')).toBe('pdf');
+    expect(fileKindFromName('data.csv')).toBe('csv');
+    expect(fileKindFromName('tool.exe')).toBeNull();
+    expect(fileKindFromName('.md')).toBeNull();
+    expect(fileKindFromName('md')).toBeNull();
   });
 
   it('decodes a header file name and rejects junk', () => {

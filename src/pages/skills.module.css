@@ -232,3 +232,109 @@
   gap: 8px;
   justify-content: flex-end;
 }
+
+/* ---- catalog cards: open button, status chips, detail (REPO-PLAN P0-3) ---- */
+
+.cardOpen {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-right: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: var(--t-mono-s);
+  letter-spacing: var(--track-label);
+  color: var(--ink-2);
+}
+
+.statusOn::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.statusOn[data-skill-status='ready']::before,
+.statusOn[data-skill-status='reused']::before {
+  background: var(--ok);
+}
+
+.statusOn[data-skill-status='blocked'] {
+  color: var(--error);
+}
+
+.statusOn[data-skill-status='blocked']::before {
+  background: var(--error);
+}
+
+.detail {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.fields dt {
+  font: var(--t-mono-s);
+  letter-spacing: var(--track-label);
+  color: var(--ink-3);
+}
+
+.fields dd {
+  margin: 0;
+  font: var(--t-ui);
+  color: var(--ink-2);
+}
+
+.detailSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detailHeading {
+  margin: 0;
+  font: var(--t-meta);
+  color: var(--ink-3);
+}
+
+.detailText {
+  margin: 0;
+  font: var(--t-ui);
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.detailNote {
+  margin: 0;
+  font: var(--t-caption);
+  color: var(--ink-3);
+}
+
+.provenance {
+  margin: 16px 0 0;
+  font: var(--t-caption);
+  color: var(--ink-3);
+}

@@ -3,38 +3,58 @@ import { PlainLayout } from '../shell/layouts';
 import { Button, EmptyState, SectionLabel } from '../components/ui';
 import { IconPlus, IconSearch, IconSkill } from '../components/icons';
 import {
-  SKILL_CATEGORIES,
+  CATALOG_CATEGORIES,
+  CATALOG_META,
+  CATALOG_SKILLS,
   createSkill,
+  isOfficialEnabled,
   removeSkill,
+  repoUrlFor,
   setAllEnabled,
-  toggleSkill,
+  toggleMine,
+  toggleOfficial,
   useSkills,
-  type Skill,
+  type MineSkill,
+  type OfficialSkill,
 } from '../state/skills';
 import s from './skills.module.css';
 
+const STATUS_LABEL: Record<string, string> = {
+  referenced: '外部引用',
+  draft: '草稿',
+  ready: '已实战',
+  reused: '已复用',
+  blocked: '受阻',
+};
+
 /**
- * Skills page (roadmap P0-4): my skills first, official catalog below. The
- * toggles really enable and disable — nothing here is a decorative switch
- * (interaction contract). The catalog content is sample data (see
- * `state/skills.ts`); there is no billing, so nothing is ever "plan-locked".
+ * Skills page (REPO-PLAN P0-2/P0-3): the official catalog is vendored from
+ * the upstream chord-ai-skills repo (`data/skills-catalog.json`), my skills
+ * live in the local store. Toggles really enable and disable; a blocked skill
+ * is visibly locked with its status as the reason. Card click expands the
+ * SKILL.md detail inline — no modal. Visual spec: REPO-PLAN §9.
  */
 export function SkillsPage() {
   const state = useSkills();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('全部');
   const [adding, setAdding] = useState(false);
+  const [openName, setOpenName] = useState<string>('');
 
   const needle = query.trim().toLowerCase();
-  const match = (skill: Skill) =>
-    (needle === '' ||
-      skill.name.toLowerCase().includes(needle) ||
-      skill.description.toLowerCase().includes(needle)) &&
-    (category === '全部' || skill.category === category);
+  const match = (name: string, description: string, cat: string) =>
+    (needle === '' || name.toLowerCase().includes(needle) || description.toLowerCase().includes(needle)) &&
+    (category === '全部' || cat === category);
 
-  const mine = useMemo(() => state.skills.filter((x) => x.source === 'mine' && match(x)), [state.skills, needle, category]);
-  const official = useMemo(() => state.skills.filter((x) => x.source === 'official' && match(x)), [state.skills, needle, category]);
-  const anyEnabled = state.skills.some((x) => x.enabled);
+  const mine = useMemo(
+    () => state.mine.filter((x) => match(x.name, x.description, x.category)),
+    [state.mine, needle, category],
+  );
+  const official = useMemo(
+    () => CATALOG_SKILLS.filter((x) => match(x.name, x.description, x.path.split('/')[1] ?? '')),
+    [needle, category],
+  );
+  const enabledCount = CATALOG_SKILLS.filter((x) => isOfficialEnabled(x, state)).length;
 
   return (
     <PlainLayout wide>
@@ -82,7 +102,7 @@ export function SkillsPage() {
           ) : (
             <ul className={s.grid}>
               {mine.map((skill) => (
-                <SkillCard key={skill.id} skill={skill} mine />
+                <MineCard key={skill.id} skill={skill} />
               ))}
             </ul>
           )}
@@ -92,8 +112,8 @@ export function SkillsPage() {
           <div className={s.sectionHead}>
             <SectionLabel>官方技能</SectionLabel>
             <span className={s.count}>
-              {official.length} 个技能
-              {anyEnabled ? (
+              {official.length} 个技能 · {enabledCount} 个已启用
+              {enabledCount > 0 ? (
                 <>
                   {' · '}
                   <button
@@ -110,18 +130,21 @@ export function SkillsPage() {
           </div>
 
           <div className={s.cats} role="group" aria-label="分类">
-            {(['全部', ...SKILL_CATEGORIES] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className={[s.cat, category === cat ? s.catOn : ''].join(' ').trim()}
-                aria-pressed={category === cat}
-                onClick={() => setCategory(cat)}
-                data-skill-cat={cat}
-              >
-                {cat}
-              </button>
-            ))}
+            {['全部', ...CATALOG_CATEGORIES.map((c) => c.id)].map((cat) => {
+              const label = cat === '全部' ? '全部' : CATALOG_CATEGORIES.find((c) => c.id === cat)?.label ?? cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  className={[s.cat, category === cat ? s.catOn : ''].join(' ').trim()}
+                  aria-pressed={category === cat}
+                  onClick={() => setCategory(cat)}
+                  data-skill-cat={cat}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
 
           {official.length === 0 ? (
@@ -129,51 +152,162 @@ export function SkillsPage() {
           ) : (
             <ul className={s.grid}>
               {official.map((skill) => (
-                <SkillCard key={skill.id} skill={skill} />
+                <OfficialCard
+                  key={skill.name}
+                  skill={skill}
+                  enabled={isOfficialEnabled(skill, state)}
+                  open={openName === skill.name}
+                  onOpen={() => setOpenName((v) => (v === skill.name ? '' : skill.name))}
+                />
               ))}
             </ul>
           )}
+          <p className={s.provenance}>
+            来源 chord-ai-skills（MIT）· 快照 {CATALOG_META.fetchedAt.slice(0, 10)} · commit{' '}
+            {CATALOG_META.commit.slice(0, 7)}
+          </p>
         </section>
       </div>
     </PlainLayout>
   );
 }
 
-function SkillCard({ skill, mine = false }: { skill: Skill; mine?: boolean }) {
+function SkillToggle({
+  name,
+  enabled,
+  blocked,
+  onToggle,
+}: {
+  name: string;
+  enabled: boolean;
+  blocked: boolean;
+  onToggle: () => void;
+}) {
   return (
-    <li className={s.card} data-skill-card={skill.id} data-enabled={skill.enabled || undefined}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={enabled}
+      aria-label={`${name} 启用`}
+      disabled={blocked}
+      title={blocked ? 'status: blocked — 技能声明了未满足的依赖' : undefined}
+      className={[s.switch, enabled ? s.switchOn : ''].join(' ').trim()}
+      onClick={onToggle}
+      data-skill-toggle={name}
+    >
+      <span className={s.knob} />
+    </button>
+  );
+}
+
+function MineCard({ skill }: { skill: MineSkill }) {
+  return (
+    <li className={s.card} data-skill-card={skill.name} data-enabled={skill.enabled || undefined}>
       <div className={s.cardTop}>
         <span className={s.cardIcon}>
           <IconSkill size={13} />
         </span>
         <span className={s.cardName}>{skill.name}</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={skill.enabled}
-          aria-label={`${skill.name} 启用`}
-          className={[s.switch, skill.enabled ? s.switchOn : ''].join(' ').trim()}
-          onClick={() => toggleSkill(skill.id)}
-          data-skill-toggle={skill.id}
-        >
-          <span className={s.knob} />
-        </button>
+        <SkillToggle name={skill.name} enabled={skill.enabled} blocked={false} onToggle={() => toggleMine(skill.id)} />
       </div>
       <p className={s.cardDesc}>{skill.description || '—'}</p>
       <div className={s.cardFoot}>
         <span className={s.cardCat}>{skill.category}</span>
-        {mine ? (
-          <button
-            type="button"
-            className={s.link}
-            onClick={() => removeSkill(skill.id)}
-            data-skill-remove={skill.id}
-          >
-            删除
-          </button>
-        ) : null}
+        <button type="button" className={s.link} onClick={() => removeSkill(skill.id)} data-skill-remove={skill.name}>
+          删除
+        </button>
       </div>
     </li>
+  );
+}
+
+function OfficialCard({
+  skill,
+  enabled,
+  open,
+  onOpen,
+}: {
+  skill: OfficialSkill;
+  enabled: boolean;
+  open: boolean;
+  onOpen: () => void;
+}) {
+  const blocked = skill.status === 'blocked';
+  return (
+    <li className={s.card} data-skill-card={skill.name} data-enabled={enabled || undefined}>
+      <div className={s.cardTop}>
+        <button
+          type="button"
+          className={s.cardOpen}
+          onClick={onOpen}
+          aria-expanded={open}
+          data-skill-open={skill.name}
+        >
+          <span className={s.cardIcon}>
+            <IconSkill size={13} />
+          </span>
+          <span className={s.cardName}>{skill.name}</span>
+        </button>
+        <SkillToggle name={skill.name} enabled={enabled} blocked={blocked} onToggle={() => toggleOfficial(skill.name)} />
+      </div>
+      <p className={s.cardDesc}>{skill.description || '—'}</p>
+      <div className={s.cardFoot}>
+        <span className={[s.status, s.statusOn].join(' ')} data-skill-status={skill.status}>
+          {STATUS_LABEL[skill.status] ?? skill.status}
+        </span>
+        <a className={s.link} href={repoUrlFor(skill.path)} target="_blank" rel="noreferrer">
+          来源
+        </a>
+      </div>
+      {open ? <SkillDetail skill={skill} /> : null}
+    </li>
+  );
+}
+
+/** SKILL.md body rendered as plain sections — no markdown dependency. */
+function SkillDetail({ skill }: { skill: OfficialSkill }) {
+  const [body, setBody] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  if (body === null && error === '') {
+    void import('../data/skills-bodies.json')
+      .then((mod) => setBody((mod.default as Record<string, string>)[skill.name] ?? ''))
+      .catch(() => setError('正文快照未能载入。'));
+  }
+  const sections = (body ?? '')
+    .split(/\n(?=## )/)
+    .map((chunk) => {
+      const at = chunk.indexOf('\n');
+      return {
+        heading: chunk.slice(0, at === -1 ? undefined : at).replace(/^##\s*/, ''),
+        text: at === -1 ? '' : chunk.slice(at + 1).trim(),
+      };
+    })
+    .filter((sec) => sec.heading !== '');
+  return (
+    <div className={s.detail} data-skill-detail={skill.name}>
+      <dl className={s.fields}>
+        <dt>inputs</dt>
+        <dd>{skill.inputs || '—'}</dd>
+        <dt>outputs</dt>
+        <dd>{skill.outputs || '—'}</dd>
+        <dt>fails_when</dt>
+        <dd>{skill.failsWhen || '—'}</dd>
+        <dt>verify</dt>
+        <dd>{skill.verify || '—'}</dd>
+      </dl>
+      {error !== '' ? (
+        <p className={s.detailNote}>{error}</p>
+      ) : body === null ? (
+        <p className={s.detailNote}>载入正文…</p>
+      ) : (
+        sections.map((sec) => (
+          <div key={sec.heading} className={s.detailSection}>
+            <h3 className={s.detailHeading}>{sec.heading}</h3>
+            <p className={s.detailText}>{sec.text}</p>
+          </div>
+        ))
+      )}
+    </div>
   );
 }
 
@@ -186,7 +320,7 @@ function AddSkillForm({
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<string>(SKILL_CATEGORIES[0]);
+  const [category, setCategory] = useState('我的');
   return (
     <form
       className={s.form}
@@ -213,18 +347,13 @@ function AddSkillForm({
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
-      <select
+      <input
         className={s.formInput}
+        placeholder="分类"
         aria-label="分类"
         value={category}
         onChange={(e) => setCategory(e.target.value)}
-      >
-        {SKILL_CATEGORIES.map((cat) => (
-          <option key={cat} value={cat}>
-            {cat}
-          </option>
-        ))}
-      </select>
+      />
       <div className={s.formActions}>
         <Button size="sm" onClick={onDone} variant="ghost" type="button">
           取消

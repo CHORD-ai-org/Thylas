@@ -1,10 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { routes } from '../lib/routes';
 import type { Tab } from '../lib/tabs';
 import { filesInFolder, foldersIn, getFile, getWorkspace, filesIn } from '../data/selectors';
 import type { FileItem } from '../data/types';
 import { useApp, useRegisterTab } from '../state/app';
+import {
+  uploadFile,
+  uploadFileItem,
+  uploadsIn,
+  useUploadObjectUrl,
+  useUploads,
+  whenUploadsHydrated,
+} from '../state/uploads';
+
 import { Button, EmptyState, Field, TypeGlyph, Badge } from '../components/ui';
 import { IconBoards, IconChevron, IconDisclosure, IconFolder, IconNote, IconUpload } from '../components/icons';
 import { WorkspaceLayout } from '../shell/layouts';
@@ -18,6 +27,7 @@ type RowItem =
 
 function sourceLabel(file: FileItem): string {
   if (file.source.kind === 'produced') return `produced · ${file.source.runLabel}`;
+  if (file.id.startsWith('up-')) return 'uploaded · this browser';
   return file.source.kind;
 }
 
@@ -96,15 +106,41 @@ export function FilesPage() {
   const { panelOpen, togglePanel, tabs, closeObjectTab } = useApp();
   const ws = getWorkspace(wsId);
   const folders = foldersIn(wsId);
+  const uploads = useUploads();
+  const uploadInput = useRef<HTMLInputElement>(null);
+  const [uploadMessage, setUploadMessage] = useState('');
   const [folderId, setFolderId] = useState<string | null>(folders[0]?.id ?? null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string[]>(folders.map((f) => f.id));
+
   /* Materials view (P0-3): the design's thumbnail grid, with the dense list
      kept as a switch — both are projections of the same files. */
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [query, setQuery] = useState('');
 
-  const rows = useMemo(() => filesInFolder(wsId, folderId), [wsId, folderId]);
+  useEffect(() => {
+    void whenUploadsHydrated();
+  }, []);
+
+  const rows = useMemo(() => {
+    const local = uploadsIn(wsId, folderId).map((item) => uploadFileItem(item));
+    return [...filesInFolder(wsId, folderId), ...local];
+  }, [wsId, folderId, uploads]);
+
+  const upload = async (picked: FileList | null) => {
+    if (!picked?.length) return;
+    const results = [];
+    for (const file of Array.from(picked)) {
+      results.push(await uploadFile(file, file, wsId, folderId));
+    }
+    const saved = results.filter((r) => r.ok).length;
+    const firstFailure = results.find((r) => !r.ok);
+    setUploadMessage(
+      `${saved} saved here.${firstFailure && !firstFailure.ok ? ` ${firstFailure.message}` : ''}`,
+    );
+    if (uploadInput.current) uploadInput.current.value = '';
+  };
+
   const tombstones = useMemo(
     () =>
       (tabs[`ws:${wsId}`] ?? []).filter(
@@ -124,6 +160,11 @@ export function FilesPage() {
           (it.kind === 'file' ? it.file.name : it.tab.label).toLowerCase().includes(needle),
         );
   }, [rows, tombstones, query]);
+
+  const filesForFolder = (id: string): FileItem[] => [
+    ...filesInFolder(wsId, id),
+    ...uploadsIn(wsId, id).map((item) => uploadFileItem(item)),
+  ];
 
   useEffect(() => {
     setFolderId(folders[0]?.id ?? null);
@@ -214,12 +255,23 @@ export function FilesPage() {
               列表
             </button>
           </span>
+          <input
+            ref={uploadInput}
+            type="file"
+            multiple
+            accept=".pdf,.csv,.md,.parquet,.json,.png,.txt"
+            className={s.hiddenInput}
+            aria-label="Upload files to this browser"
+            data-file-upload-input
+            onChange={(e) => void upload(e.currentTarget.files)}
+          />
           <Button
             size="sm"
             icon={<IconUpload size={13} />}
-            disabled
-            title="Files service is running — upload is not wired in this UI yet"
+            onClick={() => uploadInput.current?.click()}
+            title="Save files in this browser"
             aria-describedby="files-limit"
+            data-file-upload
           >
             Upload
           </Button>
@@ -227,7 +279,7 @@ export function FilesPage() {
             size="sm"
             variant="ghost"
             disabled
-            title="Files service is running — upload is not wired in this UI yet"
+            title="Folder creation is not wired in this UI yet"
             aria-describedby="files-limit"
           >
             New folder
@@ -240,14 +292,14 @@ export function FilesPage() {
         </div>
       </div>
 
-      <p className={g.limit} id="files-limit">
-        The files service is running, but this UI still reads seed data; upload and folders are not wired yet.
+      <p className={g.limit} id="files-limit" role="status" data-file-upload-status>
+        {uploadMessage || 'Uploads are saved in this browser (IndexedDB); server sync is not wired.'}
       </p>
 
       <div className={s.body}>
         <nav className={s.tree} aria-label="Folders" data-scroll-region="files-tree">
           {folders.map((folder) => {
-            const count = filesInFolder(wsId, folder.id).length;
+            const count = filesForFolder(folder.id).length;
             const isOpen = expanded.includes(folder.id);
             const active = folder.id === folderId;
             return (
@@ -284,7 +336,7 @@ export function FilesPage() {
                 </div>
                 {isOpen ? (
                   <div className={s.treeChildren}>
-                    {filesInFolder(wsId, folder.id)
+                    {filesForFolder(folder.id)
                       .slice(0, 4)
                       .map((file) => (
                         <button
@@ -307,7 +359,7 @@ export function FilesPage() {
             );
           })}
           <p className={s.treeFoot}>
-            {filesIn(wsId).length} files · {folders.length} folders
+            {filesIn(wsId).length + uploadsIn(wsId).length} files · {folders.length} folders
           </p>
         </nav>
 
@@ -444,8 +496,16 @@ export function FilesPage() {
 export function FileDetailPage() {
   const { wsId = '', fileId = '' } = useParams();
   const navigate = useNavigate();
-  const file = getFile(fileId);
+  const uploads = useUploads();
+  const upload = uploads.find((item) => item.id === fileId);
+  const uploadUrl = useUploadObjectUrl(upload?.id);
+
+  const file = getFile(fileId) ?? (upload ? uploadFileItem(upload, uploadUrl) : undefined);
   const ws = getWorkspace(wsId);
+
+  useEffect(() => {
+    void whenUploadsHydrated();
+  }, []);
 
   useRegisterTab(
     `ws:${wsId}`,
@@ -475,12 +535,12 @@ export function FileDetailPage() {
       </div>
 
       {file.preview ? (
-        <PreviewPane file={file} preview={file.preview} />
+        <PreviewPane file={file} preview={file.preview} local={upload !== undefined} />
       ) : (
         <div className={s.sheetWrap}>
           <div className={s.sheet}>
-            <p className={s.sheetLine}>No file bytes are stored in this build.</p>
-            <p className={s.sheetHint}>No preview in this build.</p>
+            <p className={s.sheetLine}>{upload ? 'This file is stored in this browser.' : 'No file bytes are stored in this build.'}</p>
+            <p className={s.sheetHint}>{upload ? 'This file type has no preview yet.' : 'No preview in this build.'}</p>
             <div className={s.sheetRule} />
             <div className={s.sheetFields}>
               <Field label="Kind">{file.kind.toUpperCase()}</Field>

@@ -1,7 +1,8 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-11-23
-> **Active task:** Project 执行（设计文档已成书 + PDF，进入 P0–P4 实现）。
+> Last updated: 2026-12-12
+> **Active task:** Work record persisted locally — current uncommitted work inventoried below. No code changed this round.
+> Prior task (2026-11-23, retained): Project 执行（设计文档已成书 + PDF，进入 P0–P4 实现）。
 > **P0 骨架 ✅（11-23）**：projects/project_connections/project_members 三表 + migration 0003/0004、
 > files.project_id（空=未归类）、`/api/projects` CRUD + 连接器健康检查（local-folder 探针）、
 > H1 门禁链测试过（连接→解析→改名→标失效→修复，卡存活）；全量 625 测试 + tsc 干净。
@@ -65,6 +66,41 @@ Do NOT silently convert proposals into finalized architecture.
 - Reusable: Artifact page trio, ChatCore, `useWorkspaces`, artifacts store.
 - WAM not connected; no runtime status; conversation is the only live surface.
 - `docs/product/gsc/MANIFESTO.md` (2026-11-15): GSC (Global Shared Context) manifesto — the persistent/shared-context infrastructure charter. Directly relevant to Phase 3 (Functional Collaboration Model → shared context) and to coworker ↔ artifact context exchange. GSC is declared independent of WAM/Thylas/Coworkers; Thylas+Coworkers are consumers, not owners.
+
+---
+# Active work record (2026-12-12)
+
+Scope: first persist user-authored app content locally. `.workbuddy/memory/2026-12-12.md` holds the founder's clarification: "我在里面写的东西先存在本地" = app user input, not a work log. Verified by git status + file reads.
+
+## 2026-12-12 — Local-first upload (implemented)
+- User's ask: uploads must be saved locally first. `Files.tsx` Upload is live: hidden multi-file input, kind/size validation, no server call.
+- New `src/state/uploads.ts`: metadata envelope `thylas:uploads:v1` (synchronous list), bytes in `src/services/files/localDb.ts` (IndexedDB `thylas-uploads/uploads`), memory fallback for tests. Hydration drops mirror rows without bytes and restores rows from bytes after a localStorage wipe.
+- Upload rules: extension sets kind (pdf/csv/md/parquet/json/png/txt); 100 MB cap from `src/lib/files.ts`; name/path/id validation; per-file failures reported in the limit line. `local` provenance shown in list/detail and preview bar.
+- `Files.tsx` merges uploads into folder tree/counts/grid/list; `FileDetailPage` resolves an upload by id and previews its blob URL. CSV/MD/PDF preview works from local bytes; png/txt/parquet/json show a facts sheet.
+- Evidence: `npm run check` clean; `npm test` 80 files / 718 tests green (+5 upload, +1 kind helper); `npm run e2e` 383/383 green (+3 upload checks incl. reload persisting a markdown file).
+- Not done: server sync, delete/upload status UI beyond the limit line, folder creation, drag-drop, S3/N3 signed direct upload. `/api/files` untouched.
+
+## Uncommitted working tree
+- Modified: `scripts/ui-checks.mjs`, `src/pages/Skills.tsx`, `src/pages/skills.module.css`, `src/state/skills.ts`, `src/state/skills.test.ts`.
+- Untracked: `docs/development/skills-materials/REPO-PLAN.md`, `docs/research/conversational-canvas/` (00–06), `scripts/lib/skill-frontmatter.{mjs,d.mts}`, `scripts/sync-skills-catalog.mjs`, `src/data/skills-{catalog,bodies}.json`, `src/lib/hash.{ts,test.ts}`, `src/pages/boards/change-set.{ts,test.ts}`, `src/services/skill-frontmatter.test.ts`.
+- Branch `main` in sync with `origin/main`; last commit 2026-11-24 `3a170c6 test(coworkers): journey scripts J1 + J2`.
+
+## Work in progress (concrete state)
+1. Skills page → real upstream catalog.
+   - `REPO-PLAN.md`: [P] proposal; Q1–Q5 recommended defaults; P0/P1/K split; §9 visual checklist.
+   - Snapshot: 189 SKILL.md entries from `CHORD-ai-org/chord-ai-skills` commit `b88e9f0…`, fetched 2026-11-24T13:13:50Z. `skills-bodies.json` holds full bodies.
+   - `src/state/skills.ts` v2: official catalog read-only; `mine` + `enabled` map in `thylas:skills:v1`; v1 data migrated (only `source:'mine'` kept); blocked skills never toggleable.
+   - `Skills.tsx`: 8 real categories, count line, status badges, inline SKILL.md detail, source credit. `ui-checks.mjs`: updated category selector + detail/count/credit assertions.
+   - Parser `scripts/lib/skill-frontmatter.mjs` mirrors upstream `build_release_index.py`; tests for hash, frontmatter, skills state exist but were not run.
+2. Conversational Canvas.
+   - `docs/research/conversational-canvas/00–06` archived; `04-schema-drafts.md` updated 2026-12-07, marks `prepareChangeSet`/`commitChangeSet` implemented and tested but **not wired to store/API/UI**.
+   - `src/pages/boards/change-set.ts` + `hash.ts`: pure, all-or-nothing change set bound to `base.revision` + `base.sceneHash` + `approvalHash`; tests 21 + 5 cases. Open: where ChangeSet persists (board store is localStorage).
+3. Coworkers C4 already committed 2026-11-24 (state machine → sessions → local coordinator → adversarial five → UI → journeys). No uncommitted Coworker changes.
+
+## Next actions
+- Run `npm run check` + `npm test` before claiming the skills P0 work done (the upload run above passed both; skills P0 itself not re-audited in this round).
+- Decide ChangeSet persistence target; current code never writes.
+- Do not treat REPO-PLAN recommendations as approved product decisions.
 
 ---
 # Task Brief (verbatim)

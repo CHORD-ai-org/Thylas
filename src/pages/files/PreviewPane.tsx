@@ -10,11 +10,19 @@ type Loaded = { status: 'loading' } | { status: 'ready'; text: string } | { stat
 /**
  * The preview surface for one file.
  *
- * Everything here is sample content: the seeds point at files in
- * `public/samples`, and the bar above the preview says so. Which renderer runs
- * is decided by `preview.kind`, not by the extension — the two cannot drift.
+ * Seed files point at files in `public/samples`; uploaded files point at a
+ * browser object URL. The bar says which one it is. Which renderer runs is
+ * decided by `preview.kind`, not by the extension — the two cannot drift.
  */
-export function PreviewPane({ file, preview }: { file: FileItem; preview: FilePreview }) {
+export function PreviewPane({
+  file,
+  preview,
+  local = false,
+}: {
+  file: FileItem;
+  preview: FilePreview;
+  local?: boolean;
+}) {
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
 
   useEffect(() => {
@@ -42,7 +50,7 @@ export function PreviewPane({ file, preview }: { file: FileItem; preview: FilePr
   return (
     <div className={p.pane} data-preview-kind={preview.kind}>
       <div className={p.paneBar}>
-        <span className={p.sampleTag}>sample file</span>
+        <span className={p.sampleTag}>{local ? 'local file' : 'sample file'}</span>
         <a className={p.rawLink} href={preview.url} target="_blank" rel="noreferrer">
           Open raw file
         </a>
