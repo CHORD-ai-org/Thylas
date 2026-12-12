@@ -79,9 +79,8 @@
 .card {
   /* Soft-surface recipe (visual-refresh T2): tokenized off the frozen
      hardcoded colors it started with. */
-  border: 1px solid transparent;
   border-radius: var(--r-md);
-  box-shadow: var(--shadow-card);
+  box-shadow: inset 0 0 0 1px var(--rim);
   background: var(--bg-surface);
   display: grid;
   grid-template-columns: 1fr auto;

@@ -387,9 +387,11 @@ a.row:active {
   padding-bottom: 6px;
 }
 
+/* The document column speaks in one voice: heading and body are both serif, so
+   a section reads as part of a manuscript rather than as a card label. */
 .sectionTitle {
-  font: var(--t-section);
-  letter-spacing: var(--track-section);
+  font: 500 18px/26px var(--serif);
+  letter-spacing: -0.002em;
   color: var(--ink);
 }
 
@@ -405,12 +407,14 @@ a.row:active {
   opacity: 1;
 }
 
+/* An artifact body is a document, so it speaks in the display serif — the same
+   voice the note reader uses. Chat stays sans: it is a conversation, not a
+   manuscript, and sans scans faster line by line. */
 .sectionBody {
-  font: var(--t-read);
-  line-height: 1.65;
+  font: var(--t-prose);
   color: var(--ink);
   white-space: pre-wrap;
-  max-width: 68ch;
+  max-width: 66ch;
 }
 
 .quiet {
@@ -803,37 +807,58 @@ a.row:active {
   display: flex;
   flex-direction: column;
   height: 100%;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
   color: inherit;
+  transition:
+    background var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease);
 }
 
 .galleryCard:hover,
 .galleryCard:focus-visible {
-  border-color: var(--line-strong);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .galleryCard:hover .coverGlyph {
   transform: translateY(-1px);
 }
 
-/* The cover: six named hues, one ground derived from the hue, one glyph. */
+/* The cover: six named hues, one ground derived from the hue, one sheet on it.
+   The sheet is what turns a coloured block into an object — the glyph alone on
+   a flat tint reads as a category icon, not as something you can open. */
 .cover {
   position: relative;
+  display: block;
+  height: clamp(132px, 15vw, 172px);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--cover) 13%, var(--bg-surface));
+}
+
+.coverSheet {
+  position: absolute;
+  inset: 30% 20% -34%;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: clamp(128px, 15vw, 168px);
-  background: color-mix(in srgb, var(--cover) 13%, var(--bg-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
+  border-radius: 6px;
+  background: #F7F4ED;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.05),
+    0 -10px 24px -14px rgba(0, 0, 0, 0.4);
+  transition: transform var(--dur-base) var(--ease);
+}
+
+.galleryCard:hover .coverSheet {
+  transform: translateY(-3px);
 }
 
 .coverGlyph {
-  color: color-mix(in srgb, var(--cover) 70%, var(--ink));
-  opacity: 0.92;
-  transition: transform var(--dur-fast) var(--ease);
+  color: color-mix(in srgb, var(--cover) 64%, #2A2622);
+  opacity: 0.9;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -865,6 +890,9 @@ a.row:active {
 }
 
 .cardBodyPad {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   display: flex;
   flex-direction: column;
   gap: 6px;

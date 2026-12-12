@@ -1,68 +1,107 @@
-/* Overview. Type comes only from typography.css tokens; the only display step
-   on this screen is the greeting. Section labels compose the shared grammar
-   recipe (6px index tick) rather than redefining it here. */
+/* Overview. The one screen with a display step, and the one screen allowed an
+   eyebrow.
 
-.head {
-  max-width: 620px;
-  margin: 0 auto;
-  text-align: center;
-  padding-top: var(--s6);
+   The page's job is to answer "what is happening" before "what can I do".
+   Structure follows the reference's habit of putting an *object* on the page
+   instead of a card full of text:
+
+     hero    greeting + question field on the ground  |  the live run, as a
+             console with a real timeline and its artifacts
+     split   continue / needs you, two lists, no card
+     blocks  workspaces, recently
+
+   Type comes only from typography.css tokens. */
+
+/* ---- hero --------------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 600px;
+  gap: 60px;
+  /* Not centred: the copy starts at the top and the object runs past it. An
+     aligned pair of blocks is the fastest way to look like a template. */
+  align-items: start;
+  padding: 16px 0 0;
 }
 
-.head .lede {
-  margin-left: auto;
-  margin-right: auto;
+.copy {
+  position: relative;
+  min-width: 0;
+  padding: 44px 0 0;
 }
 
-.greeting {
-  font: var(--t-display);
-  letter-spacing: var(--track-display);
-  letter-spacing: -0.015em;
-  color: var(--ink);
-}
-
-.lede {
-  margin-top: var(--s2);
-  max-width: 48ch;
-  font: var(--t-ui);
-  color: var(--ink-2);
-}
-
-/* ---- intent: a real field, a permanently unavailable submission ---- */
-
-.intentForm {
-  margin-top: var(--s8);
-}
-
-.intentBox {
-  display: flex;
+.eyebrow {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 8px 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 26px;
-  background: var(--bg-surface);
+  gap: 8px;
+  font: var(--t-caption);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
   color: var(--ink-3);
 }
 
-.intentBox:focus-within {
-  border-color: var(--ink-3);
-}
-
-/* The 6px index tick marks the writing field, the same way it marks a section.
-   A magnifier would have promised search; there is no search here. */
-.intentTick {
+.eyebrow::before {
+  content: '';
   width: 6px;
   height: 1px;
-  background: var(--line-strong);
-  flex: 0 0 auto;
+  background: var(--accent);
+}
+
+.greeting {
+  margin-top: 16px;
+  font: var(--t-display);
+  letter-spacing: var(--track-display);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.lede {
+  margin-top: 16px;
+  max-width: 38ch;
+  font: 400 15px/24px var(--ui);
+  letter-spacing: var(--track-read);
+  color: var(--ink-2);
+}
+
+/* ---- the question field ------------------------------------------------ */
+
+.intentForm {
+  position: relative;
+  max-width: 520px;
+  margin-top: 28px;
+}
+
+/* A field is a hole you write into: one step below the ground, one rim, and a
+   2px accent ring when it has focus. */
+.intentBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 7px 0 18px;
+  border-radius: 13px;
+  background: var(--bg-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  color: var(--ink-3);
+  transition: box-shadow var(--dur-base) var(--ease);
+}
+
+.intentBox:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .intentInput {
   flex: 1;
+  /* The hit area is the field, not the text line: a 26px-tall input inside a
+     52px box means half the clicks land on the padding and do nothing. */
+  align-self: stretch;
   min-width: 0;
-  font: var(--t-read);
+  font: 400 15px/24px var(--ui);
   color: var(--ink);
 }
 
@@ -75,29 +114,19 @@
   color: var(--ink-3);
 }
 
-/* Send: an arrow in a square, the shape every message field uses. The word was
-   doing the job of an icon and costing 42px of a field that is mostly input. */
+/* Send: the primary action of the whole product, and the only filled accent
+   block on the screen. */
 .sendBtn {
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   justify-content: center;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--bg-app);
+  border-radius: 10px;
 }
 
-.sendBtn:hover {
-  opacity: 0.9;
-}
-
-/* Disabled, the button is still a square. The shared disabled recipe paints it
-   almost the same value as the field it sits in, so the control vanished until
-   the first keystroke — the field looked like it had no button and then grew
-   one. A recessed ground keeps the shape without pretending to be pressable. */
 .sendBtn:disabled {
-  background: var(--bg-app);
-  border-color: transparent;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--ink-3);
 }
 
@@ -106,41 +135,324 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--s4);
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
-/* Reason before the click, not after it. One 1px rule, no tinted banner. */
 .intentReason {
   min-width: 0;
-  padding-left: 10px;
-  border-left: 1px solid var(--line-strong);
-  font: var(--t-caption);
-  color: var(--ink-2);
+  font: var(--t-meta);
+  color: var(--ink-3);
 }
 
 .intentMeta {
   flex: 0 0 auto;
-  font: var(--t-caption);
+  font: var(--t-meta);
   color: var(--ink-3);
   white-space: nowrap;
 }
 
 .kbdInline {
   font: var(--t-mono-s);
-  padding: 0 3px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-chip);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--ink-2);
 }
 
-/* ---- two-column orientation ---- */
+/* ---- the live run: the one object on the page --------------------------- */
+
+.stage {
+  position: relative;
+  min-width: 0;
+  z-index: 1;
+}
+
+/* Ambient light. Not decoration: it separates the object from the ground the
+   way a lamp does, and it is the only hue on the page besides state. */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: -90px -60px -30px 40px;
+  background: radial-gradient(52% 56% at 64% 30%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%);
+  filter: blur(46px);
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Two sheets behind the console. Depth, without a perspective transform: an
+   app is operated, not admired, and a tilted UI is harder to read. */
+.stack {
+  position: absolute;
+  inset: -12px 14px 26px 22px;
+  z-index: 0;
+}
+
+.stack i {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+
+.stack i:first-child {
+  transform: rotate(-1.4deg) translate(-8px, -8px);
+}
+
+.stack i:last-child {
+  transform: rotate(1.1deg) translate(14px, -14px);
+  opacity: 0.5;
+}
+
+.console {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -22px;
+  /* Past the content edge on wide screens: an object that respects every
+     margin is a card, and a card is not a focal point. */
+  margin-right: -44px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--bg-paper);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 40px 90px -40px rgba(0, 0, 0, 0.95);
+}
+
+.consoleHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 58px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.consoleState {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--t-meta-strong);
+  color: var(--accent);
+}
+
+.consoleName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--t-ui-strong);
+  letter-spacing: -0.004em;
+  color: var(--ink);
+}
+
+.consoleType {
+  font: var(--t-mono-s);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.consoleElapsed {
+  margin-left: auto;
+  font: var(--t-mono-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+
+/* Four columns: when, what kind, what, how much. The times are the spine — the
+   reference's whole second section is this column of numbers. */
+.tlRow {
+  display: grid;
+  grid-template-columns: 42px 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  font: 400 13.5px/20px var(--ui);
+  letter-spacing: -0.002em;
+}
+
+.tlRow + .tlRow {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.tlTime {
+  font: var(--t-mono-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.tlMark {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  opacity: 0.55;
+  justify-self: center;
+}
+
+.tlRow[data-kind='artifact'] .tlMark {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--accent);
+  opacity: 1;
+}
+
+.tlRow[data-kind='checkpoint'] .tlMark {
+  background: var(--warn);
+  opacity: 1;
+}
+
+.tlText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.tlRow[data-kind='tool'] .tlText {
+  color: var(--ink-2);
+}
+
+.tlMeta {
+  font: var(--t-mono-s);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* The output shelf. Artifacts are the reason the run exists, so they get the
+   only images on the page. */
+.consoleFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 18px;
+  background: var(--bg-app);
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.footLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font: var(--t-caption);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* One lead artifact, two stacked behind it: three equal thumbnails read as a
+   placeholder row, a cluster reads as a desk. */
+.footCovers {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+}
+
+.footCover {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.footCover:first-child {
+  grid-row: span 2;
+}
+
+.footCover:first-child :global([class*='cover']) {
+  height: 100%;
+  min-height: 104px;
+}
+
+.footCover:not(:first-child) :global([class*='cover']) {
+  height: 52px;
+}
+
+.footName {
+  font: var(--t-mono-s);
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The one action on the object. Quiet: the run's own state is the message. */
+.footOpen {
+  font: var(--t-meta-strong);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+.footOpen:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.heroSolo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Fallback when nothing is running: the last completed run, stated as such. */
+.consoleQuiet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 28px 20px;
+}
+
+@media (max-width: 1320px) {
+  .console {
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 1180px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .stage {
+    max-width: 540px;
+  }
+}
+
+@media (max-width: 760px) {
+  .greeting {
+    font-size: 34px;
+    line-height: 40px;
+  }
+
+  .intentBox {
+    height: 48px;
+  }
+}
+
+/* ---- two-column orientation ------------------------------------------- */
 
 .split {
   display: grid;
   /* The right column is the panel width: a needs-you question is the longest
      line on this screen and must not be cut by the action chip. */
   grid-template-columns: minmax(0, 1fr) var(--w-panel);
-  gap: var(--s8);
-  margin-top: var(--s12);
+  gap: var(--s12);
+  margin-top: var(--block-gap);
 }
 
 .col {
@@ -156,34 +468,23 @@
   border-bottom: 1px solid var(--line);
 }
 
-.rows li:first-child {
-  border-top: 1px solid var(--line);
-}
-
 .row {
   composes: focusInside from '../styles/grammar.module.css';
   composes: rowState from '../styles/grammar.module.css';
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  min-height: 44px;
-  padding: 7px 2px;
+  min-height: var(--row-h-2);
+  padding: 9px var(--inset);
   text-align: left;
-}
-
-/* Hover is a tint, never a colour change on the text. Focus comes from the
-   global :focus-visible rule in base.css, so every row shares one ring. */
-
-.row:active {
-  background: var(--bg-paper);
 }
 
 .rowGlyph {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
+  width: 20px;
   color: var(--ink-3);
   flex: 0 0 auto;
 }
@@ -191,13 +492,14 @@
 .rowMain {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }
 
 .rowTitle {
   font: var(--t-ui-strong);
+  letter-spacing: -0.004em;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -206,14 +508,14 @@
 
 .rowMeta {
   min-width: 0;
-  font: var(--t-caption);
-  color: var(--ink-2);
+  font: var(--t-meta);
+  color: var(--ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* In the 300px Needs-you column a trailing chip would squeeze the question —
+/* In the 340px Needs-you column a trailing chip would squeeze the question —
    the one piece of text the row exists for. The chip shares the second line. */
 .needMeta {
   display: flex;
@@ -230,19 +532,32 @@
   flex: 0 0 auto;
 }
 
+/* A question is the reason the row exists; it may take two lines rather than
+   truncate to "which section should hold counter-evide…". Selector carries the
+   base class because `.rowTitle` sets `nowrap` and would otherwise win on
+   source order. */
+.rowTitle.rowTitleWrap {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
 .rowState {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   margin-left: auto;
-  font: var(--t-caption);
+  font: var(--t-meta);
   color: var(--ink-3);
   flex: 0 0 auto;
 }
 
 .rowInlineMeta {
   margin-left: 4px;
-  font: var(--t-caption);
+  font: var(--t-meta);
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -260,28 +575,34 @@
 
 .quiet {
   margin-top: 10px;
-  font: var(--t-caption);
+  font: var(--t-meta);
   color: var(--ink-3);
 }
 
-/* ---- workspaces ---- */
+/* ---- workspaces -------------------------------------------------------- */
 
 .block {
-  margin-top: var(--s12);
+  margin-top: var(--block-gap);
 }
 
 /* Absence is the honest form: no disabled "New workspace" button, no dashed
    card. One sentence says where workspaces come from. */
 .footNote {
   margin-top: var(--s3);
-  font: var(--t-caption);
+  font: var(--t-meta);
   color: var(--ink-2);
 }
 
 @media (max-width: 1160px) {
   .split {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--s8);
+    gap: var(--s10);
+  }
+}
+
+@media (max-width: 760px) {
+  .desk {
+    padding: 24px 20px;
   }
 }
 
@@ -291,7 +612,7 @@
    refusal the reader causes themselves, so it is the only one drawn in the
    field rather than under it. */
 .intentBox[data-over] {
-  border-color: var(--ink-3);
+  box-shadow: inset 0 0 0 1px var(--warn);
 }
 
 .askIdle {
@@ -306,7 +627,7 @@
 }
 
 .askNote {
-  font: var(--t-caption);
+  font: var(--t-meta);
   color: var(--ink-3);
 }
 
@@ -327,8 +648,9 @@
 }
 
 .askBars i {
-  height: 10px;
-  background: var(--line);
+  height: 8px;
+  border-radius: 4px;
+  background: var(--tint-sel);
 }
 
 .askBars i:nth-child(1) {
@@ -373,9 +695,10 @@
 
 .codeBlock {
   margin-top: 12px;
-  padding: 10px 12px;
-  border-left: 2px solid var(--line-strong);
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
   background: var(--bg-app);
+  box-shadow: inset 0 0 0 1px var(--rim);
   font: var(--t-mono);
   color: var(--ink-2);
   white-space: pre-wrap;
@@ -391,4 +714,3 @@
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
-

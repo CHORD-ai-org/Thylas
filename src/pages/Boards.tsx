@@ -32,6 +32,16 @@ import { useBoardEditor, type Editing } from './boards/useBoardEditor';
 import { useCanvasViewport, type ViewportRefs } from './boards/useViewport';
 import s from './boards.module.css';
 
+/* Where a note sits on the preview board. Fixed slots, not random: the same
+   board must look the same on every visit, and a re-render must not reshuffle
+   it. Percentages so the crop survives any card width. */
+const PREVIEW_SLOTS = [
+  { left: '6%', top: '11%', width: '38%', height: '33%' },
+  { left: '50%', top: '17%', width: '40%', height: '28%' },
+  { left: '12%', top: '53%', width: '34%', height: '31%' },
+  { left: '52%', top: '55%', width: '33%', height: '27%' },
+];
+
 export function BoardsPage() {
   const { wsId = '' } = useParams();
   const navigate = useNavigate();
@@ -75,12 +85,19 @@ export function BoardsPage() {
               onClick={() => navigate(routes.board(wsId, board.id))}
             >
               <span className={s.cardPreview} aria-hidden>
-                {board.boardCards.slice(0, 6).map((card, i) => (
-                  <span key={card.id} className={s.cardTile} data-color={card.color} data-live={i === 2 || undefined} />
-                ))}
-                {board.boardCards.length === 0
-                  ? [0, 1, 2].map((i) => <span key={i} className={s.cardTile} data-empty />)
-                  : null}
+                {board.boardCards.length === 0 ? (
+                  <span className={s.cardEmpty}>Empty board</span>
+                ) : (
+                  board.boardCards.slice(0, 4).map((card, i) => (
+                    <span
+                      key={card.id}
+                      className={s.cardTile}
+                      data-color={card.color}
+                      data-live={i === 2 || undefined}
+                      style={PREVIEW_SLOTS[i % PREVIEW_SLOTS.length]}
+                    />
+                  ))
+                )}
               </span>
               <span className={s.cardBody}>
                 <span className={s.cardTitleRow}>

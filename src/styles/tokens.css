@@ -1,7 +1,10 @@
 /* App tokens. Colour, space, rows and panel widths come from design/tokens.css
    (frozen as the prototype's archive). Type comes from typography.css, which is
    imported after it and therefore wins. This file adds only what a running app
-   needs beyond the prototype: tints, scrim, layering and a second duration. */
+   needs beyond the prototype: tints, scrim, layering and a second duration.
+
+   clawsgo-benchmark B-07 retuned the rhythm here and nowhere else: 40px rows,
+   20px card padding, 44px block gap, 40px page gutter. */
 
 /* Order matters: faces first, then the design archive (colour/space/motion),
    then our type contract, which overrides the archive's ramps. */
@@ -13,13 +16,13 @@
   /* Radius: one scale, four steps and a pill (D-041). The archive's 2/4/6 are
      overridden here rather than edited there, so `design/tokens.css` stays the
      frozen record of the prototype and the running app owns its own step.
-     `--r-md` moved 12 → 18 with the visual-refresh (T1): GSC's softened-surface
-     recipe reads tired at small radii. */
+     B-07 pulled the card step in from 18 → 16: at app density, 18 reads as a
+     rounded marketing card; 16 still shows the curve without softening rows. */
   --r-xs: 4px; /* kbd, 8–10px markers, anything too small to show a curve */
-  --r-sm: 8px; /* buttons, inputs, menu rows, table hover */
-  --r-md: 18px; /* cards, panels, popovers, code blocks */
-  --r-lg: 24px; /* command palette, dialogs */
-  --r-pill: 999px; /* section capsules, tabs, status chips, meters */
+  --r-sm: 10px; /* buttons, inputs, menu rows, table hover */
+  --r-md: 16px; /* cards, panels, popovers, code blocks */
+  --r-lg: 20px; /* command palette, dialogs */
+  --r-pill: 999px; /* chips, tabs, status pills, meters */
 
   /* The archive's names, each pointed at the step it was trying to be. Sixty
      call sites keep working; nothing had to be found and edited. */
@@ -53,14 +56,34 @@
      with the board scene height, whose only source is boards/scene.ts. */
   --w-sheet: 35rem;
 
+  /* ---- rhythm (B-07) ------------------------------------------------ */
+  /* The four numbers every screen shares. Pages may not invent their own. */
+  --s5: 20px;
+  --s10: 40px;
+  --s14: 56px;
+  --page-x: 40px;        /* page gutter, left and right */
+  --block-gap: 44px;     /* between content blocks on one screen */
+  --card-pad: 20px;      /* inside a card or panel */
+  --row-h: 40px;         /* single-line dense row */
+  --row-h-2: 56px;       /* two-line row: title + meta */
+  --control-h: 32px;     /* button, input, tab */
+  --control-h-sm: 26px;  /* small button, inline filter */
+  --inset: 10px;         /* row inset from its container edge */
+
   /* grid */
   --h-strip-rail: 40px;
   --w-panel-min: 280px;
   --w-panel-max: 480px;
 
-  /* motion not covered by the design tokens */
-  --dur-fast: 90ms;
+  /* motion not covered by the design tokens. One curve (--ease), three
+     durations (B-06). Anything longer than 240ms is an animation, not a state. */
+  --dur-fast: 100ms;
+  --dur-base: 160ms;
+  --dur-slow: 240ms;
   --dur-strip: 140ms;
+  --dur-zoom: 120ms;
+  --dur-panel: 160ms;
+  --dur-pulse: 600ms;
 
   /* layering: only three heights exist */
   --z-sticky: 10;

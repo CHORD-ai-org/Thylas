@@ -5,8 +5,8 @@ import type { Theme } from '../state/user';
 
 const GROUND: Record<Theme, string> = {
   warm: '#F1EBDD',
-  dark: '#0A0A0A',
-  light: '#FFFFFF',
+  dark: '#08080A',
+  light: '#FBFBFA',
 };
 
 export const THEME_LABEL: Record<Theme, string> = {
@@ -16,7 +16,9 @@ export const THEME_LABEL: Record<Theme, string> = {
 };
 
 export function applyTheme(theme: Theme | undefined): void {
-  const value: Theme = theme === 'dark' || theme === 'light' ? theme : 'warm';
+  /* No stored choice means the default theme, not "warm": the two must agree
+     or a first visit paints one palette and hydrates into another. */
+  const value: Theme = theme === 'warm' || theme === 'light' ? theme : 'dark';
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.theme = value;

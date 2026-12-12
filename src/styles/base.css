@@ -27,6 +27,9 @@ body {
   background: var(--bg-app);
   color: var(--ink);
   font: var(--t-ui);
+  /* Newsreader carries an opsz axis: let 26px and 36px get their own cuts
+     instead of one master scaled twice. */
+  font-optical-sizing: auto;
   /* Numbers are facts (P6): columns of figures line up without per-table rules. */
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -91,9 +94,26 @@ svg {
   color: var(--ink);
 }
 
+/* One ring everywhere. 2px at 2px offset reads as a deliberate focus target on
+   a 14px label; 1px at 1px read as a border that happened to be coloured. */
 :focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 1px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* Entrance. The only shared keyframe: opacity plus 4px, never a slide from
+   off-screen. Pages opt in with `animation: enter var(--dur-slow) var(--ease)`
+   and may stagger with --i. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* scrollbars are thin and quiet: the scroll position is information, the bar is not */

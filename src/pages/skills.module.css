@@ -110,10 +110,13 @@
 }
 
 .card {
-  /* Soft-surface recipe (visual-refresh T2). */
+  /* Card contract (clawsgo benchmark B-03): a surface plus a 1px inner rim.
+     No drop shadow — on a near-black ground it is invisible work. The border
+     stays declared at transparent width so a hover rule can only change its
+     colour, never add a line that shifts the box. */
   border: 1px solid transparent;
   border-radius: var(--r-md);
-  box-shadow: var(--shadow-card);
+  box-shadow: inset 0 0 0 1px var(--rim);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;

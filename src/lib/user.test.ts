@@ -21,7 +21,7 @@ describe('DEFAULT_PREFS', () => {
     expect(DEFAULT_PREFS).toEqual({
       landing: 'overview',
       density: 'comfortable',
-      theme: 'warm',
+      theme: 'dark',
       defaultWorkspace: null,
       model: null,
     });

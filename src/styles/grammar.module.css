@@ -3,29 +3,62 @@
    layout around them (grid templates, widths) but must not re-declare type,
    padding or tone.
 
-   Consumed since SP-02 by `SectionLabel` (the 6px index tick) and since SP-04
-   by Files (tableHead, label, banner) and Notes (banner). SP-06/07/08 migrate
-   the remaining page-local notice and filter recipes. */
+   clawsgo benchmark B-03/B-07: structure comes from surface value and space,
+   not from rules. Everything below lost its border except where a pane edge is
+   genuinely being drawn. */
 
-/* Section label with the 6px index tick (branding-desk §6). */
+/* Section label. Previously 11px uppercase with a 6px tick and a full-width
+   rule; repeated four times a screen that read as a wireframe table, not as a
+   signature. The tick survives in `.eyebrow`, used once per page. */
 .label {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-  font: var(--t-caption);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  gap: 8px;
+  padding-bottom: 10px;
+  font: var(--t-meta-strong);
+  letter-spacing: 0;
   color: var(--ink-2);
 }
 
-.label::before {
+/* The one uppercase label a screen may carry: the page's own eyebrow. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-caption);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.eyebrow::before {
   content: '';
   width: 6px;
   height: 1px;
-  background: var(--line-strong);
+  background: var(--accent);
   flex: 0 0 auto;
+}
+
+/* Card. A surface step plus a 1px inner rim — no drop shadow, which on a
+   near-black ground is invisible work (themes.css dark). */
+.card {
+  background: var(--bg-surface);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+/* Interactive card: the rim brightens, the surface steps up one. No translate,
+   no scale — an object you are about to open should not move under the cursor. */
+.cardInteractive {
+  transition:
+    background var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease);
+  cursor: pointer;
+}
+
+.cardInteractive:hover {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 /* Table header. The grid template stays local to each table. */
@@ -38,10 +71,8 @@
   height: var(--h-toolbar);
   padding: 0 var(--s4);
   background: var(--bg-app);
-  border-bottom: 1px solid var(--line);
-  font: var(--t-mono-s);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font: var(--t-meta-strong);
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -55,7 +86,7 @@
 .rowState::before {
   content: '';
   position: absolute;
-  inset: 0 var(--s2) 1px;
+  inset: 0 var(--s2) 0;
   border-radius: var(--r-sm);
   background: transparent;
   transition: background var(--dur-fast) var(--ease);
@@ -66,17 +97,18 @@
   background: var(--tint-hover);
 }
 
-/* Inline banner: the reason sits next to the thing that cannot act. */
+/* Inline banner: the reason sits next to the thing that cannot act. Surface,
+   not a coloured bar — the sentence is the message, not the tint. */
 .banner {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s3);
-  padding: 7px 12px;
-  border-left: 2px solid var(--accent);
-  background: var(--tint-live);
-  font: var(--t-caption);
-  line-height: 16px;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-meta);
   color: var(--ink-2);
 }
 
@@ -87,17 +119,18 @@
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  padding: 6px var(--s4);
-  border-bottom: 1px solid var(--line);
-  font: var(--t-caption);
-  color: var(--ink-2);
+  padding: 8px var(--s4);
+  font: var(--t-meta);
+  color: var(--ink-3);
 }
 
 .limit::before {
   content: '';
-  width: 6px;
-  height: 1px;
-  background: var(--line-strong);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  opacity: 0.7;
   flex: 0 0 auto;
 }
 
@@ -105,18 +138,21 @@
 .filters {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .filter {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: var(--r-chip);
-  font: var(--t-caption);
+  gap: 6px;
+  height: var(--control-h-sm);
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font: var(--t-meta);
   color: var(--ink-2);
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
 
 .filter:hover {
@@ -125,8 +161,8 @@
 }
 
 .filterOn {
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
   color: var(--ink);
   font-weight: 500;
 }
@@ -142,7 +178,7 @@
   grid-template-columns: 88px 1fr;
   gap: var(--s3);
   padding: 5px 0;
-  font: var(--t-ui);
+  font: var(--t-meta);
 }
 
 .fieldLabel {
@@ -164,12 +200,12 @@
   background: var(--tint-sel);
 }
 
-/* Keyboard focus on a row. The global outline is offset by 1px, and a row that
+/* Keyboard focus on a row. The global outline is offset by 2px, and a row that
    spans a scroll container has that pixel clipped on all four sides — present
    in the stylesheet, absent on screen. An inset ring cannot be clipped, and the
    recipe lives here so six surfaces do not each invent their own. */
 .focusInside:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
   border-radius: var(--r-sm);
 }

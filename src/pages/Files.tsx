@@ -15,6 +15,7 @@ import {
 } from '../state/uploads';
 
 import { Button, EmptyState, Field, TypeGlyph, Badge } from '../components/ui';
+import { ArtifactCover } from '../components/ArtifactCover';
 import { IconBoards, IconChevron, IconDisclosure, IconFolder, IconNote, IconUpload } from '../components/icons';
 import { WorkspaceLayout } from '../shell/layouts';
 import g from '../styles/grammar.module.css';
@@ -45,7 +46,7 @@ function FilePanel({ file, onOpen }: { file: FileItem; onOpen: () => void }) {
         <Field label="Folder">{foldersIn(file.wsId).find((f) => f.id === file.folderId)?.name ?? '—'}</Field>
       </div>
       <div className={s.panelActions}>
-        <Button size="sm" onClick={onOpen}>
+        <Button size="sm" variant="primary" onClick={onOpen}>
           Open
         </Button>
       </div>
@@ -229,13 +230,13 @@ export function FilesPage() {
         <div className={s.crumbsActions}>
           <input
             className={s.searchInput}
-            placeholder="搜索文件"
-            aria-label="搜索文件"
+            placeholder="Search files"
+            aria-label="Search files"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             data-file-search
           />
-          <span className={s.viewToggle} role="group" aria-label="视图">
+          <span className={s.viewToggle} role="group" aria-label="View">
             <button
               type="button"
               className={[s.viewBtn, view === 'grid' ? s.viewBtnOn : ''].join(' ')}
@@ -243,7 +244,7 @@ export function FilesPage() {
               onClick={() => setView('grid')}
               data-view-grid
             >
-              网格
+              Grid
             </button>
             <button
               type="button"
@@ -252,7 +253,7 @@ export function FilesPage() {
               onClick={() => setView('list')}
               data-view-list
             >
-              列表
+              List
             </button>
           </span>
           <input
@@ -382,9 +383,7 @@ export function FilesPage() {
                     onClick={() => setSelectedKey(item.key)}
                     onDoubleClick={() => open(item.file)}
                   >
-                    <span className={s.gthumb}>
-                      <TypeGlyph kind={item.file.kind} />
-                    </span>
+                    <ArtifactCover kind={item.file.kind} size="md" className={s.gthumb} />
                     <span className={s.gname}>{item.file.name}</span>
                     <span className={s.gmeta}>
                       {item.file.size} · {item.file.updated}
@@ -399,9 +398,7 @@ export function FilesPage() {
                     data-tombstone="true"
                     onClick={() => setSelectedKey(item.key)}
                   >
-                    <span className={s.gthumb}>
-                      <TypeGlyph kind="txt" />
-                    </span>
+                    <ArtifactCover kind="txt" size="md" hue="clay" className={s.gthumb} />
                     <span className={s.gname}>{item.tab.label}</span>
                     <span className={s.gmeta}>deleted</span>
                   </button>

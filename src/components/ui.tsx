@@ -85,17 +85,46 @@ export function EmptyState({
   title,
   hint,
   action,
+  icon,
 }: {
   title: string;
   hint: string;
   action?: ReactNode;
+  icon?: ReactNode;
 }) {
   return (
     <div className={s.empty}>
+      {icon ? <span className={s.emptyMark}>{icon}</span> : null}
       <p className={s.emptyTitle}>{title}</p>
       <p className={s.emptyHint}>{hint}</p>
       {action ? <div className={s.emptyAction}>{action}</div> : null}
     </div>
+  );
+}
+
+/** One h1 shape for every screen: eyebrow, title, one sentence, actions.
+    Introduced with the clawsgo benchmark so seven screens stop each inventing
+    their own header margins. */
+export function PageHead({
+  eyebrow,
+  title,
+  lede,
+  actions,
+}: {
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  lede?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className={s.pageHead}>
+      <div className={s.pageHeadMain}>
+        {eyebrow ? <div className={s.pageEyebrow}>{eyebrow}</div> : null}
+        <h1 className={s.pageTitle}>{title}</h1>
+        {lede ? <p className={s.pageLede}>{lede}</p> : null}
+      </div>
+      {actions ? <div className={s.pageActions}>{actions}</div> : null}
+    </header>
   );
 }
 

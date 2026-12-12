@@ -1,6 +1,8 @@
-/* Self-hosted faces. Five files, no CDN, no runtime package. Inter Variable
-   replaced IBM Plex Sans for Latin and Greek (D-042); Plex Mono and Noto SC stay.
-   Licensing: SIL OFL 1.1 — see public/fonts/OFL.txt.
+/* Self-hosted faces. No CDN, no runtime package.
+   Inter Variable sets the interface; Newsreader sets the display voice (the
+   Anthropic-style thin, large serif — see the note below); Plex Mono and
+   Noto SC stay.
+   Licensing: SIL OFL 1.1 — public/fonts/OFL.txt and OFL-Newsreader.txt.
    Loading: Plex Sans 400 is preloaded in index.html; Noto Sans SC is fetched
    only when a CJK glyph is actually rendered (it sits second in every stack). */
 
@@ -23,6 +25,36 @@
   font-style: normal;
   font-display: swap;
   unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+/* Newsreader — the display serif.
+
+   Anthropic's own serif (a BSPK × Geist custom family) is proprietary and not
+   licensable, so this is the closest open face with the same brief: a warm
+   editorial serif with a real optical-size axis and a 300 stop, which is what
+   makes a large light heading read the way Claude's does.
+
+   opsz is left to `font-optical-sizing: auto` so 26px and 36px get different
+   drawings instead of one scaled master. */
+@font-face {
+  font-family: 'Newsreader';
+  src: url('/fonts/NewsreaderVariable-latin.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  src: url('/fonts/NewsreaderVariable-latin-ext.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {

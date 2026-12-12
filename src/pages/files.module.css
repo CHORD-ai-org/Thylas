@@ -5,12 +5,11 @@
 .crumbs {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: var(--h-toolbar);
+  gap: 8px;
+  height: 52px;
   padding: 0 var(--s4);
-  border-bottom: 1px solid var(--line);
-  font: var(--t-caption);
-  color: var(--ink-2);
+  font: var(--t-meta);
+  color: var(--ink-3);
   flex: 0 0 auto;
 }
 
@@ -38,7 +37,7 @@
 .crumbsActions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-left: auto;
 }
 
@@ -512,33 +511,40 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 12px;
+  /* 208px is the smallest width at which a cover still reads as a material
+     rather than a colour chip: below it the table lines stop being a table. */
+  grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+  gap: 16px;
   width: 100%;
 }
 
+/* A file card is a cover plus two lines. The cover is the object; the text is
+   its caption. Nothing else on the card competes with it. */
 .gcard {
   composes: focusInside from '../styles/grammar.module.css';
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  padding: 10px;
-  /* Soft-surface recipe (visual-refresh T2): no permanent hairline — the
-     shadow and the fill carry the card; the edge appears on hover. */
-  border: 1px solid transparent;
+  padding: 12px 12px 14px;
   border-radius: var(--r-md);
   background: var(--bg-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: inset 0 0 0 1px var(--rim);
   text-align: left;
+  transition:
+    background var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease);
 }
 
 .gcard:hover {
-  border-color: var(--line-strong);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
-.gcardOn {
-  border-color: var(--ink);
+/* Selected: one accent ring, 2px, no fill change — the object stays an object. */
+.gcardOn,
+.gcardOn:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .gcardTomb {
@@ -546,18 +552,14 @@
 }
 
 .gthumb {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 4 / 3;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--bg-paper);
-  color: var(--ink-2);
+  display: block;
+  width: 100%;
 }
 
 .gname {
-  font: var(--t-ui);
+  padding: 0 2px;
+  font: var(--t-ui-strong);
+  letter-spacing: -0.004em;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -565,7 +567,10 @@
 }
 
 .gmeta {
-  font: var(--t-mono-s);
+  padding: 0 2px;
+  margin-top: -8px;
+  font: var(--t-meta);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-3);
 }
 
@@ -578,34 +583,41 @@
 }
 
 .searchInput {
-  height: 28px;
-  width: 180px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  height: var(--control-h);
+  width: 200px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
   background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
   font: var(--t-ui);
   color: var(--ink);
+  transition: box-shadow var(--dur-base) var(--ease);
 }
 
 .searchInput:focus {
   outline: none;
-  border-color: var(--line-strong);
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .viewToggle {
   display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  overflow: hidden;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 
 .viewBtn {
   height: 26px;
-  padding: 0 12px;
-  font: var(--t-caption);
-  color: var(--ink-2);
+  padding: 0 10px;
+  border-radius: 7px;
+  font: var(--t-meta);
+  color: var(--ink-3);
   background: transparent;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .viewBtn:hover {
@@ -613,6 +625,8 @@
 }
 
 .viewBtnOn {
-  background: var(--tint-hover);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--ink);
+  font-weight: 500;
 }

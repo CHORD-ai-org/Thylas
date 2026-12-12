@@ -4,9 +4,9 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
-  gap: var(--s3);
-  margin-top: var(--s3);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--s4);
+  margin-top: var(--s4);
 }
 
 .card {
@@ -20,20 +20,23 @@
   flex-direction: column;
   gap: 4px;
   width: 100%;
-  padding: 12px 14px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-surface);
+  padding: var(--card-pad);
+  border-radius: var(--r-md);
   background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
   text-align: left;
-  transition: border-color var(--dur-fast) var(--ease);
+  transition:
+    background var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease);
 }
 
 .cardOpen:hover {
-  border-color: var(--line-strong);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .cardOpen:active {
-  border-color: var(--ink-3);
+  background: var(--bg-elevated);
 }
 
 /* The delete control sits over the card's top-right corner instead of inside
@@ -70,20 +73,23 @@
 }
 
 .cardName {
-  font: var(--t-ui-strong);
+  font: var(--t-section);
+  letter-spacing: var(--track-section);
+  color: var(--ink);
 }
 
 .cardMeta {
-  font: var(--t-caption);
+  font: var(--t-meta);
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
-  margin-top: 6px;
+  margin-top: 10px;
 }
 
 .cardFoot {
   font: var(--t-caption);
+  letter-spacing: var(--tria, 0);
   color: var(--ink-3);
-  margin-top: 10px;
+  margin-top: 14px;
 }
 
 .confirm {
@@ -91,10 +97,11 @@
   flex-direction: column;
   gap: 6px;
   width: 100%;
-  padding: 12px 14px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-surface);
-  background: var(--bg-surface);
+  padding: var(--card-pad);
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  margin-top: 4px;
 }
 
 .confirmTitle {
@@ -118,7 +125,7 @@
    strip that has already said what it removes. */
 .danger {
   color: var(--error);
-  border-color: var(--error);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 40%, transparent);
 }
 
 .danger:hover {
@@ -129,19 +136,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 96px;
-  padding: 12px 14px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--r-surface);
-  font: var(--t-ui);
-  color: var(--ink-2);
+  gap: 8px;
+  min-height: 118px;
+  padding: var(--card-pad);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-meta-strong);
+  color: var(--ink-3);
   background: transparent;
-  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
 }
 
 .newCard:hover {
-  border-color: var(--ink-3);
+  background: var(--tint-hover);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
   color: var(--ink);
 }
 
@@ -149,38 +160,39 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-height: 96px;
-  padding: 12px 14px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-surface);
-  background: var(--bg-surface);
+  min-height: 118px;
+  padding: var(--card-pad);
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .formLabel {
-  font: var(--t-caption);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  color: var(--ink-3);
+  font: var(--t-meta-strong);
+  letter-spacing: 0;
+  color: var(--ink-2);
 }
 
 .formInput {
   width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  height: var(--control-h);
+  padding: 0 10px;
+  border-radius: 8px;
   background: var(--bg-app);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
   font: var(--t-ui);
   color: var(--ink);
 }
 
 .formInput:focus {
   outline: none;
-  border-color: var(--line-strong);
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .formInput[aria-invalid] {
-  border-color: var(--error);
+  box-shadow: inset 0 0 0 1px var(--error);
 }
 
 .formError {
@@ -195,6 +207,6 @@
 }
 
 .newCard:active {
-  border-color: var(--ink);
+  background: var(--tint-sel);
   color: var(--ink);
 }

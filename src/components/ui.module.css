@@ -1,27 +1,36 @@
-/* Primitives. Every value comes from tokens; nothing here decides layout. */
+/* Primitives. Every value comes from tokens; nothing here decides layout.
+
+   clawsgo benchmark B-03: a control is a surface, not a border. The only
+   bordered control left is the ghost button's hairline — and that is drawn by
+   an inset ring so it never changes the control's box. */
 
 .button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-chip);
+  height: var(--control-h);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-sm);
   background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--ink);
-  font: var(--t-ui);
+  font: var(--t-ui-strong);
   white-space: nowrap;
-  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  transition:
+    background var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
 
 .button:hover {
-  background: var(--bg-paper);
-  border-color: var(--ink-3);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .button:active {
-  background: var(--accent-weak);
+  background: var(--bg-elevated);
 }
 
 /* One disabled state for every button. A disabled control keeps its shape but
@@ -29,55 +38,70 @@
 .button:disabled,
 .button:disabled:hover,
 .button:disabled:active {
-  background: var(--bg-paper);
-  border-color: var(--line-strong);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--ink-3);
   cursor: not-allowed;
 }
 
 .sm {
-  height: 24px;
-  padding: 0 8px;
-  font: var(--t-caption);
-  letter-spacing: var(--track-caption);
+  height: var(--control-h-sm);
+  padding: 0 9px;
+  font: var(--t-ui-table-strong);
+  border-radius: 8px;
 }
 
 .primary {
   background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  box-shadow: none;
   color: var(--on-accent);
 }
 
 .primary:hover {
-  filter: brightness(1.06);
+  background: color-mix(in srgb, var(--accent-strong) 88%, var(--ink));
+  box-shadow: none;
+}
+
+.primary:active {
+  background: color-mix(in srgb, var(--accent-strong) 82%, black);
+}
+
+.primary:disabled,
+.primary:disabled:hover {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--ink-3);
 }
 
 .ghost {
-  border-color: transparent;
   background: transparent;
+  box-shadow: none;
   color: var(--ink-2);
 }
 
 .ghost:hover {
   background: var(--tint-hover);
-  border-color: transparent;
+  box-shadow: none;
   color: var(--ink);
 }
 
 .btnIcon {
   display: inline-flex;
   color: currentColor;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .iconButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-chip);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   color: var(--ink-2);
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
 
 .iconButton:hover {
@@ -86,22 +110,24 @@
 }
 
 .iconActive {
-  background: var(--accent-weak);
-  color: var(--accent);
+  background: var(--tint-sel);
+  color: var(--ink);
 }
 
+/* A chip is a tinted word, not a bordered pill: at 20px height a 1px ring in a
+   second colour is the thing you see instead of the word. */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 18px;
-  padding: 0 6px;
-  border: 1px solid var(--line-strong);
+  height: 20px;
+  padding: 0 8px;
   border-radius: var(--r-pill);
-  font: var(--t-caption);
-  letter-spacing: var(--track-caption);
+  background: var(--tint-hover);
+  font: var(--t-meta-strong);
+  font-size: 11.5px;
+  letter-spacing: 0.005em;
   color: var(--ink-2);
-  background: transparent;
   white-space: nowrap;
 }
 
@@ -111,10 +137,13 @@
 }
 
 .tone_plain { color: var(--ink-2); }
-.tone_live { color: var(--live, var(--accent)); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--tint-live); }
-.tone_warn { color: var(--warn); border-color: rgba(168,121,44,.32); }
-.tone_ok { color: var(--ok); border-color: rgba(94,107,80,.3); }
-.tone_error { color: var(--error); border-color: rgba(140,58,43,.3); }
+.tone_live {
+  color: var(--accent);
+  background: var(--tint-live);
+}
+.tone_warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.tone_ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.tone_error { color: var(--error); background: color-mix(in srgb, var(--error) 12%, transparent); }
 .tone_idle { color: var(--ink-2); }
 
 .dot {
@@ -138,12 +167,13 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  height: 16px;
-  padding: 0 4px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-chip);
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-xs);
+  background: var(--tint-hover);
   font: var(--t-mono-s);
-  letter-spacing: var(--track-label);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-2);
 }
@@ -151,19 +181,20 @@
 .kbd {
   display: inline-flex;
   align-items: center;
-  height: 16px;
+  height: 18px;
+  min-width: 18px;
+  justify-content: center;
   padding: 0 4px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-chip);
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
   font: var(--t-mono-s);
+  font-size: 10.5px;
   color: var(--ink-3);
 }
 
-/* The 6px index tick is a brand carrier, not a per-page decision. Compose the
-   shared recipe so every surface gets the same label and the same spacing. */
 .sectionLabel {
   composes: label from '../styles/grammar.module.css';
-  align-items: baseline;
   justify-content: space-between;
 }
 
@@ -178,19 +209,35 @@
 .empty {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 8px;
   max-width: 46ch;
-  padding: var(--s6) 0;
+  padding: var(--s10) 0;
+}
+
+.emptyMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--ink-3);
 }
 
 .emptyTitle {
   font: var(--t-section);
+  letter-spacing: var(--track-section);
   color: var(--ink);
 }
 
 .emptyHint {
-  font: var(--t-ui);
+  font: var(--t-meta);
   color: var(--ink-2);
+  max-width: 40ch;
 }
 
 .emptyAction {
@@ -202,7 +249,7 @@
   grid-template-columns: 88px 1fr;
   gap: var(--s3);
   padding: 5px 0;
-  font: var(--t-ui);
+  font: var(--t-meta);
 }
 
 .fieldLabel {
@@ -214,17 +261,19 @@
   overflow-wrap: anywhere;
 }
 
+/* Type glyphs are a fallback for places with no room for a cover: a 9px word
+   in a 20px tile. Files and Artifacts use a real cover instead. */
 .glyph {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-chip);
-  background: var(--bg-surface);
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
   font: var(--t-mono-s);
-  font-size: 9px;
+  font-size: 8.5px;
   letter-spacing: -0.02em;
   color: var(--ink-2);
   flex: 0 0 auto;
@@ -246,4 +295,47 @@
    only the surface knows what its hover already looks like. */
 .iconButton:active {
   background: var(--tint-sel);
+}
+
+/* ---- page head: one shape for every screen's h1 ------------------------ */
+
+.pageHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s6);
+  padding-bottom: var(--s6);
+}
+
+.pageHeadMain {
+  min-width: 0;
+}
+
+.pageEyebrow {
+  margin-bottom: 8px;
+  font: var(--t-caption);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.pageTitle {
+  font: var(--t-page);
+  letter-spacing: var(--track-page);
+  color: var(--ink);
+}
+
+.pageLede {
+  margin-top: 6px;
+  max-width: 56ch;
+  font: var(--t-ui);
+  color: var(--ink-2);
+}
+
+.pageActions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: 0 0 auto;
+  padding-top: 2px;
 }

@@ -1,48 +1,59 @@
-/* Three palettes, one contract (design/themes-plan.md).
-   - Default: warm paper (the prototype's palette, values unchanged).
-   - dark / light: neutral Grok-style greys, no coloured accent — actions are
-     inverted blocks. `design/tokens.css` stays frozen; this file only overrides
-     colour variables, never geometry, type or motion.
+/* Three palettes, one contract (design/themes-plan.md), retuned under the
+   clawsgo benchmark (B-01…B-03).
+   - dark: the flagship. Near-black ground, a five-step surface ladder, one
+     signal accent, hairlines as the exception.
+   - warm: the prototype's paper identity, same geometry, ink pulled tighter so
+     11px meta still reads at AA.
+   - light: neutral white, the same ladder inverted.
 
-   Imported from base.css after tokens.css so these values win. */
+   `design/tokens.css` stays frozen; this file only overrides colour variables,
+   never geometry, type or motion.
+
+   Surface ladder, per theme: app (ground) → paper (canvas) → surface (card) →
+   elevated (hover, popover) → float (dialog, palette). Each step is 4–6 L*
+   apart: enough to see, never enough to read as a different material. */
 
 :root,
 :root[data-theme='warm'] {
   --bg-app: #F1EBDD;
   --bg-paper: #F7F2E9;
-  --bg-surface: #FBF9F4;
+  --bg-surface: #FCFAF5;
+  --bg-elevated: #FFFDF9;
+  --bg-float: #FFFDF9;
   --bg-rail: #EBE4D4;
 
-  --ink: #493626;
-  --ink-2: #927B65;
-  --ink-3: #B3A08C;
+  --ink: #3C2E22;
+  --ink-2: #7A6A5A;
+  --ink-3: #9B8B77;
 
-  --line: #E6DED1;
-  --line-strong: #D8CCB9;
+  --line: #E4DBCB;
+  --line-strong: #D3C5B1;
 
-  --accent: #B56F50;
-  --accent-weak: #F0E2D7;
-  /* Primary-button pair: accent ground + readable ink on it. */
-  --accent-strong: #A9613F;
-  --on-accent: #FDF8F1;
+  /* One signal accent: state and current selection only. */
+  --accent: #A85B38;
+  --accent-weak: #F1E1D5;
+  --accent-strong: #A3572F;
+  --on-accent: #FFF8F1;
 
-  --ok: #5E6B50;
-  --warn: #A8792C;
-  --error: #8C3A2B;
-  --idle: #927B65;
+  --ok: #4F6242;
+  --warn: #95702A;
+  --error: #8A3527;
+  --idle: #7A6A5A;
 
-  --tint-sel: rgba(181, 111, 80, 0.09);
-  --tint-hover: rgba(73, 54, 38, 0.035);
-  --tint-live: rgba(181, 111, 80, 0.055);
-  --scrim: rgba(73, 54, 38, 0.16);
+  --tint-sel: rgba(168, 91, 56, 0.1);
+  --tint-hover: rgba(60, 46, 34, 0.04);
+  --tint-live: rgba(168, 91, 56, 0.07);
+  --scrim: rgba(60, 46, 34, 0.18);
 
   /* Elevation: frozen archive values, made theme-owned so dark can replace
      the brown shadow instead of painting it over a black surface. */
-  --e1: 0 1px 0 rgba(73, 54, 38, 0.06);
-  --e2: 0 8px 24px -12px rgba(73, 54, 38, 0.25);
-  --shadow-card: 0 1px 2px rgba(73, 54, 38, 0.05), 0 10px 28px rgba(73, 54, 38, 0.07);
-  --shadow-pill: 0 1px 2px rgba(73, 54, 38, 0.1);
-  --bg-elevated: #FBF9F4;
+  --e1: 0 1px 0 rgba(60, 46, 34, 0.06);
+  --e2: 0 8px 24px -12px rgba(60, 46, 34, 0.25);
+  --shadow-card: none;
+  --shadow-pill: 0 1px 2px rgba(60, 46, 34, 0.08);
+  --shadow-float: 0 1px 2px rgba(60, 46, 34, 0.06), 0 18px 44px -16px rgba(60, 46, 34, 0.24);
+  --rim: rgba(60, 46, 34, 0.055);
+  --rim-strong: rgba(60, 46, 34, 0.1);
   --line-glass: rgba(255, 255, 255, 0);
 
   /* Artifact cover hues (design/artifacts-gallery.md §2.2). Six named hues,
@@ -62,42 +73,49 @@
 }
 
 :root[data-theme='dark'] {
-  --bg-app: #0A0A0A;
-  --bg-paper: #101010;
-  --bg-surface: #161616;
-  --bg-elevated: #1E1E1E;
+  --bg-app: #08080A;
+  --bg-paper: #0E0E10;
+  --bg-surface: #17171A;
+  --bg-elevated: #202024;
+  --bg-float: #26262B;
   --bg-rail: #0A0A0A;
 
-  --ink: #EBEBEB;
-  --ink-2: #B4B4B4;
-  --ink-3: #8A8A8A;
+  --ink: #F4F4F2;
+  --ink-2: #A8A8A5;
+  --ink-3: #71716E;
 
   /* Translucent hairlines: they pick up the surface underneath instead of
      painting a flat grey bar across it. */
-  --line: rgba(255, 255, 255, 0.085);
-  --line-strong: rgba(255, 255, 255, 0.14);
+  --line: rgba(255, 255, 255, 0.072);
+  --line-strong: rgba(255, 255, 255, 0.125);
 
-  --accent: #FFFFFF;
-  --accent-weak: #1F1F1F;
-  --accent-strong: rgba(255, 255, 255, 0.14);
-  --on-accent: #F2F2F2;
+  /* Ember. White-as-accent left no channel for "current" that weight could not
+     also claim. Budget in §3: selection, live state, one primary, focus. */
+  --accent: #E4703F;
+  --accent-weak: rgba(228, 112, 63, 0.14);
+  --accent-strong: #E4703F;
+  --on-accent: #180B05;
 
-  --ok: #8FBF8F;
-  --warn: #D4A94E;
-  --error: #E57070;
-  --idle: #8A8A8A;
+  --ok: #7FB089;
+  --warn: #D8A657;
+  --error: #E8705F;
+  --idle: #71716E;
 
-  --tint-sel: rgba(255, 255, 255, 0.095);
-  --tint-hover: rgba(255, 255, 255, 0.07);
-  --tint-live: rgba(255, 255, 255, 0.06);
-  --scrim: rgba(0, 0, 0, 0.6);
+  --tint-sel: rgba(255, 255, 255, 0.07);
+  --tint-hover: rgba(255, 255, 255, 0.042);
+  --tint-live: rgba(228, 112, 63, 0.1);
+  --scrim: rgba(0, 0, 0, 0.62);
   --line-glass: rgba(255, 255, 255, 0.06);
 
-  /* Double shadow: a white 1px rim to attach, black falloff to lift. */
-  --e1: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* Cards carry no shadow in dark: on a near-black ground a shadow is invisible
+     work. A 1px inner rim attaches the card; only the float layer lifts. */
+  --e1: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --e2: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 30px rgba(0, 0, 0, 0.45);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-card: none;
   --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 24px 64px -12px rgba(0, 0, 0, 0.72);
+  --rim: rgba(255, 255, 255, 0.062);
+  --rim-strong: rgba(255, 255, 255, 0.11);
 
   --cover-blue: #7E9BC4;
   --cover-green: #86A886;
@@ -112,39 +130,43 @@
 }
 
 :root[data-theme='light'] {
-  --bg-app: #FFFFFF;
-  --bg-paper: #F2F2F2;
-  --bg-surface: #F7F7F7;
-  --bg-rail: #F0F0F0;
+  --bg-app: #FBFBFA;
+  --bg-paper: #F4F4F2;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-float: #FFFFFF;
+  --bg-rail: #F6F6F4;
 
   --ink: #111111;
-  --ink-2: #5C5C5C;
-  --ink-3: #9A9A9A;
+  --ink-2: #55554F;
+  --ink-3: #8A8A84;
 
-  --line: rgba(0, 0, 0, 0.09);
-  --line-strong: rgba(0, 0, 0, 0.16);
+  --line: rgba(0, 0, 0, 0.075);
+  --line-strong: rgba(0, 0, 0, 0.14);
 
-  --accent: #111111;
-  --accent-weak: #EDEDED;
-  --accent-strong: #000000;
+  --accent: #B5633F;
+  --accent-weak: #F6E9E1;
+  --accent-strong: #111111;
   --on-accent: #FFFFFF;
 
   --ok: #3F6B3F;
   --warn: #8A6A1F;
   --error: #B3352A;
-  --idle: #666666;
+  --idle: #666660;
 
-  --tint-sel: rgba(0, 0, 0, 0.05);
-  --tint-hover: rgba(0, 0, 0, 0.03);
-  --tint-live: rgba(0, 0, 0, 0.035);
-  --scrim: rgba(0, 0, 0, 0.14);
-  --bg-elevated: #FFFFFF;
+  --tint-sel: rgba(0, 0, 0, 0.055);
+  --tint-hover: rgba(0, 0, 0, 0.032);
+  --tint-live: rgba(181, 99, 63, 0.07);
+  --scrim: rgba(0, 0, 0, 0.16);
   --line-glass: rgba(255, 255, 255, 0.6);
 
   --e1: 0 1px 0 rgba(0, 0, 0, 0.05);
   --e2: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px -12px rgba(0, 0, 0, 0.18);
-  --shadow-card: 0 1px 2px rgba(16, 16, 20, 0.04), 0 10px 28px rgba(16, 16, 20, 0.08);
+  --shadow-card: none;
   --shadow-pill: 0 1px 2px rgba(16, 16, 20, 0.1);
+  --shadow-float: 0 1px 2px rgba(16, 16, 20, 0.05), 0 18px 44px -16px rgba(16, 16, 20, 0.22);
+  --rim: rgba(0, 0, 0, 0.055);
+  --rim-strong: rgba(0, 0, 0, 0.11);
 
   --cover-blue: #4C6E93;
   --cover-green: #4F6E4A;
@@ -158,15 +180,14 @@
   color-scheme: light;
 }
 
-
 /* Material layer. Only dark gets translucency + blur; warm stays paper and
    white stays flat. Applied to composer/header/popover/palette/dock roots. */
 html[data-theme='dark'] .glass {
-  background-color: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  background-color: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
   border-top-color: var(--line-glass);
-  backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.15);
 }
 
 html[data-theme='dark'] body {
-  letter-spacing: -0.005em;
+  letter-spacing: -0.004em;
 }

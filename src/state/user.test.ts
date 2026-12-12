@@ -36,7 +36,7 @@ describe('first run', () => {
     expect(store.prefsOf(store.__readForTest())).toEqual({
       landing: 'overview',
       density: 'comfortable',
-      theme: 'warm',
+      theme: 'dark',
       defaultWorkspace: null,
       model: null,
     });
@@ -95,17 +95,17 @@ describe('preferences', () => {
     expect(store.landingPath(store.__readForTest())).toBe('/overview');
   });
 
-  it('theme defaults to warm, persists, and rejects unknown values', async () => {
+  it('theme defaults to dark, persists, and rejects unknown values', async () => {
     const { store } = await fresh();
-    expect(store.prefsOf(store.__readForTest()).theme).toBe('warm');
-    store.setPref('theme', 'dark');
-    expect(store.__readForTest().prefs.theme).toBe('dark');
+    expect(store.prefsOf(store.__readForTest()).theme).toBe('dark');
+    store.setPref('theme', 'warm');
+    expect(store.__readForTest().prefs.theme).toBe('warm');
     vi.resetModules();
     const reloaded = await import('./user');
-    expect(reloaded.prefsOf(reloaded.__readForTest()).theme).toBe('dark');
+    expect(reloaded.prefsOf(reloaded.__readForTest()).theme).toBe('warm');
     storage.set('thylas:user:v1', JSON.stringify({ version: 1, prefs: { theme: 'neon' } }));
     const bad = await fresh();
-    expect(bad.store.prefsOf(bad.store.__readForTest()).theme).toBe('warm');
+    expect(bad.store.prefsOf(bad.store.__readForTest()).theme).toBe('dark');
   });
 });
 

@@ -1,11 +1,11 @@
-/* Type contract — docs/design/typography.md §3, re-cut for Inter (D-042).
-   Four sizes plus mono, three weights, no serif. Component styles must not
-   declare font-size or font-weight directly; they use these tokens.
+/* Type contract — clawsgo-benchmark B-04.
+   Four UI steps, two display steps, one mono, one eyebrow. The ramp has real
+   jumps so a screen answers "what first" before it is read: 34 · 24 · 16 · 14 ·
+   13 · 11.5. Component styles must not declare font-size or font-weight
+   directly; they use these tokens.
 
-   Ramp: 11 · 12.5 · 13(table) · 14.5 · 16 · 20 · 32. The old 24px `page` step
-   is gone — a screen title is either a section (20) or the one display element
-   (32). The table ramp is frozen at 13/20 (SP-04a row/header budgets); reading
-   UI carries the roomier 14.5/23 (visual-refresh T1). */
+   Weights: 400 (body), 500 (titles, controls), 600 (nothing — reserved for
+   data emphasis in a future chart, not for UI). */
 
 :root {
   /* Inter first, then a symbol face: ⌘, ⌥ and arrows are not in Inter's Latin
@@ -15,23 +15,49 @@
     -apple-system, 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', 'Cascadia Mono', 'SF Mono', Consolas, monospace;
 
-  --t-caption: 500 11px/16px var(--ui);
-  --t-mono-s: 400 11px/16px var(--mono);
-  --t-meta: 500 12.5px/18px var(--ui);
-  --t-ui: 400 14.5px/23px var(--ui);
-  --t-ui-strong: 500 14.5px/23px var(--ui);
+  /* The display voice. Newsreader stands in for Anthropic Serif (proprietary,
+     not licensable): same brief — a warm editorial serif with an optical-size
+     axis and a real light stop. Latin only; CJK falls through to the system
+     serif (Songti SC / SimSun / Noto Serif CJK) rather than to Noto Sans SC,
+     so a Chinese heading stays a heading. */
+  --serif: 'Newsreader', Georgia, 'Songti SC', 'Noto Serif SC', 'Times New Roman', serif;
+
+  /* display: the one greeting on Overview. Nothing else may use it.
+     Serif takes 400 where sans needed 500: at 36px the extra weight a sans
+     needs to hold its colour is what makes a serif look bold. Tracking comes
+     back to almost nothing for the same reason — serif sidebearings are
+     already tight. */
+  --t-display: 400 44px/52px var(--serif);
+  /* page: a screen's h1 (Artifacts, Whiteboard, Processes…). */
+  --t-page: 400 30px/38px var(--serif);
+  /* prose: a document surface — the notes reader, an artifact body. Bookish,
+     not UI: wider leading, one step up, serif. */
+  --t-prose: 400 16.5px/28px var(--serif);
+  /* section: card titles, list heads, dialog titles. */
+  --t-section: 500 16px/24px var(--ui);
+  /* ui: everything a person reads at working distance. */
+  --t-ui: 400 14px/22px var(--ui);
+  --t-ui-strong: 500 14px/22px var(--ui);
+  /* meta: the second line of a row, the description under a name. */
+  --t-meta: 450 13px/19px var(--ui);
+  --t-meta-strong: 500 13px/19px var(--ui);
+  /* table: frozen at 13/20 for row budgets in dense grids. */
   --t-ui-table: 400 13px/20px var(--ui);
   --t-ui-table-strong: 500 13px/20px var(--ui);
-  --t-read: 400 16px/26px var(--ui);
-  --t-section: 500 20px/28px var(--ui);
-  --t-page: 500 20px/28px var(--ui);
-  --t-display: 500 32px/40px var(--ui);
+  /* read: prose only — answers, notes, reader. */
+  --t-read: 400 15px/26px var(--ui);
+  /* eyebrow: the single uppercase label a screen is allowed. */
+  --t-caption: 500 11.5px/16px var(--ui);
   --t-mono: 400 12px/18px var(--mono);
+  --t-mono-s: 400 11px/16px var(--mono);
 
-  --track-caption: 0.02em;
-  --track-label: 0.06em;
+  --track-caption: 0.01em;
+  /* Uppercase eyebrow only; sentence-case labels carry no tracking. */
+  --track-label: 0.09em;
   /* Inter at display sizes needs negative tracking to hold the editorial
      register; at 11px it needs a little air. */
-  --track-display: -0.018em;
+  --track-display: -0.008em;
+  --track-page: -0.004em;
   --track-section: -0.008em;
+  --track-read: -0.002em;
 }

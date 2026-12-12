@@ -260,7 +260,7 @@ export function ProjectDetailPage() {
             </section>
 
             <section className={s.blocks} data-project-blocks>
-              <SectionLabel>自定义组块</SectionLabel>
+              <SectionLabel>Custom blocks</SectionLabel>
               <EmptyState title="组块区" hint="文本 / 链接 / 材料块 — P1-3 接入。" />
             </section>
           </div>

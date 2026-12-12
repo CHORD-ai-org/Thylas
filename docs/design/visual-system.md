@@ -4,6 +4,11 @@
 **Date:** 2026-11-07
 **Source of values:** `design/tokens.css` (palette, type ramps, space, rows, panel widths, radii, elevation, motion). `src/styles/tokens.css` imports it and adds only what a running app needs: tints, scrim, layering.
 
+> **Superseded in part (2026-12-12).** [`clawsgo-benchmark.md`](clawsgo-benchmark.md) re-cut the
+> type ladder, the surface ladder, the radii, the rhythm and the accent budget, and moved the
+> default theme to dark. Where the two documents disagree, the benchmark wins; this file remains
+> the record of the system it replaced.
+
 The direction is Quiet Computationalism. This document is the operating manual for it: what each decision prevents, not what it looks like.
 
 ---

@@ -9,6 +9,7 @@ import {
   needsInput,
   pendingLede,
   recent,
+  runningNow,
 } from '../data/selectors';
 import type { Process, RecentItem, RecentKind } from '../data/types';
 import { USER } from '../data/mock';
@@ -30,6 +31,7 @@ import {
   TypeGlyph,
 } from '../components/ui';
 import { IconAnswer, IconArrow, IconBoards } from '../components/icons';
+import { ArtifactCover, type CoverKind } from '../components/ArtifactCover';
 import { PlainLayout } from '../shell/layouts';
 import g from '../styles/grammar.module.css';
 import s from './overview.module.css';
@@ -40,6 +42,15 @@ const KIND_LABEL: Record<RecentKind, string> = {
   board: 'Whiteboard',
   process: 'Process',
 };
+
+/** One date line, stable for the day. Latin-only: the workspace speaks English. */
+function today(): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date());
+}
 
 /** The question that put a run into needs_input, not the last tool log line. */
 function question(run: Process): string {
@@ -161,6 +172,78 @@ function AiPanel({
   );
 }
 
+/** What a file id resolves to, for the output shelf's covers. A note is a note,
+    a board is a board; anything else asks the file table. */
+function coverKindOf(kind: 'file' | 'note' | 'board', id?: string): CoverKind {
+  if (kind === 'board') return 'board';
+  if (kind === 'note') return 'note';
+  return getFile(id ?? '')?.kind ?? 'txt';
+}
+
+/**
+ * The page's one object: a run, rendered as the console it actually is.
+ *
+ * clawsgo benchmark, second pass. The first pass made Overview a card full of
+ * text — disciplined, and weightless. The reference puts the *product* on the
+ * page at large scale; a workspace cannot show itself, so it shows the work:
+ * a real timeline with times, tool calls and the artifacts the run produced.
+ *
+ * Every value here is the run's own (`Process.events`, `Process.artifacts`);
+ * the row count is capped so the card keeps one height across runs.
+ */
+function LiveRun({ run, onOpen }: { run: Process; onOpen: () => void }) {
+  const events = run.events.slice(-7);
+  return (
+    <aside className={s.stage} aria-label={`Live run ${run.name}`}>
+      <div className={s.stack} aria-hidden="true">
+        <i />
+        <i />
+      </div>
+      <article className={s.console}>
+        <header className={s.consoleHead}>
+          <span className={s.consoleState}>
+            <StatusDot tone="live" pulse />
+            live
+          </span>
+          <span className={s.consoleName}>{run.name}</span>
+          <span className={s.consoleType}>{run.type}</span>
+          <span className={s.consoleElapsed}>{run.activity}</span>
+        </header>
+
+        <ol className={s.timeline}>
+          {events.map((event) => (
+            <li key={`${event.t}-${event.text}`} className={s.tlRow} data-kind={event.kind}>
+              <span className={s.tlTime}>{event.t}</span>
+              <span className={s.tlMark} aria-hidden="true" />
+              <span className={s.tlText} title={event.text}>
+                {event.text}
+              </span>
+              <span className={s.tlMeta}>{event.meta}</span>
+            </li>
+          ))}
+        </ol>
+
+        <footer className={s.consoleFoot}>
+          <div className={s.footLabel}>
+            <span>Output · {run.artifacts.length}</span>
+            <button type="button" className={s.footOpen} onClick={onOpen}>
+              Open run
+            </button>
+          </div>
+          <div className={s.footCovers}>
+            {run.artifacts.slice(0, 3).map((artifact) => (
+              <span className={s.footCover} key={artifact.label}>
+                <ArtifactCover kind={coverKindOf(artifact.kind, artifact.id)} size="sm" />
+                <span className={s.footName}>{artifact.label}</span>
+              </span>
+            ))}
+          </div>
+        </footer>
+      </article>
+    </aside>
+  );
+}
+
 export function Overview() {
   const navigate = useNavigate();
   const { panelOpen, togglePanel } = useApp();
@@ -173,9 +256,18 @@ export function Overview() {
   const [answer, setAnswer] = useState<AskState>({ status: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
 
+  const live = runningNow();
   const pending = needsInput();
   const continuing = recent().slice(0, 3);
-  const lede = pendingLede(pending.length);
+  /* The lede answers "what is happening" first: a live run, then the decisions
+     waiting. It is the one sentence a person needs before anything else. */
+  /* Non-breaking space before the count: a two-line lede that breaks between
+     "2" and "decisions" is a typesetting defect, not a wrap. */
+  const lede = live
+    ? `${live.name} has been running for ${live.activity}. ${pending.length}\u00A0${
+        pending.length === 1 ? 'decision is' : 'decisions are'
+      } waiting.`
+    : pendingLede(pending.length);
 
   const text = intent.trim();
   const overLimit = text.length > AI_MAX_PROMPT;
@@ -239,7 +331,7 @@ export function Overview() {
 
   return (
     <PlainLayout
-      wide
+      size="console"
       panelTitle="Ask"
       panelMeta={selection ? selectionLabel(selection) : ai?.model}
       panel={
@@ -248,45 +340,67 @@ export function Overview() {
         ) : undefined
       }
     >
-      <header className={s.head}>
-        <h1 className={s.greeting}>Welcome back, {USER.name.split(' ')[0]}.</h1>
-        <p className={s.lede}>{lede}</p>
-      </header>
+      <div className={[s.hero, live ? '' : s.heroSolo].join(' ').trim()}>
+        <div className={s.copy}>
+          <p className={s.eyebrow}>{today()}</p>
+          <h1 className={s.greeting}>Welcome back, {USER.name.split(' ')[0]}.</h1>
+          <p className={s.lede}>{lede}</p>
 
-      <div className={s.intentForm}>
-        <div className={s.intentBox} data-over={overLimit || undefined}>
-          <span className={s.intentTick} aria-hidden="true" />
-          <input
-            className={s.intentInput}
-            placeholder="Ask one question…"
-            value={intent}
-            onChange={(e) => setIntent(e.target.value)}
-            onFocus={() => setEngaged(true)}
-            onKeyDown={onKeyDown}
-            disabled={sending}
-            aria-label="Ask one question"
-            aria-describedby="intent-reason"
-          />
-          <Button
-            variant="primary"
-            className={s.sendBtn}
-            onClick={submit}
-            disabled={!canAsk}
-            aria-describedby="intent-reason"
-            aria-label="Send"
-            title="Send (⌘↵)"
-            icon={<IconArrow size={14} />}
-          />
+          <div className={s.intentForm}>
+            <div
+              className={s.intentBox}
+              data-over={overLimit || undefined}
+              /* pointerdown, not focus: a press anywhere in the field — its
+                 padding, its icon, the text line — is "using the field", and
+                 the panel's explanation belongs to that moment. */
+              onPointerDown={() => {
+                setEngaged(true);
+                if (!panelOpen) togglePanel();
+              }}
+            >
+              <input
+                className={s.intentInput}
+                placeholder="Ask one question…"
+                value={intent}
+                onChange={(e) => setIntent(e.target.value)}
+                onFocus={() => {
+                  setEngaged(true);
+                  /* The panel explains what the field will and will not do.
+                     Opening it on first touch is the honest moment for that,
+                     not after the request is already in flight. */
+                  if (!panelOpen) togglePanel();
+                }}
+                onKeyDown={onKeyDown}
+                disabled={sending}
+                aria-label="Ask one question"
+                aria-describedby="intent-reason"
+              />
+              <Button
+                variant="primary"
+                className={s.sendBtn}
+                onClick={submit}
+                disabled={!canAsk}
+                aria-describedby="intent-reason"
+                aria-label="Send"
+                title="Send (⌘↵)"
+                icon={<IconArrow size={15} />}
+              />
+            </div>
+            <div className={s.intentFoot}>
+              <p id="intent-reason" className={s.intentReason}>
+                {reason}
+              </p>
+              <span className={s.intentMeta}>
+                <kbd className={s.kbdInline}>⌘↵</kbd> to send ·{' '}
+                <kbd className={s.kbdInline}>esc</kbd> clears
+              </span>
+            </div>
+          </div>
         </div>
-        <div className={s.intentFoot}>
-          <p id="intent-reason" className={s.intentReason}>
-            {reason}
-          </p>
-          <span className={s.intentMeta}>
-            <kbd className={s.kbdInline}>⌘↵</kbd> to send · <kbd className={s.kbdInline}>esc</kbd>{' '}
-            clears
-          </span>
-        </div>
+
+        {live ? (
+          <LiveRun run={live} onOpen={() => navigate(routes.run(live.wsId, live.id))} />
+        ) : null}
       </div>
 
       <div className={s.split}>
@@ -312,9 +426,7 @@ export function Overview() {
                       </>
                     ) : item.state ? (
                       STATE_LABEL[item.state]
-                    ) : (
-                      'open'
-                    )}
+                    ) : null}
                   </span>
                 </button>
               </li>
@@ -343,7 +455,9 @@ export function Overview() {
                         <IconAnswer size={13} />
                       </span>
                       <span className={s.rowMain}>
-                        <span className={s.rowTitle}>{question(run)}</span>
+                        <span className={[s.rowTitle, s.rowTitleWrap].join(' ')}>
+                          {question(run)}
+                        </span>
                         <span className={s.needMeta}>
                           <span className={s.rowMeta}>
                             {run.name} · {getWorkspace(run.wsId)?.name} · {run.started}

@@ -1045,8 +1045,8 @@
 /* ---------- board index ---------- */
 
 .indexPage {
-  padding: var(--s8) var(--s8) var(--s12);
-  max-width: 900px;
+  padding: 40px var(--page-x) var(--s12);
+  max-width: 1120px;
 }
 
 .indexHead {
@@ -1054,81 +1054,119 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s6);
-  padding-bottom: var(--s4);
-  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--s5);
 }
 
 .indexTitle {
   font: var(--t-page);
-  letter-spacing: var(--track-display);
-  margin: 0 0 4px;
+  letter-spacing: var(--track-page);
+  margin: 0 0 8px;
 }
 
 .indexSub {
   margin: 0;
   max-width: 62ch;
   font: var(--t-ui);
-  line-height: 19px;
   color: var(--ink-2);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
-  gap: var(--s4);
-  margin-top: var(--s4);
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 20px;
+  margin-top: 24px;
   align-items: start;
 }
 
+/* A board card is a small board: notes scattered on a dotted ground, cropped
+   by the card edge. The previous version stacked six identical rectangles in a
+   flex row, which read as a colour swatch chart rather than a place. */
 .boardIndexCard {
+  composes: focusInside from '../styles/grammar.module.css';
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-surface);
+  border-radius: var(--r-md);
   background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
   text-align: left;
+  transition:
+    background var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease);
 }
 
 .boardIndexCard:hover {
-  border-color: var(--line-strong);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .cardPreview {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 6px;
-  aspect-ratio: 16 / 9;
-  padding: 14px;
-  border-bottom: 1px solid var(--line);
+  position: relative;
+  display: block;
+  height: 176px;
+  overflow: hidden;
   background: var(--bg-paper);
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1px, transparent 1.2px);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1.2px);
   background-size: 14px 14px;
 }
 
 .cardTile {
-  width: 56px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--spine, var(--line-strong)) 40%, var(--bg-paper));
+  position: absolute;
+  display: block;
+  padding: 7px 8px;
+  border-radius: 4px;
+  border: 0;
+  border-top: 2px solid var(--spine, var(--line-strong));
+  background: var(--fill, var(--bg-surface));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
-.cardTile[data-empty] {
-  border: 1px dashed var(--line-strong);
-  background: none;
+/* Two text bars stand in for a card's title: at this size a real string would
+   be 4px tall and illegible, but no text at all reads as a blank chip. */
+.cardTile::before,
+.cardTile::after {
+  content: '';
+  display: block;
+  height: 2.5px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--spine, var(--ink)) 40%, transparent);
+}
+
+.cardTile::before {
+  width: 58%;
+  margin-bottom: 4px;
+}
+
+.cardTile::after {
+  width: 34%;
+  opacity: 0.5;
+}
+
+.cardTile[data-color='plain'] {
+  --fill: var(--bg-elevated);
+}
+
+/* An empty board says so in words. A dashed rectangle at 176px reads as a
+   broken image, which is worse than the honest sentence. */
+.cardEmpty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: var(--t-meta);
+  color: var(--ink-3);
 }
 
 .cardBody {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
-  padding: var(--s3) var(--s4) var(--s4);
+  padding: 16px 18px 18px;
 }
 
 .cardTitleRow {
@@ -1140,15 +1178,16 @@
 }
 
 .cardName {
-  font: var(--t-ui-strong);
+  font: var(--t-section);
+  letter-spacing: var(--track-section);
   color: var(--ink);
 }
 
 .cardMeta {
-  font: var(--t-caption);
+  font: var(--t-meta);
   color: var(--ink-3);
 }
 
 .boardIndexCard:active {
-  border-color: var(--ink-3);
+  background: var(--bg-elevated);
 }

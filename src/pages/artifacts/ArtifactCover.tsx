@@ -81,19 +81,21 @@ export function ArtifactCover({ artifact, size = 56, status, className }: Props)
       data-cover-symbol={symbol}
       aria-hidden
     >
-      <svg
-        className={s.coverGlyph}
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {GLYPHS[symbol]}
-      </svg>
+      <span className={s.coverSheet}>
+        <svg
+          className={s.coverGlyph}
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {GLYPHS[symbol]}
+        </svg>
+      </span>
       {status ? <span className={s.coverDot} data-status={status} /> : null}
     </div>
   );

@@ -12,7 +12,10 @@ import { readSelection, type AiSelection } from './ai.ts';
 
 export type Landing = 'overview' | 'recently' | 'notes';
 export type Density = 'comfortable' | 'compact';
-/** Palette: warm paper (default), neutral black, neutral white. */
+/** Palette: neutral black (default), warm paper, neutral white.
+    The default moved to dark with the clawsgo benchmark (B-01): the product is
+    used for long sessions, and the reference's quality bar is set on a dark
+    ground. Warm and white remain first-class themes, one click away. */
 export type Theme = 'warm' | 'dark' | 'light';
 
 export type Prefs = {
@@ -32,7 +35,7 @@ export type Prefs = {
 export const DEFAULT_PREFS: Prefs = {
   landing: 'overview',
   density: 'comfortable',
-  theme: 'warm',
+  theme: 'dark',
   defaultWorkspace: null,
   model: null,
 };

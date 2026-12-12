@@ -86,16 +86,16 @@ function RailCustom({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="自定义"
-        title={collapsed ? '自定义' : undefined}
+        aria-label="Customize"
+        title={collapsed ? 'Customize' : undefined}
       >
         <span className={s.railIcon}>
           <IconSkill />
         </span>
-        {collapsed ? null : <span className={s.railLabel}>自定义</span>}
+        {collapsed ? null : <span className={s.railLabel}>Customize</span>}
       </button>
       {open ? (
-        <div className={[s.railPop, 'glass'].join(' ')} role="menu" aria-label="自定义" data-custom-pop>
+        <div className={[s.railPop, 'glass'].join(' ')} role="menu" aria-label="Customize" data-custom-pop>
           <button
             type="button"
             role="menuitem"
@@ -107,7 +107,7 @@ function RailCustom({
             }}
           >
             <IconSkill size={13} />
-            技能
+            Skills
           </button>
           <button
             type="button"
@@ -123,7 +123,7 @@ function RailCustom({
             }}
           >
             <IconFiles size={13} />
-            素材
+            Materials
           </button>
         </div>
       ) : null}

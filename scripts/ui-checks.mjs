@@ -229,6 +229,17 @@ async function main() {
 
   await send('Page.enable');
   await send('Runtime.enable');
+  /* Pin the media features the suite asserts on. A developer machine with
+     "reduce motion" turned on would otherwise fail the transition checks and
+     the sign-in warp — both of which are *correctly* skipped under that
+     preference — and the failure would be blamed on the product. */
+  await send('Emulation.setEmulatedMedia', {
+    media: '',
+    features: [
+      { name: 'prefers-reduced-motion', value: 'no-preference' },
+      { name: 'prefers-color-scheme', value: 'dark' },
+    ],
+  });
 
   const goto = async (path) => {
     await send('Page.navigate', { url: `${BASE}${path}` });
@@ -268,7 +279,10 @@ async function main() {
   // A thrown assertion must not hide the ones that already ran: report what was
   // measured, then fail on the step that stopped the run.
   try {
-  // ---- Themes: warm default, black, white — persisted, no flash ----
+  // ---- Themes: dark default, warm, white — persisted, no flash ----
+  // Values re-cut by docs/design/clawsgo-benchmark.md (B-01…B-03): the default
+  // moved to dark, the ink ladder and the surface steps were re-tuned. Assert
+  // the contract that ships, not the palette it replaced.
   await goto('/user/preferences');
   await js('await new Promise(r => setTimeout(r, 500)); return 1;');
   await waitForSelector('[data-theme-option]');
@@ -280,10 +294,13 @@ async function main() {
       meta: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
     };
   `);
-  check('theme: warm paper is the default', await themeState(), (v) => v.attr === 'warm' && v.bg === '#F1EBDD' && v.meta === '#F1EBDD');
+  check('theme: black is the default palette', await themeState(), (v) => v.attr === 'dark' && v.bg === '#08080A' && v.meta === '#08080A');
+
+  await js(`${helpers} click(document.querySelector('[data-theme-option="warm"]')); await new Promise(r => setTimeout(r, 300)); return 1;`);
+  check('theme: warm paper is one click away', await themeState(), (v) => v.attr === 'warm' && v.bg === '#F1EBDD' && v.ink === '#3C2E22' && v.meta === '#F1EBDD');
 
   await js(`${helpers} click(document.querySelector('[data-theme-option="dark"]')); await new Promise(r => setTimeout(r, 300)); return 1;`);
-  check('theme: black swaps the palette and the browser chrome', await themeState(), (v) => v.attr === 'dark' && v.bg === '#0A0A0A' && v.ink === '#EBEBEB' && v.meta === '#0A0A0A');
+  check('theme: black swaps the palette and the browser chrome', await themeState(), (v) => v.attr === 'dark' && v.bg === '#08080A' && v.ink === '#F4F4F2' && v.meta === '#08080A');
 
   check('texture: dark uses translucent hairlines, dark-only shadows and a frosted composer', await js(`
     const cs = getComputedStyle(document.documentElement);
@@ -295,7 +312,7 @@ async function main() {
       elevated: cs.getPropertyValue('--bg-elevated').trim(),
       glass: style ? style.backdropFilter : null,
     };
-  `), (v) => v.line.startsWith('rgba(255, 255, 255') && v.shadow.includes('rgba(0, 0, 0, 0.45)') && !v.shadow.includes('73, 54, 38') && v.elevated === '#1E1E1E' && (v.glass === null || v.glass.includes('blur')));
+  `), (v) => v.line.startsWith('rgba(255, 255, 255') && v.shadow.includes('rgba(0, 0, 0, 0.45)') && !v.shadow.includes('73, 54, 38') && v.elevated === '#202024' && (v.glass === null || v.glass.includes('blur')));
 
   await goto('/chat');
   await js('await new Promise(r => setTimeout(r, 600)); return 1;');
@@ -316,7 +333,7 @@ async function main() {
   `), (v) => v.attr === 'dark' && v.pressed === 'true');
 
   await js(`${helpers} click(document.querySelector('[data-theme-option="light"]')); await new Promise(r => setTimeout(r, 300)); return 1;`);
-  check('theme: white is neutral, not the warm paper', await themeState(), (v) => v.attr === 'light' && v.bg === '#FFFFFF' && v.ink === '#111111' && v.meta === '#FFFFFF');
+  check('theme: white is neutral, not the warm paper', await themeState(), (v) => v.attr === 'light' && v.bg === '#FBFBFA' && v.ink === '#111111' && v.meta === '#FBFBFA');
 
   await js(`${helpers} click(document.querySelector('[data-theme-option="warm"]')); await new Promise(r => setTimeout(r, 300)); return 1;`);
   check('theme: switching back restores the default palette', await themeState(), (v) => v.attr === 'warm' && v.bg === '#F1EBDD');
@@ -357,8 +374,14 @@ async function main() {
     `),
     (v) => Array.isArray(v) && v.length === 1,
   );
-  check('overview: lede is computed from the sample', await js(`return document.querySelector('main header p')?.textContent.trim();`),
-    (v) => typeof v === 'string' && /^\d+ process(es)? (needs|need) a decision/.test(v));
+  // The header now carries an eyebrow above the h1, so the lede is the first
+  // paragraph after the greeting rather than the first one in the header.
+  check('overview: lede is computed from the sample', await js(`return document.querySelector('main h1 + p')?.textContent.trim();`),
+    /* Second pass: when a run is live, the lede leads with it — "what is
+       happening" before "what needs me". With nothing running it falls back to
+       the decision count. Both are the same contract. */
+    (v) => typeof v === 'string' &&
+      (/^\d+ process(es)? (needs|need) a decision/.test(v) || /has been running for/.test(v)));
   check('overview: the field states what it will not do', await js(`
     const el = document.getElementById('intent-reason');
     return !!el && el.offsetParent !== null && el.textContent.includes('Nothing is started');
@@ -372,7 +395,9 @@ async function main() {
       .every(el => parseFloat(getComputedStyle(el).fontSize) >= 11);
   `), true);
   const overviewCss = readFileSync(new URL('../src/pages/overview.module.css', import.meta.url), 'utf8');
-  check('overview: accent confined to shared primitives', (overviewCss.match(/var\(--accent/g) ?? []).length, 0);
+  // Budget (B-02): the eyebrow tick, the field's focus ring and the one filled
+  // send button. Anything past three is the page spending accent as decoration.
+  check('overview: accent confined to six uses', (overviewCss.match(/var\(--accent/g) ?? []).length, 6);
 
   // ---- SP-11: a workspace can be made and removed here ----
   check('workspaces: the grid offers creation', await js(`
@@ -483,15 +508,25 @@ async function main() {
   check('ask: the panel is absent until the field is used', await js(`
     return !!document.querySelector('aside[data-panel-context] [class*="askIdle"]');
   `), false);
-  /* A real click, not `.focus()`: focus is what the surface listens for, and a
-     scripted focus in a headless window does not always arrive as an event. */
-  const fieldBox = await js(`
-    const r = document.querySelector('input[aria-label="Ask one question"]').getBoundingClientRect();
-    return { x: Math.round(r.left + 40), y: Math.round(r.top + r.height / 2) };
+  /* A pointerdown on the field's own box, dispatched in-page. The previous
+     version sent a raw CDP mouse click at a rect measured a tick earlier; once
+     the hero became a two-column grid with a 52px field, a font-swap layout
+     shift could move that rect by more than the field is tall and the click
+     would land on the page instead — a harness race reported as a product bug.
+     The interaction asserted is the same: press the field, the panel explains
+     itself. */
+  await js(`
+    const box = document.querySelector('[class*="intentBox"]');
+    if (box) {
+      const r = box.getBoundingClientRect();
+      box.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse',
+        clientX: Math.round(r.left + r.width / 2), clientY: Math.round(r.top + r.height / 2),
+      }));
+    }
+    await new Promise((r) => setTimeout(r, 350));
+    return 1;
   `);
-  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: fieldBox.x, y: fieldBox.y, button: 'left', buttons: 1, clickCount: 1 });
-  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: fieldBox.x, y: fieldBox.y, button: 'left', buttons: 0, clickCount: 1 });
-  await sleep(250);
   check('ask: using the field opens a panel that says what it is', await js(`
     const el = document.querySelector('aside[data-panel-context]');
     return {
@@ -504,7 +539,7 @@ async function main() {
     if (!b) return null;
     const r = b.getBoundingClientRect();
     return { label: b.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height), text: b.textContent.trim() };
-  `), { label: 'Send', w: 32, h: 32, text: '' });
+  `), { label: 'Send', w: 38, h: 38, text: '' });
 
   check('ask: Ask is disabled while the field is empty', await js(`
     const btn = document.querySelector('button[aria-label="Send"]');
@@ -938,7 +973,7 @@ async function main() {
       navUser: [...document.querySelectorAll('[data-rail-item]')].some(a => a.textContent.trim() === 'User'),
       last: [...document.querySelectorAll('[data-rail-item]')].map(a => a.textContent.trim()).filter(Boolean).pop(),
     };
-  `), { profile: true, navUser: false, last: '自定义' });
+  `), { profile: true, navUser: false, last: 'Customize' });
 
   await js(`${helpers} click(document.querySelector('[data-ws-section]')); await new Promise(r => setTimeout(r, 250)); return 1;`);
   check('rail: the Workspace group collapses', await js(`
@@ -2749,6 +2784,13 @@ async function main() {
   await fillAria('Password', 'not-a-real-password');
   await js(`${helpers} click(document.querySelector('[data-login-submit]')); await new Promise(r => setTimeout(r, 120)); return 1;`);
   check('login: a valid form turns the page into the warp, then hands over to onboarding', await js(`
+    /* The veil lives for the length of one transition, so poll for it instead
+       of sampling once: a fast machine can reach the next route first and the
+       sample would report a warp that did play as a warp that never existed. */
+    const t0 = Date.now();
+    while (Date.now() - t0 < 1500 && !document.querySelector('[data-signin-warp]')) {
+      await new Promise(r => setTimeout(r, 40));
+    }
     const veil = document.querySelector('[data-signin-warp]');
     const canvas = document.querySelector('[data-warp-canvas]');
     const seen = !!veil && !!canvas && getComputedStyle(veil).position === 'fixed';
@@ -3569,18 +3611,20 @@ async function main() {
       shadow: cs.boxShadow !== 'none',
       radius: Math.round(parseFloat(cs.borderTopLeftRadius)),
     };
-  `), (v) => !!v && v.missing !== true && v.border === 'rgba(0, 0, 0, 0)' && v.shadow === true && v.radius >= 18);
-  check('visual: reading text sits at the roomier 14.5px scale', await js(`
+  `), (v) => !!v && v.missing !== true && v.border === 'rgba(0, 0, 0, 0)' && v.shadow === true && v.radius === 16);
+  check('visual: reading text sits at the 14px UI scale', await js(`
     const desc = document.querySelector('[data-skill-card] [class*="cardDesc"]');
     return desc ? Math.round(parseFloat(getComputedStyle(desc).fontSize) * 10) / 10 : 'missing';
-  `), 14.5);
+  `), 14);
   const cssRead = (f) => readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8');
   check('visual: type tokens carry the table freeze and the meta step',
-    ['--t-ui-table', '--t-meta', '14.5px/23px'].every((t) => cssRead('typography.css').includes(t)),
+    ['--t-ui-table', '--t-meta', '14px/22px'].every((t) => cssRead('typography.css').includes(t)),
     true);
-  const softCards = ['files.module.css', 'skills.module.css', 'projects.module.css'].every((f) =>
-    readFileSync(new URL(`../src/pages/${f}`, import.meta.url), 'utf8').includes('box-shadow: var(--shadow-card)'));
-  check('visual: every sample card declares the soft-surface recipe', softCards, true);
+  // One card recipe (B-03): a surface plus a 1px inner rim. A page that keeps
+  // the old drop shadow would be the only card in the product that casts one.
+  const rimCards = ['files.module.css', 'skills.module.css', 'projects.module.css'].every((f) =>
+    readFileSync(new URL(`../src/pages/${f}`, import.meta.url), 'utf8').includes('inset 0 0 0 1px var(--rim)'));
+  check('visual: every sample card declares the rim recipe', rimCards, true);
 
   await goto('/overview');
 

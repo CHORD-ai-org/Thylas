@@ -53,6 +53,13 @@ export function needsInput(): Process[] {
   return PROCESSES.filter((p) => p.state === 'needs_input' && alive(p.wsId));
 }
 
+/** The live run worth showing at the top of Overview: the first one actually
+    working, across every workspace. Null is a real answer — the hero then shows
+    the last completed run instead of inventing activity. */
+export function runningNow(): Process | null {
+  return PROCESSES.find((p) => p.state === 'running' && alive(p.wsId)) ?? null;
+}
+
 export function getProcess(id: string | undefined): Process | undefined {
   const run = PROCESSES.find((p) => p.id === id);
   return run && alive(run.wsId) ? run : undefined;
