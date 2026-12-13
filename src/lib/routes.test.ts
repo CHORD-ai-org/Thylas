@@ -32,6 +32,9 @@ describe('routes', () => {
   });
 
   it('names the room behind a path, including object details', () => {
+    /* The room root is the workspace's home, not "no room". */
+    expect(workspaceRoom('/w/ws-1')).toBe('home');
+    expect(workspaceRoom('/w/ws-1/')).toBe('home');
     expect(workspaceRoom('/w/ws-1/files')).toBe('files');
     expect(workspaceRoom('/w/ws-1/files/f-1')).toBe('files');
     expect(workspaceRoom('/w/ws-1/boards/b-1')).toBe('boards');
@@ -44,8 +47,14 @@ describe('routes', () => {
     expect(switchWorkspace('/w/ws-research/processes', 'ws-onda')).toBe('/w/ws-onda/processes');
     expect(switchWorkspace('/w/ws-research/files/f-1', 'ws-onda')).toBe('/w/ws-onda/files');
     expect(switchWorkspace('/w/ws-research/boards/b-1', 'ws-onda')).toBe('/w/ws-onda/boards');
-    expect(switchWorkspace('/notes/n-1', 'ws-onda')).toBe('/w/ws-onda/files');
-    expect(switchWorkspace('/overview', 'ws-onda')).toBe('/w/ws-onda/files');
+    expect(switchWorkspace('/w/ws-research', 'ws-onda')).toBe('/w/ws-onda');
+  });
+
+  it('entering a workspace from outside lands on its home, not its files', () => {
+    /* A place needs a front door; the file browser is a cabinet inside it. */
+    expect(switchWorkspace('/notes/n-1', 'ws-onda')).toBe('/w/ws-onda');
+    expect(switchWorkspace('/overview', 'ws-onda')).toBe('/w/ws-onda');
+    expect(switchWorkspace('/recently', 'ws-onda')).toBe('/w/ws-onda');
   });
 
   it('never produces a double slash, which is how a route silently stops matching', () => {

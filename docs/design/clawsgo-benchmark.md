@@ -202,6 +202,30 @@ envelope, so the shot is the theme a person would actually get.
 
 ---
 
+## 9b. The composer contract
+
+The composer is the product's highest-frequency interaction and it was the weakest surface in the
+build: a 26px-tall text input inside a 52px box, a send button that only accepted `⌘↵`, a
+permanent sentence of setup instructions under the field, and a right-hand panel that opened the
+moment you touched the field — narrowing the page and sliding the field out from under the cursor.
+
+The rules it now follows:
+
+| Rule | Why |
+| --- | --- |
+| A `<textarea>` that grows 1 → 6 lines (152px cap) | A brief is a paragraph. A single-line input scrolls sideways and hides the end of every sentence. |
+| **Enter sends**, `⇧ Enter` breaks the line, `⌘/Ctrl Enter` also sends | The convention every chat and agent product has used for a decade. |
+| Enter never sends while an IME is composing | Chinese, Japanese and Korean input commit candidates with Enter. Sending on that keystroke makes the field unusable in three languages. |
+| The answer renders **under the question**, never in a side column | A panel that opens on touch reflows the page and moves the field. The field must not move while it is being used. |
+| Pressing anywhere in the box focuses the text; the box draws the only focus ring | Two nested accent rings read as two selections. |
+| `×` appears with text and leaves with it | A permanent clear button on an empty field can only ever do nothing. |
+| Send becomes **Stop** in the same box while a request is in flight | The control the person needs next, in the place they already are. |
+| Character count appears past 80% of the limit and turns red past it | Numbers where they matter, silence everywhere else. |
+| Disabled send keeps its ground, loses its fill | "Not ready" is a state, not a hole. |
+| The hint line states the promise ("One question at a time. Nothing is started.") and the keys; setup instructions live in the docs, not under the primary input | The field's own voice. |
+
+---
+
 ## 10. The gates, and what had to change in them
 
 The repository's own checks encode the visual contract. Fourteen of them asserted values this
@@ -222,6 +246,9 @@ asserts a palette the product no longer has is worse than a red one.
 | max send button | 32×32 | 36×36 |
 | rail last item | `自定义` | `Customize` |
 | login warp, route transition | sampled once / asserted under whatever motion preference the host had | harness now **pins** `prefers-reduced-motion: no-preference` and polls for the veil |
+| ask: the field | single-line `<input>`, ⌘↵ to send, answer in a side panel | `<textarea>` that grows, **Enter** sends, answer inline under the question |
+| ask: the panel | opened on first touch, narrowing the page and moving the field | no side panel on Overview; the field never moves |
+| files: column count | exact columns per width | `>= 4` columns + name ≥160px + no h-scroll at every width (the count depends on the panel, which the check does not own) |
 
 State at hand-off:
 

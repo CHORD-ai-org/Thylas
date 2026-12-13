@@ -230,6 +230,21 @@ if (typeof mouse === 'string') {
   await sleep(400);
 }
 
+/* --type="text" writes into the focused field the way a person would: through
+   the native value setter, so a controlled React input actually updates. */
+const typeText = flag('type', null);
+if (typeof typeText === 'string') {
+  await js(`(() => {
+    const el = document.activeElement;
+    if (!el || !('value' in el)) return false;
+    const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(typeText)});
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(300);
+}
+
 /* --eval="expr" prints one expression and exits: the fastest way to ask a
    rendered page a question without a browser devtools session. */
 const evalExpr = flag('eval', null);

@@ -8,6 +8,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { AI_PATH, AI_STATUS_PATH, AI_STREAM_PATH, failure } from '../src/lib/ai.ts';
 import { CHAT_STATE_PATH } from '../src/lib/chat.ts';
 import { CONVERSATIONS_PATH } from '../src/lib/conversations.ts';
+import { BOARDS_PATH } from '../src/lib/boards.ts';
 import { FILES_PATH } from '../src/lib/files.ts';
 import { COWORKERS_PATH } from '../src/lib/coworkers.ts';
 import { PROJECTS_PATH } from '../src/lib/projects.ts';
@@ -18,6 +19,7 @@ import { createAiHandlers } from './ai-handler.ts';
 import type { ServerConfig } from './config.ts';
 import { sendJson } from './http.ts';
 import { createDb } from './persistence/client.ts';
+import { createBoardsRouter } from './routes/boards.ts';
 import { createChatRouter } from './routes/chat.ts';
 import { createCoworkersRouter } from './routes/coworkers.ts';
 import { createConversationRouter } from './routes/conversations.ts';
@@ -42,6 +44,7 @@ export function createApiRouter(config: ServerConfig): ApiRouter {
   const db = createDb(config);
   const conversations = createConversationRouter(db, sessionSource);
   const files = createFilesRouter(db, createLocalStorage(config), sessionSource);
+  const boards = createBoardsRouter(db, sessionSource);
   const projects = createProjectsRouter(db, sessionSource);
   const coworkers = createCoworkersRouter(db, sessionSource);
   const chat = createChatRouter(db, sessionSource);
@@ -62,6 +65,9 @@ export function createApiRouter(config: ServerConfig): ApiRouter {
     if (path === CHAT_STATE_PATH) return chat(req, res, path);
     if (path === CONVERSATIONS_PATH || path.startsWith(`${CONVERSATIONS_PATH}/`)) {
       return conversations(req, res, path);
+    }
+    if (path === BOARDS_PATH || path.startsWith(`${BOARDS_PATH}/`)) {
+      return boards(req, res, path);
     }
     if (path === FILES_PATH || path.startsWith(`${FILES_PATH}/`)) {
       return files(req, res, path);

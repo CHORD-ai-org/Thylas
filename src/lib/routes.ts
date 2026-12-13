@@ -55,20 +55,25 @@ export const routes = {
   computeListing: (listingId: Id) => `/compute/marketplace/${listingId}`,
 };
 
-export type WorkspaceRoom = 'projects' | 'files' | 'boards' | 'processes';
+export type WorkspaceRoom = 'home' | 'projects' | 'files' | 'boards' | 'processes';
 
 /** Which room of a workspace the current path belongs to, if any. An object
     detail path belongs to its room too — switching scope must never carry an
     object tab from workspace A into workspace B. */
 export function workspaceRoom(pathname: string): WorkspaceRoom | null {
+  /* The room root is a room: /w/:id is the workspace's home, not "no room". */
+  if (/^\/w\/[^/]+\/?$/.test(pathname)) return 'home';
   const match = /^\/w\/[^/]+\/(projects|files|boards|processes)(?:\/|$)/.exec(pathname);
   return (match?.[1] as WorkspaceRoom | undefined) ?? null;
 }
 
-/** Switching workspace keeps the room. From an object detail it lands on the
-    room index, which is the only honest target: the object does not exist in
-    the other workspace. */
+/** Switching workspace keeps the room. From outside any workspace — Overview,
+    Recently, Notes — it lands on the workspace's home: a place needs a front
+    door, and the file browser is a cabinet inside it, not the door. From an
+    object detail it lands on the room index, which is the only honest target:
+    the object does not exist in the other workspace. */
 export function switchWorkspace(pathname: string, wsId: Id): string {
-  const room = workspaceRoom(pathname) ?? 'files';
-  return `/w/${wsId}/${room}`;
+  const room = workspaceRoom(pathname);
+  if (room === null) return `/w/${wsId}`;
+  return room === 'home' ? `/w/${wsId}` : `/w/${wsId}/${room}`;
 }

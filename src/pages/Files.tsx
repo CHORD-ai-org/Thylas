@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { routes } from '../lib/routes';
 import type { Tab } from '../lib/tabs';
 import { filesInFolder, foldersIn, getFile, getWorkspace, filesIn } from '../data/selectors';
@@ -223,7 +223,9 @@ export function FilesPage() {
       panel={panel}
     >
       <div className={s.crumbs}>
-        <span className={s.crumbRoot}>{ws.name}</span>
+        <Link className={s.crumbRoot} to={routes.workspace(wsId)}>
+          {ws.name}
+        </Link>
         <IconChevron size={11} />
         <span>{folders.find((f) => f.id === folderId)?.name ?? 'All files'}</span>
         <span className={s.crumbTail}>· {items.length} items</span>

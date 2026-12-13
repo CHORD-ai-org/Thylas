@@ -205,9 +205,9 @@ describe('scene constants', () => {
 describe('sceneFromBoard (mock migration)', () => {
   const legacy = BOARDS[0]!;
 
-  it('produces a v2 scene with the same sections, cards and edges', () => {
+  it('produces a v3 scene with the same sections, cards and edges', () => {
     const scene = sceneFromBoard(legacy);
-    expect(scene.version).toBe(2);
+    expect(scene.version).toBe(3);
     expect(scene.id).toBe(legacy.id);
     expect(scene.name).toBe(legacy.name);
     expect(scene.sections).toHaveLength(legacy.sections.length);
@@ -232,7 +232,7 @@ describe('sceneFromBoard (mock migration)', () => {
 
   it('migrates all sample boards', () => {
     for (const board of BOARDS) {
-      expect(sceneFromBoard(board).version).toBe(2);
+      expect(sceneFromBoard(board).version).toBe(3);
     }
   });
 });
@@ -240,8 +240,8 @@ describe('sceneFromBoard (mock migration)', () => {
 describe('stored scene validation', () => {
   const scene = sceneFromBoard(BOARDS[0]!);
 
-  it('round-trips a v2 scene', () => {
-    expect(readScene(JSON.parse(JSON.stringify(scene)))).toMatchObject({ id: scene.id, version: 2 });
+  it('round-trips a v3 scene', () => {
+    expect(readScene(JSON.parse(JSON.stringify(scene)))).toMatchObject({ id: scene.id, version: 3 });
   });
 
   it('rejects a card without coordinates rather than half-rendering it', () => {
@@ -266,7 +266,7 @@ describe('stored scene validation', () => {
       viewport: { x: 0, y: 0, zoom: 1 },
     };
     const migrated = readSceneV1(v1);
-    expect(migrated?.version).toBe(2);
+    expect(migrated?.version).toBe(3);
     expect(migrated?.sections[0]?.color).toBe('sage');
     expect(migrated?.cards[0]?.color).toBe('plain');
     expect(migrated?.edges[0]).toMatchObject({ fromSide: 'r', toSide: 'l', shape: 'curve' });

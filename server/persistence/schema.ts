@@ -310,3 +310,46 @@ export const coworkerEmployments = pgTable(
   },
   (table) => [primaryKey({ columns: [table.coworkerId, table.wsId] })],
 );
+
+/** Boards: one row per board, the scene as a document.
+ *
+ * Document granularity is deliberate. Obsidian Canvas stores one JSON file per
+ * board; a spatial surface is edited as a whole far more often than card by
+ * card, and `sync_version` gives conflict detection without pretending to
+ * merge two people's layouts. Per-object rows would buy collaboration the
+ * product does not have yet, at the cost of a migration every time a card
+ * grows a field.
+ *
+ * `scene` is the client's own v3 envelope (validated there); the server keeps
+ * it opaque and bounded — geometry is the client's authority.
+ */
+export const boards = pgTable(
+  'boards',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id').notNull(),
+    name: text('name').notNull().default(''),
+    scene: jsonb('scene').$type<Record<string, unknown>>().notNull(),
+    /** Optimistic concurrency for `PUT /api/boards/:id`. */
+    syncVersion: integer('sync_version').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+  },
+  (table) => [index('boards_workspace_idx').on(table.workspaceId)],
+);
+
+/** The last N saved scenes, for recovery after a bad merge. Never a UI in v1. */
+export const boardVersions = pgTable(
+  'board_versions',
+  {
+    id: text('id').primaryKey(),
+    boardId: text('board_id')
+      .notNull()
+      .references(() => boards.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    scene: jsonb('scene').$type<Record<string, unknown>>().notNull(),
+    savedAt: timestamp('saved_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('board_versions_board_idx').on(table.boardId, table.version)],
+);

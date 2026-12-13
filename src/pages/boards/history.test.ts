@@ -15,7 +15,7 @@ function card(id: string, x = 0, y = 0): SceneCard {
 }
 
 function scene(cards: SceneCard[]): BoardScene {
-  return { version: 2, id: 'b-1', name: 'Board', updated: 'now', sections: [], cards, edges: [] };
+  return { version: 3, id: 'b-1', name: 'Board', updated: 'now', sections: [], cards, edges: [] };
 }
 
 const base = scene([card('a'), card('b')]);

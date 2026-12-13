@@ -36,7 +36,7 @@ function edge(id: string, from: string, to: string): SceneEdge {
 
 function scene(): BoardScene {
   return {
-    version: 2,
+    version: 3,
     id: 'board_demo',
     name: 'Demo board',
     updated: '2026-11-27T00:00:00.000Z',

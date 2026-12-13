@@ -170,8 +170,15 @@ export type BoardSection = {
   color: BoardColor;
 };
 
+/* A card is not always prose: it can carry a file, a note, a link or an image.
+   `kind` was added in scene v3; old cards read as 'text'. */
+export type BoardCardKind = 'text' | 'file' | 'note' | 'link' | 'image';
+
 export type BoardCard = {
   id: Id;
+  kind?: BoardCardKind;
+  locked?: boolean;
+  hidden?: boolean;
   sectionId: Id;
   x: number;
   y: number;

@@ -7,9 +7,12 @@
 
 import { readScene, readSceneV1, type BoardScene } from './scene';
 
-export const BOARD_VERSION = 2;
-export const BOARD_KEY_PREFIX = 'thylas:board:v2:';
-export const LEGACY_KEY_PREFIX = 'thylas:board:v1:';
+export const BOARD_VERSION = 3;
+export const BOARD_KEY_PREFIX = 'thylas:board:v3:';
+/** v2 boards are read once and rewritten under the v3 key — the same courtesy
+    v1 got when the colour model moved. */
+export const LEGACY_KEY_PREFIX = 'thylas:board:v2:';
+export const V1_KEY_PREFIX = 'thylas:board:v1:';
 export const WRITE_DELAY = 300;
 
 export type StorageLike = {
@@ -68,7 +71,18 @@ export function createLocalBoardStore(
     load(id) {
       const raw = storage.getItem(boardKey(id));
       if (raw === null) {
-        const legacy = storage.getItem(legacyBoardKey(id));
+        /* v2 is readable as v3, so its key is a migration, not a loss. v1 needs
+           the older reader. Both are rewritten under the v3 key on next save. */
+        const v2 = storage.getItem(legacyBoardKey(id));
+        if (v2 !== null) {
+          try {
+            const migrated = readScene(JSON.parse(v2));
+            if (migrated) return { ok: true, scene: { ...migrated, id } };
+          } catch {
+            /* fall through to v1 */
+          }
+        }
+        const legacy = storage.getItem(`${V1_KEY_PREFIX}${id}`);
         if (legacy === null) return { ok: false, error: `No saved board for "${id}"` };
         try {
           const migrated = readSceneV1(JSON.parse(legacy));
@@ -89,7 +103,9 @@ export function createLocalBoardStore(
       const scene = readScene(parsed);
       if (!scene) {
         const version = (parsed as { version?: unknown } | null)?.version;
-        if (typeof version === 'number' && version !== BOARD_VERSION) {
+        /* v2 is still readable (readScene upgrades it), so a v2 payload that
+           fails here is a shape problem, not a version problem. */
+        if (typeof version === 'number' && version !== BOARD_VERSION && version !== 2) {
           return {
             ok: false,
             error: `Unsupported board schema version ${version}; expected ${BOARD_VERSION}`,

@@ -4,8 +4,14 @@
    sections placed freely inside it. `fit` measures the *content* bounds, so a
    nearly empty board is not shrunk to a stamp. */
 
+/* Default window for an empty board. NOT a boundary: coordinates are unbounded
+   since v3, and `clampRect` only stops non-finite/extreme values. */
 export const SCENE_W = 2400;
 export const SCENE_H = 1600;
+/* Far enough that no hand gesture reaches it; small enough that arithmetic
+   stays exact and the DOM never sees 1e21. */
+export const COORD_LIMIT = 1_000_000;
+
 export const GRID = 16;
 
 export const CARD_W = 264;
@@ -37,6 +43,10 @@ export type Viewport = { x: number; y: number; zoom: number };
 export const CARD_COLORS = ['plain', 'sage', 'amber', 'clay', 'stone'] as const;
 export type CardColor = (typeof CARD_COLORS)[number];
 
+export function isCardKind(value: unknown): value is import('../../data/types').BoardCardKind {
+  return value === 'text' || value === 'file' || value === 'note' || value === 'link' || value === 'image';
+}
+
 export function isCardColor(value: unknown): value is CardColor {
   return typeof value === 'string' && (CARD_COLORS as readonly string[]).includes(value);
 }
@@ -50,6 +60,9 @@ export type SceneSection = Rect & {
 
 export type SceneCard = Rect & {
   id: string;
+  kind?: import('../../data/types').BoardCardKind;
+  locked?: boolean;
+  hidden?: boolean;
   sectionId: string;
   title: string;
   eyebrow: string;
@@ -78,7 +91,7 @@ export type SceneEdge = {
 };
 
 export type BoardScene = {
-  version: 2;
+  version: 3;
   id: string;
   name: string;
   updated: string;
@@ -377,7 +390,7 @@ export function sceneFromBoard(legacy: LegacyBoard): BoardScene {
     h: section.h,
   }));
   return {
-    version: 2,
+    version: 3,
     id: legacy.id,
     name: legacy.name,
     updated: legacy.updated,
@@ -423,7 +436,7 @@ export function readSceneV1(value: unknown): BoardScene | null {
   };
   if (raw.version !== 1 || !Array.isArray(raw.cards) || !Array.isArray(raw.sections)) return null;
   return {
-    version: 2,
+    version: 3,
     id: String(raw.id ?? ''),
     name: String(raw.name ?? ''),
     updated: String(raw.updated ?? ''),
@@ -454,10 +467,12 @@ export function readSceneV1(value: unknown): BoardScene | null {
   };
 }
 
+/** v3: unbounded coordinates, card kinds, locked/hidden. v2 boards read as v3
+    with `kind:'text'` — nobody's card changes meaning on upgrade. */
 export function readScene(value: unknown): BoardScene | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Partial<BoardScene> & { version?: number };
-  if (raw.version !== 2) return null;
+  if (raw.version !== 3 && raw.version !== 2) return null;
   if (!Array.isArray(raw.sections) || !Array.isArray(raw.cards) || !Array.isArray(raw.edges)) {
     return null;
   }
@@ -467,7 +482,7 @@ export function readScene(value: unknown): BoardScene | null {
     }
   }
   return {
-    version: 2,
+    version: 3,
     id: String(raw.id ?? ''),
     name: String(raw.name ?? ''),
     updated: String(raw.updated ?? ''),
@@ -477,6 +492,9 @@ export function readScene(value: unknown): BoardScene | null {
     })),
     cards: raw.cards.map((card) => ({
       ...card,
+      kind: isCardKind(card.kind) ? card.kind : 'text',
+      locked: card.locked === true,
+      hidden: card.hidden === true,
       color: isCardColor(card.color) ? card.color : 'plain',
       lines: Array.isArray(card.lines) ? card.lines : [],
     })),

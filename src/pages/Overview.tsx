@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { routes } from '../lib/routes';
 import {
@@ -13,11 +13,10 @@ import {
 } from '../data/selectors';
 import type { Process, RecentItem, RecentKind } from '../data/types';
 import { USER } from '../data/mock';
-import { AI_MAX_PROMPT, selectionLabel, type AiErr } from '../lib/ai';
+import { AI_MAX_PROMPT, type AiErr } from '../lib/ai';
 import { ask } from '../services/ai/client';
 import type { Answer } from '../services/ai/types';
 import { useAiSelection, useAiStatus } from '../state/ai';
-import { useApp } from '../state/app';
 import { useWorkspaces } from '../state/workspaces';
 import { WorkspaceGrid } from './workspaces/WorkspaceGrid';
 import {
@@ -30,7 +29,7 @@ import {
   StatusDot,
   TypeGlyph,
 } from '../components/ui';
-import { IconAnswer, IconArrow, IconBoards } from '../components/icons';
+import { IconAnswer, IconArrow, IconBoards, IconClose, IconStop } from '../components/icons';
 import { ArtifactCover, type CoverKind } from '../components/ArtifactCover';
 import { PlainLayout } from '../shell/layouts';
 import g from '../styles/grammar.module.css';
@@ -246,11 +245,10 @@ function LiveRun({ run, onOpen }: { run: Process; onOpen: () => void }) {
 
 export function Overview() {
   const navigate = useNavigate();
-  const { panelOpen, togglePanel } = useApp();
   const list = useWorkspaces();
   const [params] = useSearchParams();
   const [intent, setIntent] = useState('');
-  const [engaged, setEngaged] = useState(false);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
   const ai = useAiStatus();
   const selection = useAiSelection();
   const [answer, setAnswer] = useState<AskState>({ status: 'idle' });
@@ -277,8 +275,6 @@ export function Overview() {
 
   const run = useCallback(
     async (prompt: string) => {
-      if (!panelOpen) togglePanel();
-      setEngaged(true);
       setAnswer({ status: 'sending' });
       const controller = new AbortController();
       abortRef.current = controller;
@@ -293,7 +289,7 @@ export function Overview() {
           : { status: 'error', error: result.error },
       );
     },
-    [panelOpen, togglePanel, selection],
+    [selection],
   );
 
   const stop = useCallback(() => {
@@ -306,40 +302,49 @@ export function Overview() {
     if (canAsk) void run(text);
   };
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+  /* Auto-grow: one line until the sentence needs two, six lines at most. The
+     field is a brief, not a search box — a single-line input that scrolls
+     sideways hides the end of everything longer than sixty characters. */
+  const grow = useCallback(() => {
+    const el = fieldRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 152)}px`;
+  }, []);
+
+  useEffect(grow, [intent, grow]);
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    /* Enter sends, Shift+Enter breaks the line — the convention every chat and
+       agent product has used for a decade. While an IME is composing (Chinese,
+       Japanese, Korean) Enter commits the candidate and must never send. */
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       submit();
       return;
     }
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (sending) stop();
-      setIntent('');
+      if (sending) return stop();
+      if (intent.length > 0) return setIntent('');
+      fieldRef.current?.blur();
     }
   };
 
+  /* What the field will and will not do, in the field's own voice. Setup
+     instructions belong in the docs, not under the primary input. */
   const reason = unconfigured
-    ? 'No model key on the server. Put a provider key in .env.local and restart the dev server.'
+    ? 'Answers are off — this server has no model key.'
     : overLimit
-      ? `The question is ${text.length} characters; the limit is ${AI_MAX_PROMPT}.`
-      : 'Answers one question. Nothing is started.';
-
-  /* Typing is also a signal: a paste or an autofill can put text in the field
-     without a focus event ever reaching React. */
-  const showsPanel = engaged || text.length > 0 || answer.status !== 'idle';
+      ? 'Too long for one question — trim it or split it.'
+      : 'One question at a time. Nothing is started.';
 
   return (
-    <PlainLayout
-      size="console"
-      panelTitle="Ask"
-      panelMeta={selection ? selectionLabel(selection) : ai?.model}
-      panel={
-        showsPanel ? (
-          <AiPanel state={answer} canRetry={canAsk} onStop={stop} onRetry={submit} />
-        ) : undefined
-      }
-    >
+    /* No side panel on this screen. An answer that arrives in a column beside
+       the composer narrows the page, rewraps the greeting and slides the field
+       out from under the cursor — the field must not move while it is being
+       used. The answer lands directly under the question that produced it. */
+    <PlainLayout size="console">
       <div className={[s.hero, live ? '' : s.heroSolo].join(' ').trim()}>
         <div className={s.copy}>
           <p className={s.eyebrow}>{today()}</p>
@@ -350,51 +355,92 @@ export function Overview() {
             <div
               className={s.intentBox}
               data-over={overLimit || undefined}
-              /* pointerdown, not focus: a press anywhere in the field — its
-                 padding, its icon, the text line — is "using the field", and
-                 the panel's explanation belongs to that moment. */
-              onPointerDown={() => {
-                setEngaged(true);
-                if (!panelOpen) togglePanel();
+              /* A press anywhere in the field — its padding, its icons, the
+                 text — puts the caret in the text, the way every input in every
+                 other app behaves. */
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) {
+                  e.preventDefault();
+                  fieldRef.current?.focus();
+                }
               }}
             >
-              <input
+              <textarea
+                ref={fieldRef}
                 className={s.intentInput}
                 placeholder="Ask one question…"
                 value={intent}
+                rows={1}
                 onChange={(e) => setIntent(e.target.value)}
-                onFocus={() => {
-                  setEngaged(true);
-                  /* The panel explains what the field will and will not do.
-                     Opening it on first touch is the honest moment for that,
-                     not after the request is already in flight. */
-                  if (!panelOpen) togglePanel();
-                }}
                 onKeyDown={onKeyDown}
-                disabled={sending}
+                readOnly={sending}
                 aria-label="Ask one question"
                 aria-describedby="intent-reason"
+                aria-keyshortcuts="Enter"
+                spellCheck={false}
               />
-              <Button
-                variant="primary"
-                className={s.sendBtn}
-                onClick={submit}
-                disabled={!canAsk}
-                aria-describedby="intent-reason"
-                aria-label="Send"
-                title="Send (⌘↵)"
-                icon={<IconArrow size={15} />}
-              />
+
+              <span className={s.intentActions}>
+                {intent.length > 0 && !sending ? (
+                  <button
+                    type="button"
+                    className={s.clearBtn}
+                    onClick={() => {
+                      setIntent('');
+                      fieldRef.current?.focus();
+                    }}
+                    aria-label="Clear"
+                    title="Clear (esc)"
+                  >
+                    <IconClose size={13} />
+                  </button>
+                ) : null}
+
+                {sending ? (
+                  <Button
+                    variant="quiet"
+                    className={[s.sendBtn, s.stopBtn].join(' ')}
+                    onClick={stop}
+                    aria-label="Stop"
+                    title="Stop"
+                    icon={<IconStop size={13} />}
+                  />
+                ) : (
+                  <Button
+                    variant="primary"
+                    className={s.sendBtn}
+                    onClick={submit}
+                    disabled={!canAsk}
+                    aria-describedby="intent-reason"
+                    aria-label="Send"
+                    title="Send (Enter)"
+                    icon={<IconArrow size={15} />}
+                  />
+                )}
+              </span>
             </div>
+
             <div className={s.intentFoot}>
               <p id="intent-reason" className={s.intentReason}>
                 {reason}
               </p>
               <span className={s.intentMeta}>
-                <kbd className={s.kbdInline}>⌘↵</kbd> to send ·{' '}
-                <kbd className={s.kbdInline}>esc</kbd> clears
+                {text.length > AI_MAX_PROMPT * 0.8 ? (
+                  <span className={s.count} data-over={overLimit || undefined}>
+                    {text.length}/{AI_MAX_PROMPT}
+                  </span>
+                ) : null}
+                <kbd className={s.kbdInline}>↵</kbd> send
+                <span aria-hidden> · </span>
+                <kbd className={s.kbdInline}>⇧↵</kbd> new line
               </span>
             </div>
+
+            {answer.status !== 'idle' ? (
+              <div className={s.answerInline} data-answer>
+                <AiPanel state={answer} canRetry={canAsk} onStop={stop} onRetry={submit} />
+              </div>
+            ) : null}
           </div>
         </div>
 

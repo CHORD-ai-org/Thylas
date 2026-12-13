@@ -18,8 +18,7 @@ import {
 import {
   CARD_MIN_H,
   CARD_MIN_W,
-  SCENE_H,
-  SCENE_W,
+  COORD_LIMIT,
   type Rect,
   type SceneCard,
   type SceneSection,
@@ -109,13 +108,20 @@ describe('snapMove', () => {
 });
 
 describe('bounds', () => {
-  it('keeps an object inside the workspace without resizing it', () => {
-    const r = clampRect({ x: -40, y: 900, w: 200, h: 96 });
-    expect(r.x).toBe(8);
-    expect(r.y).toBe(900);
-    expect(r.w).toBe(200);
-    const far = clampRect({ x: 40, y: SCENE_H + 100, w: 200, h: 96 });
-    expect(far.y).toBe(SCENE_H - 96 - 8);
+  /* v3: the canvas is unbounded. Negative coordinates are legitimate — the
+     space grows in every direction — and an object is never pulled back to a
+     sheet edge. Only arithmetic extremes are clamped. */
+  it('allows negative and far-off coordinates without resizing', () => {
+    const left = clampRect({ x: -4000, y: -900, w: 200, h: 96 });
+    expect(left).toEqual({ x: -4000, y: -900, w: 200, h: 96 });
+    const far = clampRect({ x: 40, y: 100_000, w: 200, h: 96 });
+    expect(far.y).toBe(100_000);
+  });
+
+  it('clamps only non-finite or extreme coordinates', () => {
+    const huge = clampRect({ x: 10 * COORD_LIMIT, y: Number.POSITIVE_INFINITY, w: 200, h: 96 });
+    expect(huge.x).toBe(COORD_LIMIT);
+    expect(huge.y).toBe(0);
   });
 
   it('refuses to resize below the minimum card, from any handle', () => {
@@ -124,10 +130,10 @@ describe('bounds', () => {
     expect(small.h).toBe(CARD_MIN_H);
   });
 
-  it('stops at the workspace edge while there is room for the minimum', () => {
+  it('grows past the old sheet edge while there is room for the minimum', () => {
     const big = resizeRect({ x: 400, y: 100, w: 200, h: 96 }, 'se', 9000, 9000);
-    expect(big.w).toBe(SCENE_W - 400 - 8);
-    expect(big.h).toBe(SCENE_H - 100 - 8);
+    expect(big.w).toBe(200 + 9000);
+    expect(big.h).toBe(96 + 9000);
   });
 
   it('moves the origin when a north or west handle is dragged', () => {

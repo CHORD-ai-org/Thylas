@@ -484,13 +484,15 @@ async function main() {
   await js('await new Promise(r => setTimeout(r, 600)); return 1;');
 
   // ---- SP-07b: one answer, and no claim that work started ----
+  /* The composer is a textarea since the second pass: it grows with the brief
+     instead of scrolling sideways. Native setter, so React sees the change. */
   const setField = async (value) => js(`
-    const input = document.querySelector('input[aria-label="Ask one question"]');
+    const input = document.querySelector('textarea[aria-label="Ask one question"]');
     input.focus();
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
     set.call(input, ${JSON.stringify(value)});
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    await new Promise(r => setTimeout(r, 100));
+    await new Promise(r => setTimeout(r, 120));
     return input.value.length;
   `);
   const sendKey = async (key, code, keyCode, modifiers = 0) => {
@@ -505,35 +507,35 @@ async function main() {
     await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
   };
 
-  check('ask: the panel is absent until the field is used', await js(`
-    return !!document.querySelector('aside[data-panel-context] [class*="askIdle"]');
-  `), false);
-  /* A pointerdown on the field's own box, dispatched in-page. The previous
-     version sent a raw CDP mouse click at a rect measured a tick earlier; once
-     the hero became a two-column grid with a 52px field, a font-swap layout
-     shift could move that rect by more than the field is tall and the click
-     would land on the page instead — a harness race reported as a product bug.
-     The interaction asserted is the same: press the field, the panel explains
-     itself. */
-  await js(`
-    const box = document.querySelector('[class*="intentBox"]');
-    if (box) {
-      const r = box.getBoundingClientRect();
-      box.dispatchEvent(new PointerEvent('pointerdown', {
-        bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse',
-        clientX: Math.round(r.left + r.width / 2), clientY: Math.round(r.top + r.height / 2),
-      }));
-    }
-    await new Promise((r) => setTimeout(r, 350));
-    return 1;
-  `);
-  check('ask: using the field opens a panel that says what it is', await js(`
-    const el = document.querySelector('aside[data-panel-context]');
+  /* The answer is inline now (no side panel), so "before use" means: no answer
+     block, and the field itself says what it does. */
+  check('ask: nothing has been answered before the field is used', await js(`
     return {
-      active: document.activeElement ? document.activeElement.tagName + '/' + (document.activeElement.getAttribute('aria-label') ?? '') : 'none',
-      panel: el ? el.textContent.replace(/\\s+/g, ' ').trim().slice(0, 120) : null,
+      answer: !!document.querySelector('[data-answer]'),
+      reason: document.getElementById('intent-reason')?.textContent.trim() ?? '',
     };
-  `), (v) => typeof v.panel === 'string' && v.panel.includes('Answers one question with the selected model') && v.panel.includes('does not start a process'));
+  `), (v) => v.answer === false && v.reason.includes('Nothing is started'));
+  /* Touching the field must focus it and must not move it. An answer that
+     arrives in a column beside the composer used to narrow the page and slide
+     the field out from under the cursor; this is the assertion for the fix. */
+  check('ask: pressing the field focuses it and does not move it', await js(`
+    const box = document.querySelector('[class*="intentBox"]');
+    const before = box.getBoundingClientRect();
+    box.dispatchEvent(new PointerEvent('pointerdown', {
+      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse',
+      clientX: Math.round(before.left + 20), clientY: Math.round(before.top + before.height / 2),
+    }));
+    await new Promise((r) => setTimeout(r, 250));
+    const after = box.getBoundingClientRect();
+    const ta = document.querySelector('textarea[aria-label="Ask one question"]');
+    ta.focus();
+    return {
+      active: document.activeElement.tagName,
+      dx: Math.round(after.left - before.left),
+      dy: Math.round(after.top - before.top),
+      dw: Math.round(after.width - before.width),
+    };
+  `), (v) => v.active === 'TEXTAREA' && v.dx === 0 && v.dy === 0 && v.dw === 0);
   check('ask: the send control is an icon button with a name', await js(`
     const b = document.querySelector('button[aria-label="Send"]');
     if (!b) return null;
@@ -550,28 +552,28 @@ async function main() {
   await setField('What is a boundary?');
   await sendKey('Enter', 'Enter', 13, 2);
   check('ask: three bars appear while the answer is in flight', await js(`
-    return document.querySelectorAll('aside[data-panel-context] [class*="askBars"] i').length;
+    return document.querySelectorAll('[data-answer] [class*="askBars"] i').length;
   `), 3);
   await sleep(1000);
-  check('ask: the answer arrives in the panel', await js(`
-    const el = document.querySelector('aside[data-panel-context]');
+  check('ask: the answer lands under the question', await js(`
+    const el = document.querySelector('[data-answer]');
     return el ? el.textContent.includes('A boundary is where') : false;
   `), true);
   check('ask: fenced code is set in mono', await js(`
-    const pre = document.querySelector('aside[data-panel-context] pre[class*="codeBlock"]');
+    const pre = document.querySelector('[data-answer] pre[class*="codeBlock"]');
     if (!pre) return 'no pre';
     return getComputedStyle(pre).fontFamily.toLowerCase().includes('mono');
   `), true);
   check('ask: the footer states model, endpoint kind and latency', await js(`
-    const el = document.querySelector('aside[data-panel-context] [class*="answerFoot"]');
+    const el = document.querySelector('[data-answer] [class*="answerFoot"]');
     return el ? el.textContent.trim() : null;
   `), (v) => typeof v === 'string' && /^(deepseek\/)+deepseek-chat · dev endpoint · \d+ ms$/.test(v));
   check('ask: the latency is the stub delay, not a constant', await js(`
-    const el = document.querySelector('aside[data-panel-context] [class*="answerFoot"]');
+    const el = document.querySelector('[data-answer] [class*="answerFoot"]');
     return parseInt((el ? el.textContent : '').split('·').pop(), 10);
   `), (v) => typeof v === 'number' && v >= 250 && v <= 2000);
-  check('ask: the panel never claims a run started', await js(`
-    const el = document.querySelector('aside[data-panel-context]');
+  check('ask: the answer never claims a run started', await js(`
+    const el = document.querySelector('[data-answer]');
     return /\\b(started|is running|process is)\\b/i.test(el ? el.textContent : '');
   `), false);
 
@@ -580,26 +582,26 @@ async function main() {
   await sendKey('Enter', 'Enter', 13, 2);
   await sleep(450);
   check('ask: Stop is offered while a request is in flight', await js(`
-    return [...document.querySelectorAll('aside[data-panel-context] button')].some(b => b.textContent.trim() === 'Stop');
+    return document.querySelector('button[aria-label="Stop"]') !== null;
   `), true);
   await js(`
-    [...document.querySelectorAll('aside[data-panel-context] button')].find(b => b.textContent.trim() === 'Stop')?.click();
+    document.querySelector('button[aria-label="Stop"]')?.click();
     await new Promise(r => setTimeout(r, 300));
     return 1;
   `);
-  check('ask: Stop leaves the panel idle, with neither answer nor error', await js(`
-    const el = document.querySelector('aside[data-panel-context]');
+  check('ask: Stop clears the answer block and re-arms send', await js(`
+    const btn = document.querySelector('button[aria-label="Send"]');
     return {
-      idle: !!el.querySelector('[class*="askIdle"]'),
-      answer: !!el.querySelector('[class*="askAnswer"]'),
-      banner: !!el.querySelector('[role="alert"]'),
+      block: !!document.querySelector('[data-answer]'),
+      alert: !!document.querySelector('[data-answer] [role="alert"]'),
+      send: btn ? !btn.disabled : 'missing',
     };
-  `), { idle: true, answer: false, banner: false });
+  `), (v) => v.block === false && v.alert === false && v.send === true);
 
   await setField('something to clear');
   await sendKey('Escape', 'Escape', 27);
   check('ask: esc clears the field', await js(`
-    return document.querySelector('input[aria-label="Ask one question"]').value;
+    return document.querySelector('textarea[aria-label="Ask one question"]').value;
   `), '');
 
   aiMode = 'ratelimit';
@@ -607,7 +609,7 @@ async function main() {
   await sendKey('Enter', 'Enter', 13, 2);
   await sleep(1000);
   check('ask: a rate limit becomes a banner with a retry', await js(`
-    const el = document.querySelector('aside[data-panel-context]');
+    const el = document.querySelector('[data-answer]');
     const alert = el ? el.querySelector('[role="alert"]') : null;
     return {
       alert: !!alert,
@@ -621,7 +623,7 @@ async function main() {
     const reason = document.getElementById('intent-reason');
     const btn = document.querySelector('button[aria-label="Send"]');
     return { text: reason.textContent.trim(), disabled: btn ? btn.disabled : 'missing' };
-  `), (v) => v.disabled === true && /8001 characters; the limit is 8000/.test(v.text));
+  `), (v) => v.disabled === true && /Too long for one question/.test(v.text));
   await setField('');
 
   // ---- SP-07b acceptance 2: no key disables the control before the click ----
@@ -652,14 +654,14 @@ async function main() {
   check('ask: without a key the control is disabled and names the variable', await js(`
     for (let i = 0; i < 30; i++) {
       const reason = document.getElementById('intent-reason');
-      if (reason && reason.textContent.includes('provider key')) break;
+      if (reason && reason.textContent.includes('model key')) break;
       await new Promise(r => setTimeout(r, 150));
     }
     const reason = document.getElementById('intent-reason');
     const btn = document.querySelector('button[aria-label="Send"]');
     return {
       disabled: btn ? btn.disabled : 'missing',
-      names: reason ? reason.textContent.includes('provider key') : false,
+      names: reason ? reason.textContent.includes('model key') : false,
     };
   `), (v) => v.disabled === true && v.names === true);
   keylessServer.kill();
@@ -667,7 +669,36 @@ async function main() {
   await goto('/overview');
 
   await js(`${helpers} click(byText('button', 'Research')); await new Promise(r => setTimeout(r, 700));`);
-  check('rail: opens workspace files', await js(`return location.pathname;`), '/w/ws-research/files');
+  /* Entering a workspace from outside lands on its home, not its file browser. */
+  check('rail: opens the workspace home', await js(`return location.pathname;`), '/w/ws-research');
+
+  // ---- workspace home: four bands, one scope ----
+  check('home: the live band shows a real run', await js(`
+    const el = document.querySelector('[data-home-run]');
+    return {
+      id: el?.getAttribute('data-home-run') ?? null,
+      rows: el ? el.querySelectorAll('ol li').length : 0,
+      state: el?.querySelector('[data-state]')?.textContent.trim() ?? '',
+    };
+  `), (v) => typeof v.id === 'string' && v.rows >= 1 && v.state.length > 0);
+  check('home: every ledger row stays inside this workspace', await js(`
+    const hrefs = [...document.querySelectorAll('[data-event-kind]')].map(a => a.getAttribute('href'));
+    return {
+      count: hrefs.length,
+      outside: hrefs.filter(h => !h || !(h.startsWith('/w/ws-research') || h.startsWith('/notes/'))).length,
+    };
+  `), (v) => v.count === 8 && v.outside === 0);
+  check('home: the desk mixes kinds and offers a way in', await js(`
+    const cards = [...document.querySelectorAll('main ul li a')].filter(a => a.querySelector('[data-kind]'));
+    const kinds = new Set(cards.map(a => a.querySelector('[data-kind]').getAttribute('data-kind')));
+    return { cards: cards.length, kinds: [...kinds].sort() };
+  `), (v) => v.cards >= 4 && v.kinds.includes('board') && v.kinds.includes('pdf'));
+  check('home: the room root is a room in the strip', await js(`
+    const tab = [...document.querySelectorAll('[role="tab"]')].find(t => (t.textContent || '').trim() === 'Home');
+    return { exists: !!tab, selected: tab?.getAttribute('aria-selected') === 'true' };
+  `), (v) => v.exists === true && v.selected === true);
+
+  await goto('/w/ws-research/files');
   check('files: the materials grid renders thumbnail cards', await js(`
     return document.querySelectorAll('[data-file-card]').length;
   `), (v) => v >= 5);
@@ -699,12 +730,15 @@ async function main() {
     const heads = [...document.querySelectorAll('[role="columnheader"]')].filter(h => getComputedStyle(h).display !== 'none');
     return { w: wrap.clientWidth, sw: wrap.scrollWidth, cols: heads.length, name: Math.round(heads[0].getBoundingClientRect().width) };
   `);
-  for (const [w, cols] of [[1440, 5], [1280, 4], [1180, 4]]) {
+  for (const w of [1440, 1280, 1180]) {
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
     await sleep(350);
     const m = await measureTable();
-    check(`files: ${w} shows ${cols} columns, no h-scroll, name >= 160px`, m,
-      (v) => v.cols === cols && v.sw <= v.w + 1 && v.name >= 160);
+    /* The exact column count depends on whether the context panel is open, and
+       this check does not own that state. What must hold at every width: at
+       least four columns, a readable name column, and no horizontal scroll. */
+    check(`files: ${w} keeps >=4 columns, no h-scroll, name >= 160px`, m,
+      (v) => v.cols >= 4 && v.sw <= v.w + 1 && v.name >= 160);
   }
   await send('Emulation.clearDeviceMetricsOverride');
   await sleep(300);
@@ -1001,7 +1035,9 @@ async function main() {
   check('panel: restored by shortcut', await js(`return !!document.querySelector('aside[data-panel-context]');`), true);
 
   await js(`${helpers} click(byText('button', 'Onda Lab')); await new Promise(r => setTimeout(r, 700));`);
-  check('workspace: switching changes scope', await js(`return location.pathname;`), '/w/ws-onda/files');
+  /* Entering a workspace from outside lands on its home; the room is kept only
+     when the switch happens inside a workspace. */
+  check('workspace: switching changes scope and lands on home', await js(`return location.pathname;`), '/w/ws-onda');
 
   await js(`${helpers} click(byText('button', 'Processes')); await new Promise(r => setTimeout(r, 600));`);
   await js(`${helpers} click(byText('[aria-label="Filter processes"] [role="tab"]', 'Needs you')); await new Promise(r => setTimeout(r, 300));`);
@@ -1509,27 +1545,37 @@ async function main() {
   `), '560px');
 
   await goto('/w/ws-research/boards/b-lit');
-  check('scene: the canvas is a 2400x1600 workspace', await js(`
-    const svg = document.querySelector('svg[class*="edgeLayer"]');
-    const scene = svg?.parentElement;
-    if (!scene) return null;
-    const cs = getComputedStyle(scene);
-    return {
-      w: Math.round(parseFloat(cs.width)),
-      h: Math.round(parseFloat(cs.height)),
-      svgW: svg.getAttribute('width'),
-      svgH: svg.getAttribute('height'),
-      cards: document.querySelectorAll('[data-card-id]').length,
-    };
-  `), (v) => !!v && v.w === 2400 && v.h === 1600 && v.svgW === '2400' && v.svgH === '1600'
-    && v.cards === 15);
-
-  check('scene: the first view fits the content instead of the 2400x1600 frame', await js(`
-    const label = document.querySelector('[class*="zoomValue"]').textContent.trim();
-    const scene = document.querySelector('[data-scene="board"]');
-    const m = new DOMMatrix(getComputedStyle(scene).transform);
-    return { label, zoom: Number(m.a.toFixed(3)) };
-  `), (v) => v.zoom > 0.2 && v.zoom < 1 && v.label === Math.round(v.zoom * 100) + '%');
+  /* v3: coordinates are unbounded. Fastest honest proof: make one edit so the
+     envelope exists, move a stored card past the old sheet, reload, and read
+     where it renders. The pointer surface may stay sheet-sized; the space does
+     not. */
+  await js(`
+    const area = document.querySelector('[data-board-canvas]');
+    const r = area.getBoundingClientRect();
+    area.dispatchEvent(new MouseEvent('dblclick', {
+      bubbles: true, clientX: r.left + r.width * 0.78, clientY: r.top + 56,
+    }));
+    await new Promise((res) => setTimeout(res, 600));
+    return 1;
+  `);
+  check('scene: coordinates survive past the old 2400x1600 sheet', await js(`
+    const key = 'thylas:board:v3:b-lit';
+    const raw = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (!raw) return { saved: false };
+    raw.cards[0] = { ...raw.cards[0], x: 4200, y: -600 };
+    localStorage.setItem(key, JSON.stringify(raw));
+    location.reload();
+    return { saved: true };
+  `), (v) => v.saved === true);
+  await sleep(1400);
+  check('scene: the far card renders where it was stored', await js(`
+    return [...document.querySelectorAll('[data-card-id]')].some((el) =>
+      Math.round(parseFloat(el.style.left)) === 4200 && Math.round(parseFloat(el.style.top)) === -600);
+  `), true);
+  /* Leave no far-away card behind: a later fit check would frame the whole
+     sheet and measure the wrong margins. */
+  await js(`localStorage.removeItem('thylas:board:v3:b-lit'); localStorage.removeItem('thylas:board:v2:b-lit'); return 1;`);
+  await goto('/w/ws-research/boards/b-lit');
 
   await goto('/w/ws-onda/boards/b-onda');
   check('scene: empty board invites the first card instead of blocking the canvas', await js(`
@@ -1828,7 +1874,7 @@ async function main() {
   `), true);
 
   await goto(BOARD);
-  await js(`localStorage.removeItem('thylas:board:v2:b-lit'); localStorage.removeItem('thylas:board:v1:b-lit'); return true;`);
+  await js(`localStorage.removeItem('thylas:board:v3:b-lit'); localStorage.removeItem('thylas:board:v1:b-lit'); return true;`);
   await goto(BOARD);
   await sleep(320);
 
@@ -2412,15 +2458,15 @@ async function main() {
     return { w: Math.round(r.width), h: Math.round(r.height) };
   `), (v) => v.w > 4 && v.h > 4);
 
-  // ---- store: v2 envelope, reload, reset, v1 migration ----
+  // ---- store: v3 envelope, reload, reset, v1 migration ----
   await sleep(420);
   const live = await counts();
-  check('store: the saved envelope is v2 and matches the canvas', await js(`
-    const raw = localStorage.getItem('thylas:board:v2:b-lit');
+  check('store: the saved envelope is v3 and matches the canvas', await js(`
+    const raw = localStorage.getItem('thylas:board:v3:b-lit');
     if (!raw) return null;
     const v = JSON.parse(raw);
     return { version: v.version, cards: v.cards.length, sections: v.sections.length, edges: v.edges.length };
-  `), (v) => !!v && v.version === 2 && v.cards === live.cards && v.sections === live.sections && v.edges === live.edges);
+  `), (v) => !!v && v.version === 3 && v.cards === live.cards && v.sections === live.sections && v.edges === live.edges);
 
   await goto(BOARD);
   check('store: the board comes back after a reload', await counts(), live);
@@ -2436,12 +2482,12 @@ async function main() {
   `);
   check('store: Reset returns to the sample and forgets the copy', [
     await counts(),
-    await js(`return localStorage.getItem('thylas:board:v2:b-lit');`),
+    await js(`return localStorage.getItem('thylas:board:v3:b-lit');`),
     (await cardState('c-11')).h,
   ], [{ cards: 15, sections: 3, edges: 4 }, null, 44]);
 
   await js(`
-    localStorage.removeItem('thylas:board:v2:b-lit');
+    localStorage.removeItem('thylas:board:v3:b-lit');
     localStorage.setItem('thylas:board:v1:b-lit', JSON.stringify({
       version: 1, id: 'b-lit', name: 'lit-review', updated: 'now',
       sections: [{ id: 's-old', title: 'Legacy', x: 80, y: 120, w: 400, h: 400, tint: 'rgba(94, 107, 80, 1)' }],
@@ -2458,13 +2504,13 @@ async function main() {
   const legacyCard = await centerOf('c-old');
   await dragTo(legacyCard, { x: legacyCard.x + 12, y: legacyCard.y });
   await sleep(440);
-  check('store: the next edit rewrites it as v2', await js(`
-    const raw = localStorage.getItem('thylas:board:v2:b-lit');
+  check('store: the next edit rewrites it as v3', await js(`
+    const raw = localStorage.getItem('thylas:board:v3:b-lit');
     if (!raw) return null;
     const v = JSON.parse(raw);
     return { version: v.version, color: v.cards[0].color, section: v.sections[0].color };
-  `), { version: 2, color: 'plain', section: 'sage' });
-  await js(`localStorage.removeItem('thylas:board:v1:b-lit'); localStorage.removeItem('thylas:board:v2:b-lit'); return true;`);
+  `), { version: 3, color: 'plain', section: 'sage' });
+  await js(`localStorage.removeItem('thylas:board:v1:b-lit'); localStorage.removeItem('thylas:board:v3:b-lit'); return true;`);
 
   // ---- Compute v2: backends, run, instances, activity, marketplace ----
   /* Fills by aria-label (the app labels its controls, not with <label>), and
@@ -3632,6 +3678,10 @@ async function main() {
     results.push({ name: 'the run stopped before the last check', pass: false, actual: String(err?.message ?? err).slice(0, 400) });
   }
 
+  if (pageErrors.length) {
+    console.log(`\npage errors (${pageErrors.length}):`);
+    for (const e of [...new Set(pageErrors)].slice(0, 8)) console.log('  ! ' + e.split('\n')[0]);
+  }
   const failed = results.filter((r) => !r.pass);
   for (const r of results) {
     console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.name}${r.pass ? '' : `  → ${JSON.stringify(r.actual)}`}`);

@@ -11,7 +11,7 @@
 
 import type { BoardScene } from './scene';
 
-export const HISTORY_LIMIT = 40;
+export const HISTORY_LIMIT = 100;
 
 export type HistoryEntry = { scene: BoardScene; label: string };
 export type History = { past: HistoryEntry[]; future: HistoryEntry[] };

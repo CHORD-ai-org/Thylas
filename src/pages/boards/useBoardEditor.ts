@@ -138,6 +138,20 @@ type Live = {
   editing: Editing | null;
 };
 
+/** Cards on the clipboard, with their ids stripped and the group's origin at
+    (0,0), so a paste lands as a unit wherever it is dropped. */
+export type BoardClipboard = { kind: 'thylas/board-cards'; cards: SceneCard[] };
+
+function parseClipboard(text: string): BoardClipboard | null {
+  try {
+    const raw = JSON.parse(text) as BoardClipboard;
+    if (raw?.kind !== 'thylas/board-cards' || !Array.isArray(raw.cards)) return null;
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el) return false;
@@ -198,6 +212,10 @@ export function useBoardEditor(options: BoardEditorOptions) {
   const historyLive = useRef<History>(history);
   historyLive.current = history;
 
+  /* Two edits with the same label inside this window replace the previous
+     undo entry instead of stacking one per keystroke. 500ms is the gap below
+     which a person reads two presses as one action. */
+  const lastCommit = useRef<{ label: string; at: number }>({ label: '', at: 0 });
   const session = useRef<Session | null>(null);
   const marqueeRect = useRef<Rect | null>(null);
   const pending = useRef<(() => void) | null>(null);
@@ -237,10 +255,16 @@ export function useBoardEditor(options: BoardEditorOptions) {
     setEditingState(next);
   }, []);
 
-  /** Every edit lands here: snapshot the current scene, then replace it. */
+  /** Every edit lands here: snapshot the current scene, then replace it.
+      A repeated label inside 500ms (arrow-key nudges, typing an edge label)
+      folds into the previous entry — one action, one undo. */
   const commit = useCallback(
     (next: BoardScene, label: string) => {
-      setHistory(pushHistory(historyLive.current, live.current.scene, label));
+      const now = performance.now();
+      const merge =
+        lastCommit.current.label === label && now - lastCommit.current.at < 500;
+      if (!merge) setHistory(pushHistory(historyLive.current, live.current.scene, label));
+      lastCommit.current = { label, at: now };
       putScene(next);
       setLastAction(label);
     },
@@ -1213,6 +1237,92 @@ export function useBoardEditor(options: BoardEditorOptions) {
     }
   });
 
+  /** A selection as a portable payload: cards only, no ids, no section
+      membership — pasting into another board must not invent a section. */
+  const copySelection = useCallback((): BoardClipboard | null => {
+    const ids = new Set(live.current.selection);
+    const cards = live.current.scene.cards.filter((card) => ids.has(card.id));
+    if (cards.length === 0) return null;
+    const minX = Math.min(...cards.map((card) => card.x));
+    const minY = Math.min(...cards.map((card) => card.y));
+    return {
+      kind: 'thylas/board-cards',
+      cards: cards.map((card) => ({
+        ...card,
+        x: card.x - minX,
+        y: card.y - minY,
+        sectionId: '',
+      })),
+    };
+  }, []);
+
+  const clipboard = useRef<BoardClipboard | null>(null);
+
+  const pasteSelection = useCallback(
+    (payload: BoardClipboard | null, at?: Point) => {
+      const data = payload ?? clipboard.current;
+      if (!data || data.cards.length === 0) return;
+      const current = live.current.scene;
+      const stamp = Date.now().toString(36).slice(-4);
+      const anchor = at ?? {
+        x: Math.min(...live.current.scene.cards.map((c) => c.x).concat(120)) + 24,
+        y: Math.min(...live.current.scene.cards.map((c) => c.y).concat(120)) + 24,
+      };
+      const copies = data.cards.map((card, index) => ({
+        ...card,
+        id: nextId(current, `c${stamp}${index}`),
+        sectionId: '',
+        x: anchor.x + card.x,
+        y: anchor.y + card.y,
+      }));
+      commit(reframe({ ...current, cards: [...current.cards, ...copies] }, measureHeights()), 'Pasted');
+      setSelection(copies.map((card) => card.id));
+    },
+    [commit, measureHeights, setSelection],
+  );
+
+  /** Layer order is array order: moving a card to the end paints it last. */
+  const arrange = useCallback(
+    (mode: 'front' | 'back' | 'forward' | 'backward') => {
+      const current = live.current.scene;
+      const ids = new Set(live.current.selection);
+      if (ids.size === 0) return;
+      const move = <T extends { id: string }>(list: T[]): T[] => {
+        const picked = list.filter((item) => ids.has(item.id));
+        const rest = list.filter((item) => !ids.has(item.id));
+        if (picked.length === 0) return list;
+        if (mode === 'front') return [...rest, ...picked];
+        if (mode === 'back') return [...picked, ...rest];
+        const next = [...list];
+        if (mode === 'forward') {
+          for (let i = next.length - 2; i >= 0; i -= 1) {
+            const a = next[i];
+            const b = next[i + 1];
+            if (a && b && ids.has(a.id) && !ids.has(b.id)) {
+              next[i] = b;
+              next[i + 1] = a;
+            }
+          }
+        } else {
+          for (let i = 1; i < next.length; i += 1) {
+            const a = next[i];
+            const b = next[i - 1];
+            if (a && b && ids.has(a.id) && !ids.has(b.id)) {
+              next[i] = b;
+              next[i - 1] = a;
+            }
+          }
+        }
+        return next;
+      };
+      commit(
+        { ...current, cards: move(current.cards), sections: move(current.sections) },
+        mode === 'front' ? 'Brought to front' : mode === 'back' ? 'Sent to back' : 'Changed layer',
+      );
+    },
+    [commit],
+  );
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTyping(e.target) || live.current.editing) return;
@@ -1231,6 +1341,43 @@ export function useBoardEditor(options: BoardEditorOptions) {
       if (meta && (e.key === 'a' || e.key === 'A')) {
         e.preventDefault();
         selectAll();
+        return;
+      }
+      if (meta && (e.key === 'd' || e.key === 'D')) {
+        e.preventDefault();
+        duplicate();
+        return;
+      }
+      if (meta && (e.key === 'c' || e.key === 'C')) {
+        const payload = copySelection();
+        if (!payload) return;
+        e.preventDefault();
+        clipboard.current = payload;
+        void navigator.clipboard?.writeText(JSON.stringify(payload)).catch(() => {});
+        return;
+      }
+      if (meta && (e.key === 'v' || e.key === 'V')) {
+        e.preventDefault();
+        /* The OS clipboard wins when it holds board cards; the in-memory one
+           covers browsers that deny clipboard reads. */
+        navigator.clipboard
+          ?.readText()
+          .then((text) => {
+            const parsed = parseClipboard(text);
+            pasteSelection(parsed);
+          })
+          .catch(() => pasteSelection(null));
+        if (!navigator.clipboard) pasteSelection(null);
+        return;
+      }
+      if (meta && (e.key === ']' || e.key === '}')) {
+        e.preventDefault();
+        arrange(e.shiftKey ? 'front' : 'forward');
+        return;
+      }
+      if (meta && (e.key === '[' || e.key === '{')) {
+        e.preventDefault();
+        arrange(e.shiftKey ? 'back' : 'backward');
         return;
       }
       if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -1283,8 +1430,12 @@ export function useBoardEditor(options: BoardEditorOptions) {
   }, [
     addCardAt,
     addSectionAt,
+    arrange,
+    copySelection,
     deleteSelection,
+    duplicate,
     nudge,
+    pasteSelection,
     pointOf,
     redo,
     refs.area,
@@ -1343,12 +1494,18 @@ export function useBoardEditor(options: BoardEditorOptions) {
     setSelection,
     selectEdge,
     selectAll,
+    arrange,
+    copySelection,
+    pasteSelection,
     setTool: setToolState,
     setEditing,
     openCard,
     commitEditing,
     addCardAt,
     addSectionAt,
+    /* Whole-scene replacement with no undo entry: the server handed back a
+       newer board and this copy was never edited. */
+    replaceScene: (next: BoardScene) => putScene(next),
   };
 }
 

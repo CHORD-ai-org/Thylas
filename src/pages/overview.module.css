@@ -76,16 +76,17 @@
    2px accent ring when it has focus. */
 .intentBox {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
-  height: 52px;
-  padding: 0 7px 0 18px;
-  border-radius: 13px;
+  min-height: 56px;
+  padding: 10px 8px 10px 18px;
+  border-radius: 14px;
   background: var(--bg-surface);
   box-shadow:
     inset 0 0 0 1px var(--rim-strong),
     inset 0 1px 2px rgba(0, 0, 0, 0.06);
   color: var(--ink-3);
+  cursor: text;
   transition: box-shadow var(--dur-base) var(--ease);
 }
 
@@ -97,21 +98,73 @@
 
 .intentInput {
   flex: 1;
-  /* The hit area is the field, not the text line: a 26px-tall input inside a
-     52px box means half the clicks land on the padding and do nothing. */
-  align-self: stretch;
   min-width: 0;
-  font: 400 15px/24px var(--ui);
+  /* Auto-grown by the component; these are the floor and the ceiling. */
+  height: 22px;
+  max-height: 152px;
+  padding: 7px 0;
+  resize: none;
+  border: 0;
+  background: none;
+  overflow-y: auto;
+  font: 400 15px/22px var(--ui);
+  letter-spacing: var(--track-read);
   color: var(--ink);
+}
+
+/* The box draws the focus state. A second ring on the text inside it reads as
+   two nested selections, which is what it looked like before. */
+.intentInput:focus-visible {
+  outline: none;
 }
 
 .intentInput::placeholder {
   color: var(--ink-3);
 }
 
-/* The field is read-only while an answer is in flight; it has to look it. */
-.intentInput:disabled {
+/* Read-only while an answer is in flight, but still readable: the question you
+   asked stays on screen while it is answered. */
+.intentInput:read-only {
+  color: var(--ink-2);
+}
+
+.intentActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding-bottom: 1px;
+}
+
+/* Clear appears with the text and leaves with it: a permanent × on an empty
+   field is a control that can only ever do nothing. */
+.clearBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   color: var(--ink-3);
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.clearBtn:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.count {
+  margin-right: 8px;
+  font: var(--t-mono-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.count[data-over] {
+  color: var(--error);
 }
 
 /* Send: the primary action of the whole product, and the only filled accent
@@ -121,11 +174,20 @@
   height: 38px;
   padding: 0;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 11px;
+  flex: 0 0 auto;
 }
 
+/* Stop keeps the send button's box so the field never resizes mid-request. */
+.stopBtn {
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  color: var(--ink);
+}
+
+/* Not-ready is a state, not a hole: the button keeps its ground so the field
+   still shows where the action will be. */
 .sendBtn:disabled {
-  background: transparent;
+  background: var(--bg-elevated);
   box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--ink-3);
 }
@@ -145,10 +207,21 @@
 }
 
 .intentMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   flex: 0 0 auto;
   font: var(--t-meta);
   color: var(--ink-3);
   white-space: nowrap;
+}
+
+/* The answer sits under the question, in the same column, one hairline away.
+   It may push the page down; it must never move the field. */
+.answerInline {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
 
 .kbdInline {

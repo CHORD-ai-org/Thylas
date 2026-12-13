@@ -7,8 +7,7 @@ import {
   CARD_MIN_H,
   CARD_MIN_W,
   CARD_W,
-  SCENE_H,
-  SCENE_W,
+  COORD_LIMIT,
   SNAP_THRESHOLD,
   SECTION_MIN_H,
   SECTION_MIN_W,
@@ -146,15 +145,15 @@ export function snapMove(
   return { dx: x?.delta ?? 0, dy: y?.delta ?? 0, guides };
 }
 
-/** Keeps an object inside the scene without changing its size. Edits that
-    drift off-canvas are lost work, so the boundary is enforced, not clipped. */
-export function clampRect(rect: Rect, sceneW = SCENE_W, sceneH = SCENE_H): Rect {
-  const maxX = sceneW - rect.w - SCENE_MARGIN;
-  const maxY = sceneH - rect.h - SCENE_MARGIN;
+/** v3: the canvas is unbounded, so this no longer walls an object in — it only
+    keeps coordinates finite and inside the range arithmetic and the DOM can
+    represent. Negative positions are legitimate: the space grows both ways. */
+export function clampRect(rect: Rect): Rect {
+  const limit = COORD_LIMIT;
   return {
     ...rect,
-    x: Math.max(SCENE_MARGIN, Math.min(maxX, rect.x)),
-    y: Math.max(SCENE_MARGIN, Math.min(maxY, rect.y)),
+    x: Number.isFinite(rect.x) ? Math.max(-limit, Math.min(limit, rect.x)) : 0,
+    y: Number.isFinite(rect.y) ? Math.max(-limit, Math.min(limit, rect.y)) : 0,
   };
 }
 
@@ -170,7 +169,8 @@ export function resizeRect(
   dx: number,
   dy: number,
   min: { w: number; h: number } = { w: CARD_MIN_W, h: CARD_MIN_H },
-  scene: { w: number; h: number } = { w: SCENE_W, h: SCENE_H },
+  /* Unbounded since v3: a resize is limited by arithmetic, not by a sheet. */
+  scene: { w: number; h: number } = { w: COORD_LIMIT * 2, h: COORD_LIMIT * 2 },
 ): Rect {
   let { x, y, w, h } = base;
   if (dir.includes('e')) w = Math.min(scene.w - SCENE_MARGIN - x, base.w + dx);

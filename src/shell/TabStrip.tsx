@@ -4,7 +4,7 @@ import { routes } from '../lib/routes';
 import { useApp } from '../state/app';
 import { setDock, useChat } from '../state/chat';
 import { roomPath, rotateIntoView, type Tab } from '../lib/tabs';
-import { IconBoards, IconChat, IconChevron, IconClose, IconFiles, IconNotes, IconPanel, IconProcesses } from '../components/icons';
+import { IconBoards, IconChat, IconChevron, IconClose, IconFiles, IconNotes, IconOverview, IconPanel, IconProcesses } from '../components/icons';
 import { IconButton } from '../components/ui';
 import s from './shell.module.css';
 
@@ -45,8 +45,9 @@ export function TabStrip({ ctx, wsId, variant }: Props) {
     const el = stripRef.current;
     if (!el) return;
     const measure = () => {
-      // 250 for three room tabs, 75 for the overflow control, ~145 per object tab.
-      const next = Math.max(TAB_FLOOR, Math.min(TAB_CEILING, Math.floor((el.clientWidth - 325) / 145)));
+      // ~395 for four room tabs (Home · Files · Whiteboard · Processes), 75 for
+      // the overflow control, ~145 per object tab.
+      const next = Math.max(TAB_FLOOR, Math.min(TAB_CEILING, Math.floor((el.clientWidth - 395) / 145)));
       setLimit(next);
     };
     measure();
@@ -76,6 +77,9 @@ export function TabStrip({ ctx, wsId, variant }: Props) {
   const rooms =
     variant === 'workspace' && wsId
       ? [
+          /* The room's root is a room: without it there is no way back to the
+             workspace's front page from inside its own tabs. */
+          { label: 'Home', path: routes.workspace(wsId), icon: <IconOverview size={13} /> },
           { label: 'Files', path: routes.files(wsId), icon: <IconFiles size={13} /> },
           { label: 'Whiteboard', path: routes.boards(wsId), icon: <IconBoards size={13} /> },
           { label: 'Processes', path: routes.processes(wsId), icon: <IconProcesses size={13} /> },

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BOARDS } from '../../data/mock';
-import { sceneFromBoard, type BoardScene } from './scene';
+import { readScene, sceneFromBoard, type BoardScene } from './scene';
 import {
   BOARD_KEY_PREFIX,
   boardKey,
   createLocalBoardStore,
-  legacyBoardKey,
+  V1_KEY_PREFIX,
   type StorageLike,
 } from './store';
 
@@ -22,6 +22,9 @@ function memoryStorage(): StorageLike & { data: Map<string, string> } {
 const scene = (): BoardScene => sceneFromBoard(BOARDS[0]!);
 
 describe('board store round trip', () => {
+  /* Since v3 the store normalises on read (kind defaults to 'text', locked and
+     hidden default to false), so the round trip is compared against the
+     normalised shape rather than the raw fixture. */
   it('save → flush → load returns a deep-equal scene', () => {
     const storage = memoryStorage();
     const store = createLocalBoardStore(storage, 0);
@@ -30,7 +33,7 @@ describe('board store round trip', () => {
     store.flush();
     const loaded = store.load(original.id);
     expect(loaded.ok).toBe(true);
-    if (loaded.ok) expect(loaded.scene).toEqual(original);
+    if (loaded.ok) expect(loaded.scene).toEqual(readScene(JSON.parse(JSON.stringify(original))));
     expect(storage.data.has(boardKey(original.id))).toBe(true);
   });
 
@@ -65,10 +68,10 @@ describe('board store round trip', () => {
     const store = createLocalBoardStore(storage, 0);
     storage.setItem(boardKey('broken'), '{not json');
     expect(store.load('broken').ok).toBe(false);
-    storage.setItem(boardKey('shape'), JSON.stringify({ version: 2, id: 'shape' }));
+    storage.setItem(boardKey('shape'), JSON.stringify({ version: 3, id: 'shape' }));
     const bad = store.load('shape');
     expect(bad.ok).toBe(false);
-    if (!bad.ok) expect(bad.error).toContain('does not match schema v2');
+    if (!bad.ok) expect(bad.error).toContain('does not match schema v3');
   });
 
   it('refuses to save a scene whose version it does not own', () => {
@@ -77,7 +80,7 @@ describe('board store round trip', () => {
     expect(() => store.save(wrong)).toThrow(/Refusing to save board schema version 1/);
   });
 
-  it('reads a v1 board once and hands back a v2 scene', () => {
+  it('reads a v1 board once and hands back a v3 scene', () => {
     const storage = memoryStorage();
     const legacy = {
       version: 1,
@@ -89,11 +92,12 @@ describe('board store round trip', () => {
       edges: [],
       viewport: { x: 0, y: 0, zoom: 1 },
     };
-    storage.setItem(legacyBoardKey('b-lit'), JSON.stringify(legacy));
+    /* v1 boards live under the v1 key; `legacyBoardKey` is v2 now. */
+    storage.setItem(`${V1_KEY_PREFIX}b-lit`, JSON.stringify(legacy));
     const result = createLocalBoardStore(storage, 0).load('b-lit');
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.scene.version).toBe(2);
+      expect(result.scene.version).toBe(3);
       expect(result.scene.sections[0]?.color).toBe('sage');
     }
   });

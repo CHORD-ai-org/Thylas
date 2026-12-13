@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { routes } from '../lib/routes';
 import { boardsIn, getBoard, getWorkspace } from '../data/selectors';
@@ -10,10 +10,12 @@ import { WorkspaceLayout } from '../shell/layouts';
 import g from '../styles/grammar.module.css';
 import {
   CARD_COLORS,
+  anchorOf,
   SCENE_H,
   SCENE_W,
-  anchorOf,
+  clampScale,
   contentBounds,
+  readScene,
   edgeArrowPoints,
   edgeMid,
   edgePath,
@@ -27,6 +29,7 @@ import {
   type SceneSection,
 } from './boards/scene';
 import { createLocalBoardStore } from './boards/store';
+import { useBoardSync } from './boards/useBoardSync';
 import type { AlignMode } from './boards/gestures';
 import { useBoardEditor, type Editing } from './boards/useBoardEditor';
 import { useCanvasViewport, type ViewportRefs } from './boards/useViewport';
@@ -35,6 +38,14 @@ import s from './boards.module.css';
 /* Where a note sits on the preview board. Fixed slots, not random: the same
    board must look the same on every visit, and a re-render must not reshuffle
    it. Percentages so the crop survives any card width. */
+const syncLabel: Record<string, string> = {
+  synced: 'saved to the workspace service',
+  saving: 'saving…',
+  offline: 'offline — this copy is local',
+  conflict: 'changed elsewhere',
+  off: 'edits are kept in this browser',
+};
+
 const PREVIEW_SLOTS = [
   { left: '6%', top: '11%', width: '38%', height: '33%' },
   { left: '50%', top: '17%', width: '40%', height: '28%' },
@@ -173,6 +184,17 @@ function BoardCanvas({ wsId, board }: { wsId: string; board: Board }) {
   });
   sceneLive.current = editor.scene;
 
+  /* Optional server persistence. Local stays the default until the API passes
+     its own gates; `VITE_BOARD_SOURCE=api` turns sync on. */
+  const sync = useBoardSync({
+    id: board.id,
+    scene: editor.scene,
+    enabled: import.meta.env.VITE_BOARD_SOURCE === 'api',
+    adoptOnLoad: !saved,
+    onRemote: editor.replaceScene,
+    readScene,
+  });
+
   const { scene, selection, selectedCards, selectedSections, selectedEdge } = editor;
   const zoom = view.current.zoom;
   const counts = {
@@ -217,6 +239,45 @@ function BoardCanvas({ wsId, board }: { wsId: string; board: Board }) {
     h: (areaRef.current?.clientHeight ?? 0) / zoom,
   };
 
+  /* Two viewport keys live here because they need both the selection and the
+     viewport: ⌘1 returns to 100%, ⇧2 frames what is selected. */
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === '1') {
+        e.preventDefault();
+        zoomTo(1);
+        return;
+      }
+      if (e.shiftKey && !e.metaKey && !e.ctrlKey && (e.key === '@' || e.key === '2')) {
+        if (selection.length === 0) return;
+        e.preventDefault();
+        const rect = contentBounds({
+          cards: selectedCards.map((card) => ({ ...card, h: card.h || estimateCardHeight(card) })),
+          sections: selectedSections,
+        });
+        const area = refs.area.current;
+        if (!area) return;
+        const zoom = clampScale(
+          Math.min((area.clientWidth - 96) / rect.w, (area.clientHeight - 96) / rect.h),
+        );
+        zoomTo(zoom);
+        centerOn({ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [centerOn, selectedCards, selectedSections, selection.length, zoomTo]);
+
   const status = selectedEdge
     ? `Edge · ${edgeTitle(selectedEdge, scene)}`
     : selection.length > 1
@@ -239,6 +300,19 @@ function BoardCanvas({ wsId, board }: { wsId: string; board: Board }) {
       }
     >
       <div className={s.boardShell}>
+        {sync.conflict ? (
+          <div className={s.conflictBar} role="alert">
+            <span>This board was changed somewhere else.</span>
+            <span className={s.conflictActions}>
+              <button type="button" onClick={() => void sync.keepMine()}>
+                Keep mine
+              </button>
+              <button type="button" onClick={sync.takeTheirs}>
+                Take theirs
+              </button>
+            </span>
+          </div>
+        ) : null}
         <header className={s.boardHead}>
           <div className={s.headMain}>
             <h1 className={s.boardName}>{scene.name}</h1>
@@ -249,13 +323,22 @@ function BoardCanvas({ wsId, board }: { wsId: string; board: Board }) {
             </div>
           </div>
           <p className={s.headMeta}>
-            {getWorkspace(wsId)?.name} · edits are kept in this browser · updated {scene.updated}
+            {getWorkspace(wsId)?.name} ·{' '}
+            {sync.state === 'off' ? 'edits are kept in this browser' : syncLabel[sync.state]} · updated{' '}
+            {scene.updated}
           </p>
         </header>
 
         <div
           className={s.canvasArea}
           ref={areaRef}
+          /* Gestures live on the viewport, not on the sheet: the sheet is
+             2400×1600 and the space is unbounded. A press outside the sheet is
+             still "empty canvas", and its scene coordinates come from the same
+             transform. `closest()` in the handler keeps cards working. */
+          onPointerDown={editor.onPointerDown}
+          onDoubleClick={editor.onDoubleClick}
+          onContextMenu={(e) => editor.onContextMenu(e, null)}
           style={sceneVars() as CSSProperties}
           data-board-canvas
           data-tool={editor.tool}
@@ -264,9 +347,6 @@ function BoardCanvas({ wsId, board }: { wsId: string; board: Board }) {
             className={s.scene}
             data-scene="board"
             ref={sceneRef}
-            onPointerDown={editor.onPointerDown}
-            onDoubleClick={editor.onDoubleClick}
-            onContextMenu={(e) => editor.onContextMenu(e, null)}
           >
             {scene.sections.map((section) => (
               <SectionNode
@@ -300,7 +380,17 @@ function BoardCanvas({ wsId, board }: { wsId: string; board: Board }) {
                         e.stopPropagation();
                         editor.selectEdge(edge.id);
                       }}
-                      onDoubleClick={(e) => e.stopPropagation()}
+                      onDoubleClick={(e) => {
+                        /* Double-clicking an edge is a request to name it: select
+                           it and put the caret in the label field. */
+                        e.stopPropagation();
+                        editor.selectEdge(edge.id);
+                        requestAnimationFrame(() => {
+                          document
+                            .querySelector<HTMLInputElement>('[data-edge-label-input]')
+                            ?.focus();
+                        });
+                      }}
                     />
                   </g>
                 );
@@ -858,6 +948,7 @@ function BoardPanel({
           <span className={s.panelLabel}>Edge label</span>
           <input
             key={selectedEdge.id}
+            data-edge-label-input
             className={s.panelInput}
             defaultValue={selectedEdge.label ?? ''}
             placeholder="supports, contradicts…"

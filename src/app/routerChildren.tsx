@@ -1,7 +1,8 @@
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { routes } from '../lib/routes';
 import { landingPath, useUser } from '../state/user';
 import { Overview } from '../pages/Overview';
+import { WorkspaceHomePage } from '../pages/WorkspaceHome';
 import { Recently } from '../pages/Recently';
 import { FilesPage, FileDetailPage } from '../pages/Files';
 import { ProjectsPage } from '../pages/Projects';
@@ -39,11 +40,6 @@ import {
 } from '../pages/connect/ConnectPages';
 import { NotFound } from '../pages/NotFound';
 
-function WorkspaceRedirect() {
-  const { wsId = '' } = useParams();
-  return <Navigate to={routes.files(wsId)} replace />;
-}
-
 /** The index route goes where the person asked to land. One read per visit:
     the redirect is a navigation, not a subscription. */
 function LandingRedirect() {
@@ -55,7 +51,7 @@ export const routerChildren = [
   { index: true, element: <LandingRedirect /> },
   { path: 'overview', element: <Overview /> },
   { path: 'recently', element: <Recently /> },
-  { path: 'w/:wsId', element: <WorkspaceRedirect /> },
+  { path: 'w/:wsId', element: <WorkspaceHomePage /> },
   { path: 'w/:wsId/projects', element: <ProjectsPage /> },
   { path: 'w/:wsId/p/:projectId', element: <ProjectDetailPage /> },
   { path: 'w/:wsId/files', element: <FilesPage /> },
