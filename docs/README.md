@@ -29,11 +29,14 @@
 | 13 | [`design/ui-redesign-roadmap.md`](design/ui-redesign-roadmap.md) | 12 min | Six phases, exact files, acceptance, 19–26 days |
 | 13.5 | [`planning/ui-mvp-plan.md`](planning/ui-mvp-plan.md) | 10 min | **The plan in force for the next four weeks**: four sprints, task IDs, gates, stop rules |
 | 13.6 | [`../plan/`](../plan/README.md) | as needed | The same plan decomposed into 12 executable sub-plans with status board |
+| 13.7 | [`design/material-library-replan.md`](design/material-library-replan.md) | 8 min | **Material page target** (2026-12-15): dark library grid, toolbar, five chips, card rules, P0 units |
+| 13.8 | [`design/claude-craft-generalization-plan.md`](design/claude-craft-generalization-plan.md) | 10 min | **Cross-app UI/UX generalization plan** (2026-12-23): generalizes `/chat`'s Claude.ai calm single-canvas craft + Material Library dark grid across all routes in Waves 0–5 |
 | 14 | [`brand/branding-desk.md`](brand/branding-desk.md) | 20 min | The central visual identity reference |
 | 15 | [`development/backend/`](development/backend/PHASE-1.md) | 15 min | **Backend as built (2026-11-13)**: five-phase roadmap, Phase 1 units P1-0…P1-8, `AUDIT.md` for the API/tables, `P1-6.md` / `P1-7.md` for the two deviations |
 | 15.5 | [`development/backend/AI-PROVIDERS.md`](development/backend/AI-PROVIDERS.md) | 10 min | **Model providers (11-14)**: one server, several providers — env variables, the allowlist, the picker, what Anthropic needs that the others do not; decisions D-061…D-063 in `AUDIT.md` §8.1 |
 | 16 | [`development/backend/PHASE-2-USER.md`](development/backend/PHASE-2-USER.md) | 20 min | **Phase 2 User module**: five-domain spec, MVP/Deferred, capability audit, Q2–Q7 (Q1 closed by D-059); plan in `PHASE-2-USER-PLAN.md` — A0 + A1 shipped |
 | 17 | [`development/coworkers/`](development/coworkers/README.md) | 25 min | **Coworker (11-14)**: `DESIGN.md` — 8 task-brief deliverables, labelled decisions, ER/flow/sequence diagrams, 5 open conflicts; `AVATAR-VISUAL-SYSTEM.md` — avatar generation style + skill workflow; plus the shipped `PLAN` / `IMPLEMENTATION` record |
+| 18 | [`development/chat/MVP-BOUNDARY-SPEC.md`](development/chat/MVP-BOUNDARY-SPEC.md) | 15 min | **Conversation MVP boundary spec (12-22)**: zero extra pipelines, `Thread` reusing `conversations` + `projectId`, traditional composer + budget gate, immutable `ContextSnapshot` + drift warning, L1 manual `SpaceOverview` write-back (L2 deferred to M1.5), M0–M3 milestones & G1/G2 gates |
 
 If you read only one: `product/definition.md` §8 (responsibility matrix). If you read two: add §9 (the three boundaries that break first).
 
@@ -50,6 +53,7 @@ If you read only one: `product/definition.md` §8 (responsibility matrix). If yo
 | `planning/roadmap.md` | Milestones, scope in and out, acceptance tests, risks, what invalidates the plan | File-level detail |
 | `design/*.md` | The visual system, spatial rules, component inventory and interaction contract **as built** | Product boundaries, milestones, anything about WAM |
 | `design/{visual-audit,typography,interaction-contract,motion-guidelines,ui-redesign-roadmap}.md` | The audit of that build, and the contracts + phased plan for redesigning it | Implementation itself |
+| `design/material-library-replan.md` | The target layout and interaction rules for the material library | Code changes; it is a plan, not an implementation record |
 | `planning/ui-mvp-plan.md` | The 20-day UI MVP: four sprints, per-sprint files and gates, stop rules, definition of done | Product milestones, WAM integration |
 | `brand/branding-desk.md` | The identity: philosophy, type voice, colour semantics, geometry, voice, applications, tokens, anti-patterns | Screen-by-screen implementation detail |
 | `design/` (existing) | Visual system, IA, tabs, rooms, canvas, notes, settings, journeys, wireframes, prototype | Why the product exists; anything technical |
@@ -156,3 +160,6 @@ and a database. Those two rows are updated in place rather than deleted.
 | --- | --- |
 | 2026-11-07 | Created. Four documents: product definition, application architecture, source file plan, roadmap. Audit of the existing repository in §3. Decision register in §4 |
 | 2026-11-15 | Added `product/gsc/MANIFESTO.md` (Global Shared Context charter) and indexed it in §1 / §2 |
+| 2026-12-15 | Added `design/material-library-replan.md` (material page target layout) and indexed it in §1 / §2 |
+| 2026-12-22 | Added `development/chat/MVP-BOUNDARY-SPEC.md` (formal conversation MVP boundary spec: zero extra pipelines, L1 `SpaceOverview`, traditional composer, `ContextSnapshot` + drift) and cross-linked from `development/chat/SPEC.md` and §1 |
+| 2026-12-23 | Added `design/claude-craft-generalization-plan.md` (Waves 0–5 cross-app UI/UX generalization plan from `/chat` Claude.ai single-canvas craft + Material Library screenshot) and indexed in §1 |

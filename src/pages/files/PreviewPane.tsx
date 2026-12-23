@@ -26,7 +26,7 @@ export function PreviewPane({
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
 
   useEffect(() => {
-    if (preview.kind === 'pdf') return;
+    if (preview.kind === 'pdf' || preview.kind === 'png') return;
     let alive = true;
     setLoaded({ status: 'loading' });
 
@@ -58,7 +58,13 @@ export function PreviewPane({
 
       {preview.kind === 'pdf' ? <PdfPreview file={file} url={preview.url} /> : null}
 
-      {preview.kind !== 'pdf' && loaded.status === 'loading' ? (
+      {preview.kind === 'png' ? (
+        <div className={p.imageWrap} data-image-preview>
+          <img className={p.image} src={preview.url} alt={file.name} />
+        </div>
+      ) : null}
+
+      {preview.kind !== 'pdf' && preview.kind !== 'png' && loaded.status === 'loading' ? (
         <div className={p.skeleton} aria-hidden>
           <span className={p.skeletonBar} style={{ width: '38%' }} />
           <span className={p.skeletonBar} style={{ width: '82%' }} />
@@ -67,7 +73,7 @@ export function PreviewPane({
         </div>
       ) : null}
 
-      {preview.kind !== 'pdf' && loaded.status === 'failed' ? (
+      {preview.kind !== 'pdf' && preview.kind !== 'png' && loaded.status === 'failed' ? (
         <div className={p.fallback} data-preview-failed>
           <p className={p.fallbackTitle}>This preview could not be loaded.</p>
           <p className={p.fallbackHint}>The file is still where it was; the preview is what failed.</p>

@@ -117,7 +117,7 @@ function formatWhen(timestamp: number): string {
 /** View-facing projection. A local upload is honest about its provenance. */
 export function uploadFileItem(record: UploadRecord, url?: string | null): FileItem {
   const preview =
-    url && (record.kind === 'pdf' || record.kind === 'csv' || record.kind === 'md')
+    url && (record.kind === 'pdf' || record.kind === 'csv' || record.kind === 'md' || record.kind === 'png')
       ? { kind: record.kind, url }
       : undefined;
   return {

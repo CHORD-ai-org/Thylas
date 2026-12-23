@@ -25,10 +25,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: var(--control-h-sm);
-  padding: 0 10px;
-  border-radius: var(--r-sm);
-  font: var(--t-meta);
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font: var(--t-ui);
   color: var(--ink-2);
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
@@ -40,7 +40,6 @@
 
 .filterOn {
   background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
   color: var(--ink);
   font-weight: 500;
 }
@@ -85,7 +84,8 @@
   align-items: center;
   height: 40px;
   padding: 0 var(--s4);
-  background: var(--bg-app);
+  background: var(--bg-paper);
+  border-bottom: 1px solid var(--line);
   font: var(--t-meta-strong);
   letter-spacing: 0;
   color: var(--ink-3);

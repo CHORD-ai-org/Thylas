@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PlainLayout } from '../shell/layouts';
 import { Button, EmptyState, SectionLabel } from '../components/ui';
-import { IconLink, IconSearch } from '../components/icons';
+import { IconFiles, IconFolder, IconLink, IconPanel, IconSearch } from '../components/icons';
 import { getWorkspace } from '../data/selectors';
 import { routes } from '../lib/routes';
 import type { FolderEntry, ProjectConnectionDto, ProjectDto } from '../lib/projects';
@@ -22,12 +22,6 @@ import { streamChat } from '../services/ai/stream';
 import { ConnectionDrawer } from './Projects';
 import s from './projectDetail.module.css';
 
-/**
- * Project detail (08 P0-1..P0-4): identity head + brief + next-step desk +
- * custom-block area + a collapsible worktree rail (default collapsed, Q5).
- * Everything visible is real — the toolbar marks what is not wired yet with a
- * stated reason instead of faking it (interaction contract).
- */
 export function ProjectDetailPage() {
   const { wsId = '', projectId = '' } = useParams();
   const navigate = useNavigate();
@@ -65,7 +59,7 @@ export function ProjectDetailPage() {
     };
   }, [client, projectId, refreshConnections]);
 
-  /* ⌘J: the conversation drawer is the phone beside the desk. */
+  /* ⌘J: open the conversation drawer beside the project. */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
@@ -132,7 +126,13 @@ export function ProjectDetailPage() {
     <PlainLayout wide>
       <div className={s.page} data-project-detail>
         <header className={s.topbar}>
-          <button type="button" className={s.thumb} aria-label="返回项目地图" title="返回项目地图" onClick={() => navigate(routes.projects(wsId))}>
+          <button
+            type="button"
+            className={s.thumb}
+            aria-label="Back to projects"
+            title="Back to projects"
+            onClick={() => navigate(routes.projects(wsId))}
+          >
             {project.name.slice(0, 1)}
           </button>
           <div className={s.identity}>
@@ -141,7 +141,7 @@ export function ProjectDetailPage() {
             </h1>
             <div className={s.quickLinks} data-project-links>
               {connections.length === 0 ? (
-                <span className={s.quiet}>无连接</span>
+                <span className={s.quiet}>No connections</span>
               ) : (
                 connections.map((c) =>
                   c.kind === 'github-repo' && /^[^/\s]+\/[^/\s]+$/.test(c.locator) ? (
@@ -164,13 +164,13 @@ export function ProjectDetailPage() {
               )}
             </div>
           </div>
-          <div className={s.toolbar} role="toolbar" aria-label="项目工具">
+          <div className={s.toolbar} role="toolbar" aria-label="Project tools">
             <button
               type="button"
               className={s.tool}
               disabled
-              title="项目内搜索 — P1-5 接入"
-              aria-label="搜索"
+              title="In-project search — planned for a later milestone"
+              aria-label="Search"
             >
               <IconSearch size={14} />
             </button>
@@ -178,17 +178,17 @@ export function ProjectDetailPage() {
               type="button"
               className={s.tool}
               disabled
-              title="项目文档 — 组块 v1（P1-3）接入"
-              aria-label="文档"
+              title="Project docs — planned for a later milestone"
+              aria-label="Documents"
             >
-              📄
+              <IconFiles size={14} />
             </button>
             <button
               type="button"
               className={s.tool}
               aria-pressed={drawerOpen}
-              aria-label="连接"
-              title="管理连接（github、本地文件夹…）"
+              aria-label="Connections"
+              title="Manage connections (GitHub, local folders…)"
               onClick={() => setDrawerOpen((v) => !v)}
               data-project-connections
             >
@@ -199,11 +199,11 @@ export function ProjectDetailPage() {
               className={s.tool}
               aria-pressed={railOpen}
               aria-label="Worktree"
-              title="Files / Changes"
+              title="Files & changes"
               onClick={() => setRailOpen((v) => !v)}
               data-project-rail
             >
-              ☰
+              <IconPanel size={14} />
             </button>
           </div>
         </header>
@@ -229,14 +229,14 @@ export function ProjectDetailPage() {
         ) : null}
 
         <section className={s.brief} data-project-brief>
-          <SectionLabel>Brief Info</SectionLabel>
-          <p className={s.briefText}>{project.summary || '—'}</p>
+          <SectionLabel>Brief</SectionLabel>
+          <p className={s.briefText}>{project.summary || 'No brief recorded yet.'}</p>
         </section>
 
         <div className={s.body}>
           <div className={s.main}>
             <section className={s.desk} data-project-ask>
-              <SectionLabel>下一步我们干些什么？</SectionLabel>
+              <SectionLabel>What should we work on next?</SectionLabel>
               <form
                 className={s.askRow}
                 onSubmit={(e) => {
@@ -246,22 +246,22 @@ export function ProjectDetailPage() {
               >
                 <input
                   className={s.askInput}
-                  placeholder="Ask anything"
+                  placeholder="Ask anything about this project…"
                   aria-label="Ask anything"
                   value={ask}
                   onChange={(e) => setAsk(e.target.value)}
                   data-project-ask-input
                 />
                 <Button size="sm" variant="primary" onClick={submitAsk} data-project-ask-send>
-                  发送
+                  Send
                 </Button>
               </form>
-              <p className={s.quiet}>对话抽屉：⌘J</p>
+              <p className={s.quiet}>Open conversation drawer with ⌘J</p>
             </section>
 
             <section className={s.blocks} data-project-blocks>
               <SectionLabel>Custom blocks</SectionLabel>
-              <EmptyState title="组块区" hint="文本 / 链接 / 材料块 — P1-3 接入。" />
+              <EmptyState title="Custom blocks" hint="Text, links, and material blocks will live here." />
             </section>
           </div>
 
@@ -307,8 +307,7 @@ function WorktreeRail({ projectId, connections }: { projectId: string; connectio
       {tab === 'files' ? (
         <FileTree projectId={projectId} connections={connections} />
       ) : (
-        /* Honest placeholder: semantic summaries need the real diff pipeline (P1-4). */
-        <EmptyState title="Changes" hint="语义总结 — P1-4 接入（不是 git 记录）。" />
+        <EmptyState title="Changes" hint="Semantic change summaries are not wired yet." />
       )}
     </div>
   );
@@ -316,7 +315,6 @@ function WorktreeRail({ projectId, connections }: { projectId: string; connectio
 
 function FileTree({ projectId, connections }: { projectId: string; connections: ProjectConnectionDto[] }) {
   const [client] = useState<ProjectsClient>(() => createProjectsClient());
-  /* key = `connectionId:path` → the level's entries. */
   const [levels, setLevels] = useState<Record<string, FolderEntry[]>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
 
@@ -340,7 +338,7 @@ function FileTree({ projectId, connections }: { projectId: string; connections: 
   };
 
   if (connections.length === 0) {
-    return <EmptyState title="无连接" hint="用 🔗 把文件夹或仓库接进来。" />;
+    return <EmptyState title="No connections" hint="Use the link button above to connect a folder or repository." />;
   }
 
   return (
@@ -390,7 +388,8 @@ function ConnectionNode({
         >
           {path === '' ? (
             <span className={s.treeRoot}>
-              {connection.kind === 'local-folder' ? '📁' : 'repo'} {connection.label || connection.locator}
+              {connection.kind === 'local-folder' ? <IconFolder size={13} /> : <IconLink size={13} />}
+              <span>{connection.label || connection.locator}</span>
               <span className={s.treeHealth} data-health={connection.health}>
                 {connection.health}
               </span>

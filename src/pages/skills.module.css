@@ -1,39 +1,59 @@
-/* Skills page — Quiet Computationalism: hairlines, typography, one switch
-   accent. No card walls, no gradients. */
+/* Skills page — Claude-style surface ladder, pill chips, tactile switches. */
 
 .page {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding-bottom: 48px;
+  padding-bottom: 56px;
 }
 
 .head {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.headText {
+  min-width: 0;
 }
 
 .title {
-  font: var(--t-title);
+  font: var(--t-page);
+  letter-spacing: var(--track-page);
   color: var(--ink);
   margin: 0;
-  margin-right: auto;
+}
+
+.sub {
+  margin-top: 6px;
+  font: var(--t-ui);
+  color: var(--ink-3);
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .searchWrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--ink-3);
+  transition: box-shadow var(--dur-fast) var(--ease);
 }
 
 .searchWrap:focus-within {
-  border-color: var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  color: var(--ink-2);
 }
 
 .search {
@@ -42,7 +62,7 @@
   outline: none;
   font: var(--t-ui);
   color: var(--ink);
-  width: 200px;
+  width: 210px;
 }
 
 .search::placeholder {
@@ -52,20 +72,22 @@
 .sectionHead {
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
 }
 
 .count {
-  font: var(--t-mono-s);
-  letter-spacing: var(--track-label);
+  font: var(--t-meta);
   color: var(--ink-3);
 }
 
 .link {
-  font: var(--t-ui);
+  font: var(--t-meta);
   color: var(--ink-2);
   text-decoration: underline;
+  text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .link:hover {
@@ -76,28 +98,30 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 10px 0 14px;
+  margin: 12px 0 16px;
 }
 
 .cat {
-  height: 26px;
+  height: 30px;
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  font: var(--t-caption);
+  border: 0;
+  border-radius: 999px;
+  font: var(--t-ui);
   color: var(--ink-2);
   background: transparent;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .cat:hover {
-  border-color: var(--line-strong);
+  background: var(--tint-hover);
   color: var(--ink);
 }
 
 .catOn {
-  border-color: var(--ink);
+  background: var(--bg-elevated);
   color: var(--ink);
-  background: var(--tint-hover);
+  font-weight: 500;
 }
 
 .grid {
@@ -105,27 +129,27 @@
   margin: 12px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   gap: 12px;
 }
 
 .card {
-  /* Card contract (clawsgo benchmark B-03): a surface plus a 1px inner rim.
-     No drop shadow — on a near-black ground it is invisible work. The border
-     stays declared at transparent width so a hover rule can only change its
-     colour, never add a line that shifts the box. */
   border: 1px solid transparent;
   border-radius: var(--r-md);
   box-shadow: inset 0 0 0 1px var(--rim);
-  padding: 14px 16px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   background: var(--bg-surface);
+  transition:
+    background var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
 }
 
 .card:hover {
-  border-color: var(--line-strong);
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .cardTop {
@@ -159,44 +183,55 @@
 .cardFoot {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
+  padding-top: 4px;
 }
 
 .cardCat {
-  font: var(--t-mono-s);
-  letter-spacing: var(--track-label);
+  font: var(--t-meta);
   color: var(--ink-3);
   margin-right: auto;
 }
 
-/* The one accent on the page: the switch. */
+/* Tactile pill switch using the calm accent token when active. */
 .switch {
   flex: 0 0 auto;
-  width: 30px;
-  height: 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  background: transparent;
+  width: 34px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
   padding: 2px;
   display: inline-flex;
   align-items: center;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.switch:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .knob {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--ink-3);
-  transition: transform 120ms var(--ease), background 120ms var(--ease);
+  transition: transform 140ms var(--ease), background 140ms var(--ease);
 }
 
 .switchOn {
-  border-color: var(--ink);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .switchOn .knob {
-  transform: translateX(12px);
-  background: var(--ink);
+  transform: translateX(14px);
+  background: var(--on-accent, #ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -206,37 +241,45 @@
 }
 
 .form {
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-md);
-  padding: 14px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 480px;
+  max-width: 520px;
 }
 
 .formInput {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--bg-surface);
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 0 0 1px var(--rim);
   font: var(--t-ui);
   color: var(--ink);
 }
 
+.formInput::placeholder {
+  color: var(--ink-3);
+}
+
 .formInput:focus {
   outline: none;
-  border-color: var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .formActions {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+  padding-top: 4px;
 }
 
-/* ---- catalog cards: open button, status chips, detail (REPO-PLAN P0-3) ---- */
+/* ---- catalog cards: open button, status chips, detail ---- */
 
 .cardOpen {
   composes: focusInside from '../styles/grammar.module.css';
@@ -255,10 +298,9 @@
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font: var(--t-mono-s);
-  letter-spacing: var(--track-label);
-  color: var(--ink-2);
+  gap: 6px;
+  font: var(--t-meta);
+  color: var(--ink-3);
 }
 
 .statusOn::before {
@@ -300,7 +342,6 @@
 
 .fields dt {
   font: var(--t-mono-s);
-  letter-spacing: var(--track-label);
   color: var(--ink-3);
 }
 
@@ -337,7 +378,7 @@
 }
 
 .provenance {
-  margin: 16px 0 0;
+  margin: 18px 0 0;
   font: var(--t-caption);
   color: var(--ink-3);
 }

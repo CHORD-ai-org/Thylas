@@ -245,7 +245,7 @@ export function UserPage() {
               <div className={s.prefRow} data-pref-theme>
                 <div>
                   <p className={s.prefLabel}>Theme</p>
-                  <p className={s.prefHint}>Warm paper by default; black and white are the neutral palettes.</p>
+                  <p className={s.prefHint}>Dark by default; warm paper and white are also available.</p>
                 </div>
                 <div className={s.prefControl}>
                   <div className={s.segmented} role="group" aria-label="Theme">

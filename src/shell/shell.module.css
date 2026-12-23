@@ -24,7 +24,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--bg-app);
+  background: var(--bg-paper);
 }
 
 /* The dock row wraps every route: pages keep their own layout untouched, and
@@ -402,9 +402,9 @@
   display: flex;
   align-items: stretch;
   height: 44px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-bottom: 1px solid var(--line);
-  background: var(--bg-app);
+  background: var(--bg-paper);
   flex: 0 0 auto;
 }
 
@@ -649,7 +649,7 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  background: var(--bg-app);
+  background: var(--bg-paper);
 }
 
 .surfaceFlush {
@@ -662,7 +662,7 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  background: var(--bg-app);
+  background: var(--bg-paper);
 }
 
 .plainInner {

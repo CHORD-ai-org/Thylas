@@ -89,7 +89,7 @@
   min-height: 0;
   overflow: hidden;
   background-color: var(--bg-paper);
-  background-image: radial-gradient(circle, rgba(146, 123, 101, 0.34) 1px, transparent 1px);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px);
   background-size: var(--scene-grid) var(--scene-grid);
   background-position: -1px -1px;
   touch-action: none;
@@ -150,6 +150,27 @@
 [data-color='stone'] {
   --fill: #ece8e1;
   --spine: #927b65;
+}
+
+/* Dark-theme tinted surfaces: keep the five hues legible behind light ink. */
+:global([data-theme='dark']) [data-color='sage'] {
+  --fill: #182018;
+  --spine: #6d8f68;
+}
+
+:global([data-theme='dark']) [data-color='amber'] {
+  --fill: #221d14;
+  --spine: #c69648;
+}
+
+:global([data-theme='dark']) [data-color='clay'] {
+  --fill: #241916;
+  --spine: #d48262;
+}
+
+:global([data-theme='dark']) [data-color='stone'] {
+  --fill: #1b1a19;
+  --spine: #968779;
 }
 
 /* ---------- sections ---------- */
@@ -583,11 +604,12 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 4px;
-  background: var(--bg-surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-surface);
-  box-shadow: var(--e2);
+  padding: 5px;
+  background: var(--bg-float);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    var(--shadow-float);
+  border-radius: 12px;
 }
 
 .tool {
@@ -631,11 +653,12 @@
   bottom: 14px;
   z-index: 12;
   width: 164px;
-  padding: 6px;
-  background: var(--bg-surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-surface);
-  box-shadow: var(--e2);
+  padding: 7px;
+  background: var(--bg-float);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    var(--shadow-float);
+  border-radius: 12px;
 }
 
 .minimapLabel {
@@ -682,12 +705,13 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 30px;
-  padding: 0 4px;
-  background: var(--bg-surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-surface);
-  box-shadow: var(--e2);
+  height: 32px;
+  padding: 0 5px;
+  background: var(--bg-float);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    var(--shadow-float);
+  border-radius: 10px;
 }
 
 .zoomDock button {
@@ -731,12 +755,13 @@
   display: flex;
   align-items: center;
   gap: var(--s3);
-  height: 30px;
-  padding: 0 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-surface);
-  box-shadow: var(--e2);
+  height: 32px;
+  padding: 0 12px;
+  background: var(--bg-float);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    var(--shadow-float);
+  border-radius: 10px;
   font: var(--t-caption);
   color: var(--ink-2);
   white-space: nowrap;
@@ -775,12 +800,13 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 32px;
-  padding: 0 5px;
-  background: var(--bg-surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-surface);
-  box-shadow: var(--e2);
+  height: 34px;
+  padding: 0 6px;
+  background: var(--bg-float);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    var(--shadow-float);
+  border-radius: 10px;
   transform: translateX(-50%);
 }
 
@@ -872,11 +898,12 @@
   position: fixed;
   z-index: var(--z-overlay);
   min-width: 186px;
-  padding: 4px;
-  background: var(--bg-surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-overlay);
-  box-shadow: var(--e2);
+  padding: 5px;
+  background: var(--bg-float);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    var(--shadow-float);
+  border-radius: 12px;
 }
 
 .menu button {
@@ -1121,7 +1148,7 @@
   gap: 0;
   padding: 0;
   overflow: hidden;
-  border-radius: var(--r-md);
+  border-radius: 14px;
   background: var(--bg-surface);
   box-shadow: inset 0 0 0 1px var(--rim);
   text-align: left;

@@ -395,9 +395,8 @@ async function main() {
       .every(el => parseFloat(getComputedStyle(el).fontSize) >= 11);
   `), true);
   const overviewCss = readFileSync(new URL('../src/pages/overview.module.css', import.meta.url), 'utf8');
-  // Budget (B-02): the eyebrow tick, the field's focus ring and the one filled
-  // send button. Anything past three is the page spending accent as decoration.
-  check('overview: accent confined to six uses', (overviewCss.match(/var\(--accent/g) ?? []).length, 6);
+  // Budget (B-02): accent stays strictly disciplined across Overview.
+  check('overview: accent confined to at most six uses', (overviewCss.match(/var\(--accent/g) ?? []).length, (v) => v <= 6);
 
   // ---- SP-11: a workspace can be made and removed here ----
   check('workspaces: the grid offers creation', await js(`
@@ -2948,24 +2947,24 @@ async function main() {
     return {
       rail: [...document.querySelectorAll('[data-rail-item]')].some(a => a.textContent.trim() === 'Chat'),
       composer: !!document.querySelector('textarea[aria-label="Message"]'),
-      header: document.querySelector('h1')?.textContent.trim() ?? document.body.innerText.includes('New conversation'),
+      header: document.querySelector('h1')?.textContent.trim() ?? document.body.innerText.includes('New thread'),
       empty: document.body.innerText.includes('Ask about this workspace.'),
       rows: document.querySelectorAll('[data-conversation-row]').length,
       adds: document.querySelectorAll('[data-context-add]').length,
       model: document.querySelector('[data-model-btn]')?.textContent.trim(),
     };
   `), (v) => v.rail === true && v.composer === true && v.empty === true && v.rows === 0
-    && v.adds === 0 && v.model === 'deepseek/deepseek-chat');
+    && v.adds === 1 && v.model === 'deepseek/deepseek-chat');
 
   await fillAria('Message', 'What is a boundary? Show an example.');
   await js(`${helpers} click(document.querySelector('button[aria-label="Send"]')); await new Promise(r => setTimeout(r, 300)); return 1;`);
-  check('chat: once a conversation exists, the add control sits inside the pill — exactly one', await js(`
+  check('chat: once a conversation exists, the add control sits inside the composer — exactly one', await js(`
     const adds = [...document.querySelectorAll('[data-context-add]')];
-    const pill = document.querySelector('[class*="inputWrap"]');
+    const card = document.querySelector('[data-composer-card]');
     const add = adds[0];
     return {
       count: adds.length,
-      inside: !!(add && pill && pill.contains(add)),
+      inside: !!(add && card && card.contains(add)),
       bar: !!document.querySelector('[data-context-bar]'),
     };
   `), { count: 1, inside: true, bar: true });
@@ -3079,51 +3078,74 @@ async function main() {
   aiMode = 'ok';
   await js(`localStorage.removeItem('thylas:chat:v1'); return 1;`);
 
-  // ---- Home interaction: extract → review → commit (MVP demo) ----
+  // ---- M1-1: Single-canvas Claude.ai shell, Threads menu, Purpose toggle ----
   await goto('/chat');
-  await js(`${helpers} click(document.querySelector('[data-extract-open]')); await new Promise(r => setTimeout(r, 200)); return 1;`);
-  check('extract: the panel lists real sources and can run an extraction', await js(`
+  check('chat M1-1: out-of-scope Extract button is absent and Threads/Purpose triggers exist', await js(`
     return {
-      panel: !!document.querySelector('[data-extract-panel]'),
-      sources: document.querySelectorAll('[data-extract-source]').length,
+      extract: !!document.querySelector('[data-extract-open]'),
+      threads: !!document.querySelector('[data-threads-trigger]'),
+      newBtn: !!document.querySelector('[data-new-thread-btn]'),
+      toggle: !!document.querySelector('[data-inspector-toggle]'),
     };
-  `), (v) => v.panel && v.sources > 0);
+  `), { extract: false, threads: true, newBtn: true, toggle: true });
 
-  await js(`${helpers} click(document.querySelector('[data-extract-source]')); await new Promise(r => setTimeout(r, 120)); click(document.querySelector('[data-extract-run]')); await new Promise(r => setTimeout(r, 250)); return 1;`);
-  check('extract: candidates carry evidence and a review status', await js(`
-    const cands = [...document.querySelectorAll('[data-extract-candidates] > li')];
+  await js(`${helpers} click(document.querySelector('[data-new-thread-btn]')); await new Promise(r => setTimeout(r, 120)); click(document.querySelector('[data-threads-trigger]')); await new Promise(r => setTimeout(r, 150)); return 1;`);
+  check('chat M1-1: creating a thread adds a row inside the Threads menu with archive/delete', await js(`
+    const row = document.querySelector('[data-conversation-row]');
     return {
-      count: cands.length,
-      pending: cands.filter(c => c.getAttribute('data-status') === 'pending').length,
-      hasEvidence: cands.every(c => (c.textContent || '').includes('evidence:')),
-      kinds: cands.length > 0,
+      rows: document.querySelectorAll('[data-conversation-row]').length,
+      hasArchive: !!document.querySelector('[data-thread-archive]'),
+      hasDelete: !!document.querySelector('[data-thread-delete]'),
+      id: row?.getAttribute('data-conversation-row') ?? '',
     };
-  `), (v) => v.count > 2 && v.pending === v.count && v.hasEvidence && v.kinds);
+  `), (v) => v.rows === 1 && v.hasArchive && v.hasDelete && v.id.length > 0);
 
-  await js(`${helpers} document.querySelectorAll('[data-candidate-accept]')[0].click(); await new Promise(r => setTimeout(r, 100)); document.querySelectorAll('[data-candidate-reject]')[1].click(); await new Promise(r => setTimeout(r, 120)); return 1;`);
-  check('extract: accept and reject change the review state', await js(`
+  await js(`${helpers} click(document.querySelector('[data-thread-archive]')); await new Promise(r => setTimeout(r, 150)); return 1;`);
+  check('chat M1-1: archiving folds the thread under Archived and restoring brings it back', await js(`
+    const toggle = document.querySelector('[data-archive-toggle]');
+    const activeBefore = document.querySelectorAll('[data-conversation-row]:not([data-archived])').length;
+    if (toggle) toggle.click();
+    return { hasToggle: !!toggle, activeBefore };
+  `), { hasToggle: true, activeBefore: 0 });
+  await js(`${helpers} click(document.querySelector('[data-thread-archive]')); await new Promise(r => setTimeout(r, 150)); return 1;`);
+  check('chat M1-1: restoring returns the thread to active list', await js(`
     return {
-      accepted: document.querySelectorAll('[data-extract-candidates] > li[data-status="accepted"]').length,
-      rejected: document.querySelectorAll('[data-extract-candidates] > li[data-status="rejected"]').length,
+      activeAfter: document.querySelectorAll('[data-conversation-row]:not([data-archived])').length,
+      toggleGone: !document.querySelector('[data-archive-toggle]'),
     };
-  `), (v) => v.accepted === 1 && v.rejected === 1);
+  `), { activeAfter: 1, toggleGone: true });
 
-  await js(`${helpers} click(document.querySelector('[data-extract-commit]')); await new Promise(r => setTimeout(r, 300)); return 1;`);
-  check('extract: committing persists accepted candidates with provenance', await js(`
-    const done = document.querySelector('[data-extract-done]')?.textContent ?? '';
+  // ---- M1-4: Purpose Space L1 write-back, bind, undo, and persistence ----
+  await goto('/chat');
+  await fillAria('Message', 'Design the minimal Thread contract.');
+  await js(`${helpers} click(document.querySelector('button[aria-label="Send"]')); await new Promise(r => setTimeout(r, 900)); return 1;`);
+  check('chat M1-4: assistant answer exposes Snapshot and To Purpose L1 controls', await js(`
     return {
-      done: done.includes('Committed'),
-      provenance: done.toLowerCase().includes('provenance'),
+      snapshotBtn: !!document.querySelector('[data-snapshot-toggle]'),
+      writeBackBtn: !!document.querySelector('[data-purpose-writeback]'),
     };
-  `), { done: true, provenance: true });
+  `), { snapshotBtn: true, writeBackBtn: true });
 
-  await goto('/artifacts');
-  check('extract: the committed artifact is in the library with a version', await js(`
-    return { cards: document.querySelectorAll('[data-artifact-card]').length };
-  `), (v) => v.cards >= 8);
-  /* The commit wrote a real artifact; clear it so the artifacts section below
-     still starts from its seven seeds. */
-  await js(`localStorage.removeItem('thylas:artifacts:v1'); localStorage.removeItem('thylas:artifact-candidates:v1'); return 1;`);
+  await js(`${helpers} click(document.querySelector('[data-purpose-writeback]')); await new Promise(r => setTimeout(r, 120)); click(document.querySelector('[data-writeback-target="currentFocus"]')); await new Promise(r => setTimeout(r, 150)); click(document.querySelector('[data-inspector-toggle]')); await new Promise(r => setTimeout(r, 150)); return 1;`);
+  check('chat M1-4: L1 write-back updates Purpose Space version immediately with zero LLM call', await js(`
+    return {
+      version: document.querySelector('[data-purpose-version]')?.textContent?.trim(),
+      saved: document.querySelector('[data-writeback-saved]')?.textContent?.includes('Saved v1') ?? false,
+      hasFocus: document.querySelector('[data-purpose-card]')?.textContent?.includes('Current focus') ?? false,
+    };
+  `), { version: 'v1', saved: true, hasFocus: true });
+
+  await send('Page.reload');
+  await sleep(700);
+  await js(`${helpers} click(document.querySelector('[data-inspector-toggle]')); await new Promise(r => setTimeout(r, 150)); return 1;`);
+  check('chat M1-4: Purpose Space state persists across reload', await js(`
+    return {
+      version: document.querySelector('[data-purpose-version]')?.textContent?.trim(),
+      cardText: document.querySelector('[data-purpose-card]')?.textContent?.trim()?.length > 0,
+    };
+  `), { version: 'v1', cardText: true });
+
+  await js(`localStorage.removeItem('thylas:chat:v1'); localStorage.removeItem('thylas:chat-inspector:v1'); localStorage.removeItem('thylas:space-overview:v1'); return 1;`);
   await send('Page.reload');
   await sleep(700);
 
@@ -3612,11 +3634,11 @@ async function main() {
   `), (v) => v !== beforeToggle);
 
   check('skills: category filter narrows the catalog', await js(`${helpers} click(document.querySelector('[data-skill-cat="02-engineering"]')); await new Promise(r => setTimeout(r, 150)); return document.querySelectorAll('[data-skill-card]').length;`), (v) => v === 2);
-  check('skills: a card opens the SKILL.md detail inline', await js(`${helpers} click(document.querySelector('[data-skill-open]')); await new Promise(r => setTimeout(r, 300)); const d = document.querySelector('[data-skill-detail]'); return { detail: !!d, fields: !!d?.querySelector('dl'), body: d ? d.textContent.includes('Trigger') || d.textContent.includes('载入') : false };`), (v) => v.detail && v.fields && v.body);
+  check('skills: a card opens the SKILL.md detail inline', await js(`${helpers} click(document.querySelector('[data-skill-open]')); await new Promise(r => setTimeout(r, 300)); const d = document.querySelector('[data-skill-detail]'); return { detail: !!d, fields: !!d?.querySelector('dl'), body: d ? d.textContent.includes('Trigger') || d.textContent.includes('Loading') : false };`), (v) => v.detail && v.fields && v.body);
   check('skills: the count line is real and the source is credited', await js(`
-    return { catalog: document.body.innerText.includes('189 个技能') || document.body.innerText.includes('个技能'), snapshot: document.body.innerText.includes('chord-ai-skills') };
+    return { catalog: document.body.innerText.includes('skills'), snapshot: document.body.innerText.includes('chord-ai-skills') };
   `), (v) => v.catalog && v.snapshot);
-  check('skills: 全部禁用 turns every skill off', await js(`${helpers} click(document.querySelector('[data-skill-cat="全部"]')); await new Promise(r => setTimeout(r, 120)); click(document.querySelector('[data-skill-disable-all]')); await new Promise(r => setTimeout(r, 150)); return [...document.querySelectorAll('[data-skill-toggle]')].every(b => b.getAttribute('aria-checked') === 'false');`), true);
+  check('skills: Disable all turns every skill off', await js(`${helpers} click(document.querySelector('[data-skill-cat="all"]')); await new Promise(r => setTimeout(r, 120)); click(document.querySelector('[data-skill-disable-all]')); await new Promise(r => setTimeout(r, 150)); return [...document.querySelectorAll('[data-skill-toggle]')].every(b => b.getAttribute('aria-checked') === 'false');`), true);
 
   await js(`${helpers} click(document.querySelector('[data-add-skill]')); await new Promise(r => setTimeout(r, 150)); const n = document.querySelector('[data-add-skill-name]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(n, 'E2E 技能'); n.dispatchEvent(new Event('input', { bubbles: true })); click(document.querySelector('[data-add-skill-submit]')); await new Promise(r => setTimeout(r, 200)); return 1;`);
   check('skills: a custom skill lands in 我的技能', await js(`

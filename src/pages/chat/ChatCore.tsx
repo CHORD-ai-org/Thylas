@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { historyFor, streamChat } from '../../services/ai/stream';
+import { captureSnapshot, detectSnapshotDrift, formatLatency } from '../../services/chat/snapshot';
 import type { AiErr } from '../../lib/ai';
 import { useAiSelection } from '../../state/ai';
+import { useNotes } from '../../state/notes';
+import { useWorkspaces } from '../../state/workspaces';
+import { useSpaceOverview } from '../../state/spaceOverview';
 import {
   activeConversation,
   addContextSource,
   addUserMessage,
   appendDelta,
+  archiveConversation,
   beginAssistantMessage,
   clearConversation,
   conversationNow,
@@ -14,36 +19,41 @@ import {
   finishAssistantMessage,
   newConversation,
   openConversation,
+  removeContextSource,
+  renameConversation,
   useChat,
   type Block,
   type Conversation,
 } from '../../state/chat';
 import { Button, IconButton } from '../../components/ui';
-import { IconCheck, IconChat, IconCopy, IconPlus } from '../../components/icons';
+import { IconCheck, IconChevron, IconCopy, IconPlus, IconUndo } from '../../components/icons';
 import { Composer } from './Composer';
-import { ExtractPanel } from './ExtractPanel';
 import { MarkdownBody } from './Markdown';
+import { PurposePanel } from './PurposePanel';
+import { SnapshotView } from './SnapshotView';
+import { ThreadsMenu } from './ThreadsMenu';
+import { WriteBackMenu } from './WriteBackMenu';
 import s from './chat.module.css';
 
 /**
- * ChatCore is the whole interaction — header, stream, composer — shared by the
- * /chat page and the dock. Streaming controllers live here, keyed by
- * conversation, so a stop from either surface aborts the same request.
+ * ChatCore — single serene Claude.ai-inspired canvas shared by /chat and
+ * ChatDock.
+ *
+ * Landing (0 messages): Newsreader serif headline directly above a spacious,
+ * tactile Composer card centered in the canvas.
+ * Active (>= 1 message): editorial prose reading column + resting Composer.
+ * Threads & Purpose Space stay out of the way until summoned from the header.
  */
 const controllers = new Map<string, AbortController>();
 
-/** Stand-in for the empty state: the composer needs an id and a context list,
-    and the first send is what actually creates the conversation. */
 const DRAFT: Conversation = {
   id: 'draft',
-  title: 'New conversation',
+  title: 'New thread',
   createdAt: 0,
   messages: [],
   context: [],
 };
 
-/** What the reader can do about each failure kind. The server says what
-    happened; this says what to do next (same table as the Ask panel). */
 const NEXT_STEP: Record<AiErr['kind'], string> = {
   not_configured: 'Set the key, restart the dev server, then ask again.',
   unauthorized: 'Fix the key; this answer will not change until you do.',
@@ -61,20 +71,37 @@ function plainTextOf(message: Conversation['messages'][number]): string {
     .join('\n\n');
 }
 
-export function ChatCore({ embedded = false, headerExtra }: { embedded?: boolean; headerExtra?: React.ReactNode }) {
+export function ChatCore({
+  embedded = false,
+  headerExtra,
+  onSelectThread,
+  onClearRoute,
+}: {
+  embedded?: boolean;
+  headerExtra?: React.ReactNode;
+  onSelectThread?: (id: string) => void;
+  onClearRoute?: () => void;
+}) {
   const state = useChat();
   const conversation = activeConversation(state);
   const streamRef = useRef<HTMLDivElement>(null);
+
+  const [threadsOpen, setThreadsOpen] = useState(false);
+  const [purposeOpen, setPurposeOpen] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
-  const [extracting, setExtracting] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
   const selection = useAiSelection();
 
   const lastMessage = conversation?.messages.at(-1) ?? null;
   const streaming =
     lastMessage?.role === 'assistant' && lastMessage.blocks.some((b) => b.kind === 'text' && b.streaming);
 
-  /* Follow the stream only while the reader is already at the bottom; a scroll
-     up during generation is a reader's choice, not a scroll-jack. */
+  useEffect(() => {
+    setEditingTitle(false);
+    setConfirmingClear(false);
+  }, [conversation?.id]);
+
   useEffect(() => {
     const el = streamRef.current;
     if (!el) return;
@@ -84,41 +111,50 @@ export function ChatCore({ embedded = false, headerExtra }: { embedded?: boolean
     }
   }, [conversation?.messages, streaming]);
 
-  const send = useCallback((prompt: string, conversationId: string) => {
-    addUserMessage(conversationId, prompt);
-    const assistant = beginAssistantMessage(conversationId);
-    const controller = new AbortController();
-    controllers.set(conversationId, controller);
-    const current = conversationNow(conversationId);
-    const history = current
-      ? historyFor(
-          current.messages
-            .filter((m) => m.id !== assistant.id)
-            .map((m) => ({ role: m.role, text: plainTextOf(m) })),
-        )
-      : [];
-    void streamChat(prompt, history, controller.signal, (chunk) => {
-      appendDelta(conversationId, assistant.id, chunk);
-    }, selection).then((result) => {
-      controllers.delete(conversationId);
-      if (result.ok) {
-        finishAssistantMessage(
-          conversationId,
-          assistant.id,
-          result.stopped
-            ? { stopped: true }
-            : {
-                /* The label states which provider answered — two providers can
-                   serve the same model name. */
-                model: result.provider ? `${result.provider}/${result.model}` : result.model || 'model unknown',
-                ms: result.ms,
-              },
-        );
-      } else {
-        finishAssistantMessage(conversationId, assistant.id, { error: result.error });
-      }
-    });
-  }, [selection]);
+  const send = useCallback(
+    (prompt: string, conversationId: string) => {
+      addUserMessage(conversationId, prompt);
+      const current = conversationNow(conversationId);
+      const frozenSnapshot = current ? captureSnapshot(current.context) : undefined;
+      const assistant = beginAssistantMessage(conversationId);
+      const controller = new AbortController();
+      controllers.set(conversationId, controller);
+      const history = current
+        ? historyFor(
+            current.messages
+              .filter((m) => m.id !== assistant.id)
+              .map((m) => ({ role: m.role, text: plainTextOf(m) })),
+          )
+        : [];
+      void streamChat(
+        prompt,
+        history,
+        controller.signal,
+        (chunk) => {
+          appendDelta(conversationId, assistant.id, chunk);
+        },
+        selection,
+      ).then((result) => {
+        controllers.delete(conversationId);
+        if (result.ok) {
+          finishAssistantMessage(
+            conversationId,
+            assistant.id,
+            result.stopped
+              ? { stopped: true }
+              : {
+                  model: result.provider ? `${result.provider}/${result.model}` : result.model || 'model unknown',
+                  ms: result.ms,
+                  ...(frozenSnapshot ? { contextSnapshot: frozenSnapshot } : {}),
+                },
+          );
+        } else {
+          finishAssistantMessage(conversationId, assistant.id, { error: result.error });
+        }
+      });
+    },
+    [selection],
+  );
 
   const stop = useCallback(() => {
     if (!conversation) return;
@@ -136,121 +172,251 @@ export function ChatCore({ embedded = false, headerExtra }: { embedded?: boolean
     send(prompt, conversation.id);
   }, [conversation, send]);
 
-  /* No conversation yet: the same shell as every other state — header, a
-     centred question, and a working composer. The old version dropped the
-     header and the composer entirely, so the page looked broken and there was
-     nowhere to type. */
-  if (!conversation) {
-    return (
-      <div className={[s.chat, s.chatLanding].join(' ')} data-chat-empty>
-        <header className={[s.header, 'glass'].join(' ')}>
-          <span className={s.headerTitle}>New conversation</span>
-          <span className={s.headerMeta}>no context</span>
-        </header>
-        <div className={s.stream}>
-          <div className={s.thread}>
-            <div className={s.streamEmpty}>
-              <p className={s.streamEmptyTitle}>Ask about this workspace.</p>
-              <p className={s.streamEmptyHint}>Nothing is read automatically.</p>
-              <Button size="sm" variant="ghost" onClick={() => setExtracting((v) => !v)} data-extract-open>
-                {extracting ? 'Hide extract' : 'Extract artifacts'}
-              </Button>
-            </div>
-          </div>
-        </div>
-        {extracting ? <ExtractPanel onClose={() => setExtracting(false)} /> : null}
-        <Composer
-          draft
-          conversation={DRAFT}
-          streaming={false}
-          onSend={(text, binds) => {
-            const created = newConversation();
-            for (const bind of binds) addContextSource(created.id, bind);
-            send(text, created.id);
-          }}
-          onStop={() => {}}
-        />
-      </div>
-    );
-  }
+  const createNewThread = () => {
+    const created = newConversation();
+    if (onSelectThread) onSelectThread(created.id);
+    else openConversation(created.id);
+  };
 
-  const landing = conversation.messages.length === 0;
+  const selectThread = (id: string) => {
+    if (onSelectThread) onSelectThread(id);
+    else openConversation(id);
+  };
+
+  const startHeaderRename = () => {
+    if (!conversation) return;
+    setThreadsOpen(false);
+    setTitleDraft(conversation.title);
+    setEditingTitle(true);
+  };
+
+  const commitHeaderRename = () => {
+    if (conversation && titleDraft.trim()) renameConversation(conversation.id, titleDraft);
+    setEditingTitle(false);
+  };
+
+  const isEmpty = !conversation || conversation.messages.length === 0;
+  const currentConv = conversation ?? DRAFT;
+  const workspaces = useWorkspaces();
+  const boundWs = currentConv.context.find((c) => c.kind === 'workspace');
+  const activeWorkspaceId =
+    boundWs?.sourceId ??
+    workspaces.find((w) => w.name === boundWs?.name)?.id ??
+    workspaces[0]?.id ??
+    'personal';
+
+  const spaceRecord = useSpaceOverview(activeWorkspaceId, conversation?.projectId ?? null);
+  const purposeBound = currentConv.context.some((c) => c.kind === 'purpose');
+
+  const toggleBindPurpose = (scopeKey: string, sizeChars: number) => {
+    if (!conversation) return;
+    const existing = conversation.context.find((c) => c.kind === 'purpose');
+    if (existing) {
+      removeContextSource(conversation.id, existing.id);
+      return;
+    }
+    addContextSource(conversation.id, {
+      kind: 'purpose',
+      sourceId: scopeKey,
+      name: 'Purpose Space',
+      ...(sizeChars > 0 ? { sizeChars } : {}),
+    });
+  };
+
+  const composerElement = (
+    <Composer
+      draft={!conversation}
+      landing={isEmpty}
+      conversation={currentConv}
+      streaming={streaming === true}
+      onSend={(text, binds) => {
+        if (!conversation) {
+          const created = newConversation();
+          for (const bind of binds) addContextSource(created.id, bind);
+          if (onSelectThread) onSelectThread(created.id);
+          send(text, created.id);
+          return;
+        }
+        for (const bind of binds) addContextSource(conversation.id, bind);
+        send(text, conversation.id);
+      }}
+      onStop={stop}
+    />
+  );
 
   return (
-    <div className={[s.chat, landing ? s.chatLanding : ''].join(' ')} data-chat-embedded={embedded || undefined}>
-      <header className={[s.header, 'glass'].join(' ')}>
-        <span className={s.headerTitle} title={conversation.title}>
-          {conversation.title}
-        </span>
-        <span className={s.headerMeta}>
-          {conversation.context.length > 0 ? `${conversation.context.length} context` : 'no context'}
-        </span>
-        <span className={s.headerActions}>
-          {headerExtra}
-          <Button size="sm" variant="ghost" onClick={() => setExtracting((v) => !v)} data-extract-open>
-            {extracting ? 'Hide extract' : 'Extract artifacts'}
-          </Button>
-          <IconButton label="New conversation" onClick={() => openConversation(newConversation().id)}>
-            <IconPlus size={13} />
-          </IconButton>
-          {confirmingClear ? (
-            <span role="group" aria-label="Clear conversation" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-              <span className={s.hint}>Clear this conversation?</span>
-              <Button
-                size="sm"
-                onClick={() => {
-                  clearConversation(conversation.id);
-                  setConfirmingClear(false);
+    <div
+      className={s.canvasShell}
+      data-chat-embedded={embedded || undefined}
+      data-chat-empty={!conversation || undefined}
+    >
+      <div className={s.chat}>
+        <header className={[s.header, isEmpty ? s.headerQuiet : ''].join(' ').trim()}>
+          <div className={s.headerLeft}>
+            {conversation && editingTitle ? (
+              <input
+                className={s.headerTitleInput}
+                value={titleDraft}
+                autoFocus
+                aria-label="Thread title"
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onBlur={commitHeaderRename}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') commitHeaderRename();
+                  if (e.key === 'Escape') setEditingTitle(false);
                 }}
-              >
-                Clear
-              </Button>
-              <Button size="sm" onClick={() => setConfirmingClear(false)}>
-                Cancel
-              </Button>
-            </span>
-          ) : (
-            <Button size="sm" onClick={() => setConfirmingClear(true)} disabled={conversation.messages.length === 0}>
-              Clear
-            </Button>
-          )}
-        </span>
-      </header>
-
-      <div className={s.stream} ref={streamRef} data-chat-stream>
-        <div className={s.thread}>
-          {conversation.messages.length === 0 ? (
-            <div className={s.streamEmpty}>
-              <p className={s.streamEmptyTitle}>Ask about this workspace.</p>
-              <p className={s.streamEmptyHint}>
-                Nothing is read automatically.
-              </p>
-            </div>
-          ) : (
-            conversation.messages.map((message, index) => (
-              <Turn
-                key={message.id}
-                message={message}
-                isLast={index === conversation.messages.length - 1}
-                streaming={streaming === true}
-                onRegenerate={regenerate}
               />
-            ))
-          )}
-        </div>
+            ) : (
+              <button
+                type="button"
+                className={s.threadSwitcher}
+                aria-expanded={threadsOpen}
+                onClick={() => setThreadsOpen((v) => !v)}
+                onDoubleClick={conversation ? startHeaderRename : undefined}
+                title={conversation ? `${conversation.title} (click for threads · double-click to rename)` : 'Switch or create thread'}
+                data-threads-trigger
+              >
+                <span className={s.threadSwitcherText}>
+                  {conversation ? conversation.title : 'New thread'}
+                </span>
+                <IconChevron size={12} dir={threadsOpen ? 'down' : 'right'} />
+              </button>
+            )}
+
+            <IconButton label="New thread" onClick={createNewThread} data-new-thread-btn>
+              <IconPlus size={14} />
+            </IconButton>
+
+            {conversation?.archivedAt ? (
+              <button
+                type="button"
+                className={s.archivedPill}
+                title="Click to restore thread"
+                onClick={() => archiveConversation(conversation.id, false)}
+              >
+                Archived · Restore
+              </button>
+            ) : null}
+
+            {threadsOpen ? (
+              <ThreadsMenu
+                conversations={state.conversations}
+                activeId={conversation?.id ?? null}
+                onSelect={selectThread}
+                onNew={createNewThread}
+                onDeleteActive={() => onClearRoute?.()}
+                onClose={() => setThreadsOpen(false)}
+              />
+            ) : null}
+          </div>
+
+          <div className={s.headerActions}>
+            {conversation && conversation.messages.length > 0 ? (
+              confirmingClear ? (
+                <span role="group" aria-label="Clear conversation" className={s.inlineConfirm}>
+                  <span className={s.hint}>Clear?</span>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      clearConversation(conversation.id);
+                      setConfirmingClear(false);
+                    }}
+                  >
+                    Clear
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmingClear(false)}>
+                    Cancel
+                  </Button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className={s.headerPill}
+                  onClick={() => setConfirmingClear(true)}
+                >
+                  Clear
+                </button>
+              )
+            ) : null}
+
+            <button
+              type="button"
+              className={[
+                s.headerPill,
+                purposeOpen ? s.headerPillActive : '',
+                purposeBound ? s.headerPillBound : '',
+              ]
+                .join(' ')
+                .trim()}
+              aria-expanded={purposeOpen}
+              onClick={() => setPurposeOpen((v) => !v)}
+              data-inspector-toggle
+            >
+              {purposeBound ? <span className={s.accentDot} aria-hidden /> : null}
+              <span>Purpose</span>
+              {spaceRecord.current.version > 0 ? (
+                <span className={s.headerPillMeta}>v{spaceRecord.current.version}</span>
+              ) : null}
+            </button>
+
+            {headerExtra}
+          </div>
+        </header>
+
+        {embedded && purposeOpen ? (
+          <div className={s.dockPurposeDrawer}>
+            <PurposePanel
+              workspaceId={activeWorkspaceId}
+              projectId={conversation?.projectId ?? null}
+              bound={purposeBound}
+              onToggleBind={conversation ? toggleBindPurpose : undefined}
+              onClose={() => setPurposeOpen(false)}
+            />
+          </div>
+        ) : null}
+
+        {isEmpty ? (
+          <div className={s.landingStage} data-chat-stream>
+            <div className={s.landingHero}>
+              <h1 className={s.landingTitle}>Ask about this workspace.</h1>
+              <div className={s.landingComposer}>{composerElement}</div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className={s.stream} ref={streamRef} data-chat-stream>
+              <div className={s.thread}>
+                {conversation.messages.map((message, index) => (
+                  <Turn
+                    key={message.id}
+                    message={message}
+                    workspaceId={activeWorkspaceId}
+                    projectId={conversation.projectId ?? null}
+                    threadId={conversation.id}
+                    isLast={index === conversation.messages.length - 1}
+                    streaming={streaming === true}
+                    onRegenerate={regenerate}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className={s.composerFloor}>{composerElement}</div>
+          </>
+        )}
       </div>
 
-      {extracting ? <ExtractPanel onClose={() => setExtracting(false)} /> : null}
-
-      <Composer
-        conversation={conversation}
-        streaming={streaming === true}
-        onSend={(text, binds) => {
-          for (const bind of binds) addContextSource(conversation.id, bind);
-          send(text, conversation.id);
-        }}
-        onStop={stop}
-      />
+      {!embedded && purposeOpen ? (
+        <aside className={s.purposeSheet} aria-label="Purpose Space" data-thread-inspector>
+          <PurposePanel
+            workspaceId={activeWorkspaceId}
+            projectId={conversation?.projectId ?? null}
+            bound={purposeBound}
+            onToggleBind={conversation ? toggleBindPurpose : undefined}
+            onClose={() => setPurposeOpen(false)}
+          />
+        </aside>
+      ) : null}
     </div>
   );
 }
@@ -259,17 +425,31 @@ export function ChatCore({ embedded = false, headerExtra }: { embedded?: boolean
 
 function Turn({
   message,
+  workspaceId,
+  projectId,
+  threadId,
   isLast,
   streaming,
   onRegenerate,
 }: {
   message: Conversation['messages'][number];
+  workspaceId: string;
+  projectId: string | null;
+  threadId: string;
   isLast: boolean;
   streaming: boolean;
   onRegenerate: () => void;
 }) {
+  useNotes();
+  const spaceRecord = useSpaceOverview(workspaceId, projectId);
   const [copied, setCopied] = useState(false);
+  const [snapshotOpen, setSnapshotOpen] = useState(false);
   const plainText = useMemo(() => plainTextOf(message), [message]);
+  const snapshot = message.meta?.contextSnapshot;
+  const drift = useMemo(
+    () => (message.role === 'assistant' ? detectSnapshotDrift(snapshot) : { drifted: false, items: [] }),
+    [message.role, snapshot, spaceRecord.current.version],
+  );
 
   const copy = () => {
     void navigator.clipboard?.writeText(plainText).then(() => {
@@ -278,26 +458,43 @@ function Turn({
     });
   };
 
-  const empty = message.role === 'assistant' && plainText === '' && message.blocks.some((b) => b.kind === 'text' && b.streaming);
+  const empty =
+    message.role === 'assistant' &&
+    plainText === '' &&
+    message.blocks.some((b) => b.kind === 'text' && b.streaming);
+
+  const boundCount = snapshot?.entries.length ?? 0;
+
+  if (message.role === 'user') {
+    return (
+      <div className={s.turn} data-role="user" data-message-role="user">
+        <div className={s.userBubble}>
+          {message.blocks.map((block, index) => (
+            <MessageBlock key={index} block={block} caret={false} />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className={s.turn} data-role={message.role} data-message-role={message.role}>
+    <div className={s.turn} data-role="assistant" data-message-role="assistant">
       <div className={s.turnHead}>
-        <span>{message.role === 'user' ? 'You' : 'Assistant'}</span>
+        <span className={s.assistantLabel}>Assistant</span>
         <span className={s.turnActions}>
           <IconButton label={copied ? 'Copied' : 'Copy message'} onClick={copy}>
             {copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
           </IconButton>
-          {message.role === 'user' && isLast && !streaming ? (
-            <IconButton label="Regenerate answer" onClick={onRegenerate}>
-              <IconChat size={12} />
+          {isLast && !streaming ? (
+            <IconButton label="Regenerate answer" onClick={onRegenerate} data-regenerate>
+              <IconUndo size={12} />
             </IconButton>
           ) : null}
         </span>
       </div>
 
       <div className={s.blocks}>
-        {empty ? <span className={s.statusLine}>Generating…</span> : null}
+        {empty ? <span className={s.statusLine}>Thinking…</span> : null}
         {message.blocks.map((block, index) => (
           <MessageBlock
             key={index}
@@ -306,10 +503,42 @@ function Turn({
           />
         ))}
         {message.meta ? (
-          <p className={s.foot}>
-            {message.meta.model} · dev endpoint · {message.meta.ms} ms
-          </p>
+          <div className={s.footRow}>
+            <span className={s.foot}>
+              {message.meta.model} · {formatLatency(message.meta.ms)}
+            </span>
+            <button
+              type="button"
+              className={s.footBtn}
+              aria-expanded={snapshotOpen}
+              onClick={() => setSnapshotOpen((v) => !v)}
+              data-snapshot-toggle
+            >
+              {boundCount > 0 ? `${boundCount} bound` : 'Snapshot'}
+            </button>
+            {plainText.trim().length > 0 ? (
+              <WriteBackMenu
+                workspaceId={workspaceId}
+                projectId={projectId}
+                threadId={threadId}
+                messageId={message.id}
+                snapshotId={snapshot?.id}
+                plainText={plainText}
+              />
+            ) : null}
+            {drift.drifted ? (
+              <button
+                type="button"
+                className={s.driftBadge}
+                onClick={() => setSnapshotOpen(true)}
+                data-drift-badge
+              >
+                Source updated
+              </button>
+            ) : null}
+          </div>
         ) : null}
+        {snapshotOpen ? <SnapshotView snapshot={snapshot} drift={drift} /> : null}
         {message.error ? (
           <div className={s.error} role="alert">
             <p>{message.error.message}</p>
@@ -345,8 +574,6 @@ function MessageBlock({ block, caret }: { block: Block; caret: boolean }) {
     return <span className={s.statusLine}>{block.label}</span>;
   }
   if (block.kind === 'artifact') {
-    /* artifact blocks are produced only by future tool flows; the renderer keeps
-       the contract without faking one. */
     return (
       <div className={s.code} data-artifact>
         <div className={s.codeHead}>
@@ -356,14 +583,14 @@ function MessageBlock({ block, caret }: { block: Block; caret: boolean }) {
       </div>
     );
   }
-  /* Interaction blocks (source-picker / candidates / proposal / diff /
-     approval). Their real editing widgets ship with their producers (roadmap
-     P0-5..P0-8); until a producer exists this renders the block's actual data
-     as an inert label — never a control that only pretends to work. */
   return <InteractionStub block={block} />;
 }
 
-function InteractionStub({ block }: { block: Extract<Block, { kind: 'source-picker' | 'candidates' | 'proposal' | 'diff' | 'approval' }> }) {
+function InteractionStub({
+  block,
+}: {
+  block: Extract<Block, { kind: 'source-picker' | 'candidates' | 'proposal' | 'diff' | 'approval' }>;
+}) {
   const meta =
     block.kind === 'source-picker'
       ? `${block.options.length} sources · ${block.selected.length} selected`

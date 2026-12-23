@@ -1,46 +1,49 @@
-/* Project detail (08) — Quiet Computationalism. Hairlines and typography;
-   the only surfaces are the brief, the desk, and the worktree rail. */
+/* Project detail — calm single-canvas surface ladder matching /chat. */
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding-bottom: 48px;
+  gap: 24px;
+  padding-bottom: 56px;
 }
 
 .topbar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 16px;
 }
 
 .thumb {
   flex: 0 0 auto;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  border: 1px solid var(--line-strong);
-  background: var(--bg-paper);
-  font: var(--t-title);
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  border: 0;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-page);
   color: var(--ink-2);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .thumb:hover {
+  background: var(--bg-elevated);
   color: var(--ink);
-  border-color: var(--ink-3);
 }
 
 .identity {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   margin-right: auto;
 }
 
 .name {
   margin: 0;
-  font: var(--t-title);
+  font: var(--t-page);
+  letter-spacing: var(--track-page);
   color: var(--ink);
 }
 
@@ -55,6 +58,7 @@
   font: var(--t-caption);
   color: var(--ink-2);
   text-decoration: underline;
+  text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
   max-width: 260px;
   overflow: hidden;
@@ -73,11 +77,12 @@ a.quickLink:hover {
 
 .toolbar {
   display: inline-flex;
-  gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  gap: 2px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  border-radius: 999px;
   padding: 3px;
-  height: 34px;
+  height: 36px;
   align-items: center;
 }
 
@@ -85,12 +90,14 @@ a.quickLink:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 26px;
-  border-radius: var(--r-sm);
+  width: 30px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
   color: var(--ink-2);
   background: transparent;
-  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .tool:hover:not(:disabled) {
@@ -99,18 +106,20 @@ a.quickLink:hover {
 }
 
 .tool[aria-pressed='true'] {
-  background: var(--tint-hover);
+  background: var(--bg-elevated);
   color: var(--ink);
 }
 
 .tool:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .drawer {
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  padding: 16px 18px;
 }
 
 .brief {
@@ -118,19 +127,18 @@ a.quickLink:hover {
   flex-direction: column;
   gap: 6px;
   border-bottom: 1px solid var(--line);
-  padding-bottom: 16px;
+  padding-bottom: 18px;
 }
 
 .briefText {
   margin: 0;
-  font: var(--t-ui);
+  font: var(--t-read);
   color: var(--ink-2);
-  line-height: 1.5;
 }
 
 .body {
   display: flex;
-  gap: 20px;
+  gap: 24px;
   align-items: flex-start;
 }
 
@@ -139,7 +147,7 @@ a.quickLink:hover {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 28px;
 }
 
 .desk {
@@ -150,41 +158,49 @@ a.quickLink:hover {
 
 .askRow {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
+  padding: 8px 10px 8px 16px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    var(--shadow-float);
 }
 
 .askInput {
   flex: 1 1 auto;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--bg-surface);
+  height: 32px;
+  border: 0;
+  background: transparent;
   font: var(--t-ui);
   color: var(--ink);
 }
 
+.askInput::placeholder {
+  color: var(--ink-3);
+}
+
 .askInput:focus {
   outline: none;
-  border-color: var(--line-strong);
 }
 
 .blocks {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  padding: 16px;
+  gap: 12px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  padding: 18px 20px;
   min-height: 180px;
 }
 
 .rail {
   flex: 0 0 320px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: 14px;
   background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
   max-height: 60vh;
   overflow-y: auto;
 }
@@ -192,8 +208,8 @@ a.quickLink:hover {
 .railInner {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  padding: 14px;
 }
 
 .railTabs {
@@ -202,18 +218,25 @@ a.quickLink:hover {
 }
 
 .railTab {
-  height: 26px;
+  height: 28px;
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  font: var(--t-caption);
+  border: 0;
+  border-radius: 999px;
+  font: var(--t-meta);
   color: var(--ink-2);
   background: transparent;
+  cursor: pointer;
+}
+
+.railTab:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
 }
 
 .railTabOn {
-  border-color: var(--ink);
+  background: var(--bg-elevated);
   color: var(--ink);
+  font-weight: 500;
 }
 
 .tree {
@@ -231,12 +254,15 @@ a.quickLink:hover {
   align-items: center;
   gap: 6px;
   width: 100%;
-  min-height: 26px;
-  padding: 2px 6px;
-  border-radius: var(--r-sm);
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   font: var(--t-ui);
   color: var(--ink-2);
   text-align: left;
+  cursor: pointer;
 }
 
 .treeToggle:hover {
@@ -260,7 +286,7 @@ a.quickLink:hover {
 }
 
 .treeHealth[data-health='ok'] {
-  color: var(--ink-2);
+  color: var(--ok);
 }
 
 .treeHealth[data-health='broken'] {
@@ -270,7 +296,7 @@ a.quickLink:hover {
 .treeFile,
 .treeNote {
   min-height: 24px;
-  padding: 2px 6px;
+  padding: 2px 8px;
   font: var(--t-ui);
   color: var(--ink-2);
   overflow: hidden;

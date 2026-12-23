@@ -47,7 +47,7 @@ export function CodeBlock({ lang, content }: { lang: string; content: string }) 
         </span>
       </div>
       <pre className={s.codeText}>{content}</pre>
-      {savedAs ? <p className={s.foot}>A real note in your library — open Notes to see it.</p> : null}
+      {savedAs ? <p className={s.codeSaved}>Saved to Notes · {savedAs}</p> : null}
     </div>
   );
 }

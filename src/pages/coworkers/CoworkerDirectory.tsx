@@ -41,10 +41,10 @@ export function CoworkerDirectory() {
     <PlainLayout size="console">
       <header className={a.head}>
         <div className={a.headText}>
-          <p className={a.eyebrow}>LIBRARY</p>
+          <p className={a.eyebrow}>Library</p>
           <h1 className={a.title}>Coworkers</h1>
           <p className={a.sub}>
-            Reused across workspaces. Prototype data; edits persist in this browser.
+            Reusable specialists shared across your workspaces.
           </p>
         </div>
         <div className={a.headActions}>
@@ -135,8 +135,8 @@ export function CoworkerDirectory() {
         </span>
         <span className={a.resultNote}>
           {perspective === 'teams'
-            ? 'illustrative teams — no assignment or Team runtime'
-            : 'prototype data — persists in this browser only'}
+            ? 'Illustrative teams — no assignment or runtime yet'
+            : 'Saved locally in this browser'}
         </span>
       </div>
 

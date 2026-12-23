@@ -66,6 +66,17 @@ describe('conversations', () => {
     expect(store.__readForTest().activeId).toBe(a.id);
   });
 
+  it('archives, restores, and links a projectId on a thread', async () => {
+    const { store } = await fresh();
+    const c = store.newConversation();
+    store.setConversationProject(c.id, 'proj-1');
+    expect(store.__readForTest().conversations[0]!.projectId).toBe('proj-1');
+    store.archiveConversation(c.id, true);
+    expect(typeof store.__readForTest().conversations[0]!.archivedAt).toBe('string');
+    store.archiveConversation(c.id, false);
+    expect(store.__readForTest().conversations[0]!.archivedAt).toBeNull();
+  });
+
   it('a hand-edited payload loses bad entries and an unknown activeId', async () => {
     storage.set(
       'thylas:chat:v1',

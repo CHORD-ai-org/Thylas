@@ -47,7 +47,8 @@ export type Reference = {
 export type FilePreview =
   | { kind: 'pdf'; url: string }
   | { kind: 'csv'; url: string }
-  | { kind: 'md'; url: string };
+  | { kind: 'md'; url: string }
+  | { kind: 'png'; url: string };
 
 export type FileItem = {
   id: Id;

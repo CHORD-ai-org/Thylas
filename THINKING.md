@@ -1,7 +1,7 @@
 # THINKING.md — Active Task
 
-> Last updated: 2026-12-12
-> **Active task:** Work record persisted locally — current uncommitted work inventoried below. No code changed this round.
+> Last updated: 2026-12-15
+> **Active task:** Material page replan — target layout documented in `docs/design/material-library-replan.md`. No code changed this round.
 > Prior task (2026-11-23, retained): Project 执行（设计文档已成书 + PDF，进入 P0–P4 实现）。
 > **P0 骨架 ✅（11-23）**：projects/project_connections/project_members 三表 + migration 0003/0004、
 > files.project_id（空=未归类）、`/api/projects` CRUD + 连接器健康检查（local-folder 探针）、
@@ -68,6 +68,17 @@ Do NOT silently convert proposals into finalized architecture.
 - `docs/product/gsc/MANIFESTO.md` (2026-11-15): GSC (Global Shared Context) manifesto — the persistent/shared-context infrastructure charter. Directly relevant to Phase 3 (Functional Collaboration Model → shared context) and to coworker ↔ artifact context exchange. GSC is declared independent of WAM/Thylas/Coworkers; Thylas+Coworkers are consumers, not owners.
 
 ---
+# Active work record (2026-12-15)
+
+Scope: replan the material page to the founder's screenshot. Plan only; no source changed.
+
+## 2026-12-15 — Material page replan (documented)
+- Target: `/w/:wsId/files` becomes a dark full-width library: title「资料库」, one toolbar, five chips, square card grid. No folder tree, no detail panel, no persistent hint on the index.
+- Plan: `docs/design/material-library-replan.md`; indexed in `docs/README.md` §1 / §2 / §6.
+- Evidence read before planning: `Files.tsx:104,219,225,298,305,376`, `files.module.css:42,509`, `bookmarks.ts` (notes only), `mock.ts` `FOLDERS`, `types.ts` `FilePreview`.
+- Decisions labelled: confirmed visual direction; proposed route/card/filter rules; open "recommended" ranking; deferred folder write, drag-drop, multi-select, server sync.
+- P0 units: shell + cover + png preview + file favorites + chips/search/filter/menus + e2e. Hard gate: 1080 wide dark screenshot, 5 square columns, 12px gap, no tree/panel/caption; tsc/test/e2e green.
+
 # Active work record (2026-12-12)
 
 Scope: first persist user-authored app content locally. `.workbuddy/memory/2026-12-12.md` holds the founder's clarification: "我在里面写的东西先存在本地" = app user input, not a work log. Verified by git status + file reads.

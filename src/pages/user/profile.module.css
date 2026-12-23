@@ -80,10 +80,11 @@
 }
 
 .candidate {
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 14px;
   background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 
 .candidateTop {
@@ -151,22 +152,27 @@
 
 .editArea {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--bg-app);
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 0 0 1px var(--rim);
   font: var(--t-ui);
   color: var(--ink);
-  padding: 8px 10px;
+  padding: 10px 12px;
   resize: vertical;
 }
 
-.editArea:focus { outline: none; border-color: var(--line-strong); }
+.editArea:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
 
 .overview {
   margin: var(--s4) 0;
-  padding: 12px 14px;
-  border-radius: var(--r-sm);
+  padding: 14px 16px;
+  border-radius: 12px;
   background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
   font: var(--t-ui);
   line-height: 1.6;
   color: var(--ink);

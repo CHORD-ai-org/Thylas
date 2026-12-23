@@ -1,119 +1,101 @@
-/* Overview. The one screen with a display step, and the one screen allowed an
-   eyebrow.
+/* Overview — Claude-style centered calm workbench.
+   One uninterrupted centered column directly on --bg-paper:
+     1. Centered Newsreader greeting + generous tactile Composer (mirrors /chat)
+     2. Precision dark Active Run instrument card (no tilted deck, no glow blob,
+        no bright-grey thumbnails)
+     3. Two-column Needs You decision cards
+     4. Workspaces grid
+     5. Single unified Jump Back In list */
 
-   The page's job is to answer "what is happening" before "what can I do".
-   Structure follows the reference's habit of putting an *object* on the page
-   instead of a card full of text:
-
-     hero    greeting + question field on the ground  |  the live run, as a
-             console with a real timeline and its artifacts
-     split   continue / needs you, two lists, no card
-     blocks  workspaces, recently
-
-   Type comes only from typography.css tokens. */
-
-/* ---- hero --------------------------------------------------------------- */
-
-.hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 600px;
-  gap: 60px;
-  /* Not centred: the copy starts at the top and the object runs past it. An
-     aligned pair of blocks is the fastest way to look like a template. */
-  align-items: start;
-  padding: 16px 0 0;
+.canvas {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 0 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
 }
 
-.copy {
-  position: relative;
-  min-width: 0;
-  padding: 44px 0 0;
+/* ---- Band 1: Centered Hero & Composer ---------------------------------- */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: 20px;
 }
 
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: var(--t-caption);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font: var(--t-meta);
   color: var(--ink-3);
 }
 
-.eyebrow::before {
-  content: '';
-  width: 6px;
-  height: 1px;
-  background: var(--accent);
-}
-
 .greeting {
-  margin-top: 16px;
-  font: var(--t-display);
-  letter-spacing: var(--track-display);
+  margin-top: 10px;
+  font: 400 40px/48px var(--serif);
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-wrap: balance;
 }
 
 .lede {
-  margin-top: 16px;
-  max-width: 38ch;
-  font: 400 15px/24px var(--ui);
+  margin-top: 10px;
+  max-width: 52ch;
+  font: 400 15px/23px var(--ui);
   letter-spacing: var(--track-read);
   color: var(--ink-2);
 }
 
-/* ---- the question field ------------------------------------------------ */
-
 .intentForm {
-  position: relative;
-  max-width: 520px;
+  width: 100%;
+  max-width: 700px;
   margin-top: 28px;
+  text-align: left;
 }
 
-/* A field is a hole you write into: one step below the ground, one rim, and a
-   2px accent ring when it has focus. */
+/* Tactile writing surface harmonized with /chat's Composer. */
 .intentBox {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  min-height: 56px;
-  padding: 10px 8px 10px 18px;
-  border-radius: 14px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 14px 12px 20px;
+  border-radius: 20px;
   background: var(--bg-surface);
   box-shadow:
     inset 0 0 0 1px var(--rim-strong),
-    inset 0 1px 2px rgba(0, 0, 0, 0.06);
-  color: var(--ink-3);
+    var(--shadow-float);
   cursor: text;
   transition: box-shadow var(--dur-base) var(--ease);
 }
 
 .intentBox:focus-within {
   box-shadow:
-    inset 0 0 0 1px var(--accent),
-    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+    inset 0 0 0 1px var(--line-strong),
+    var(--shadow-float);
+}
+
+.intentBox[data-over] {
+  box-shadow:
+    inset 0 0 0 1px var(--warn),
+    var(--shadow-float);
 }
 
 .intentInput {
-  flex: 1;
-  min-width: 0;
-  /* Auto-grown by the component; these are the floor and the ceiling. */
-  height: 22px;
-  max-height: 152px;
-  padding: 7px 0;
+  width: 100%;
+  min-height: 28px;
+  max-height: 160px;
+  padding: 2px 4px 2px 0;
   resize: none;
   border: 0;
   background: none;
   overflow-y: auto;
-  font: 400 15px/22px var(--ui);
+  font: 400 15.5px/24px var(--ui);
   letter-spacing: var(--track-read);
   color: var(--ink);
 }
 
-/* The box draws the focus state. A second ring on the text inside it reads as
-   two nested selections, which is what it looked like before. */
 .intentInput:focus-visible {
   outline: none;
 }
@@ -122,33 +104,51 @@
   color: var(--ink-3);
 }
 
-/* Read-only while an answer is in flight, but still readable: the question you
-   asked stays on screen while it is answered. */
 .intentInput:read-only {
+  color: var(--ink-2);
+}
+
+.intentBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.intentMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-meta);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.kbdInline {
+  font: var(--t-mono-s);
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--ink-2);
 }
 
 .intentActions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex: 0 0 auto;
-  padding-bottom: 1px;
 }
 
-/* Clear appears with the text and leaves with it: a permanent × on an empty
-   field is a control that can only ever do nothing. */
 .clearBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   color: var(--ink-3);
-  transition:
-    background var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .clearBtn:hover {
@@ -157,7 +157,7 @@
 }
 
 .count {
-  margin-right: 8px;
+  margin-right: 6px;
   font: var(--t-mono-s);
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
@@ -167,8 +167,6 @@
   color: var(--error);
 }
 
-/* Send: the primary action of the whole product, and the only filled accent
-   block on the screen. */
 .sendBtn {
   width: 38px;
   height: 38px;
@@ -178,14 +176,11 @@
   flex: 0 0 auto;
 }
 
-/* Stop keeps the send button's box so the field never resizes mid-request. */
 .stopBtn {
   box-shadow: inset 0 0 0 1px var(--rim-strong);
   color: var(--ink);
 }
 
-/* Not-ready is a state, not a hole: the button keeps its ground so the field
-   still shows where the action will be. */
 .sendBtn:disabled {
   background: var(--bg-elevated);
   box-shadow: inset 0 0 0 1px var(--rim);
@@ -194,10 +189,11 @@
 
 .intentFoot {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--s4);
   margin-top: 10px;
+  padding: 0 6px;
 }
 
 .intentReason {
@@ -206,105 +202,177 @@
   color: var(--ink-3);
 }
 
-.intentMeta {
+.chatJump {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  flex: 0 0 auto;
+  font: var(--t-meta);
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.chatJump:hover {
+  color: var(--ink);
+}
+
+/* Inline answer sits calmly under the Composer without shifting it. */
+.answerInline {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.askSending {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.askSendingFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.askBars {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+}
+
+.askBars i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--tint-sel);
+}
+
+.askBars i:nth-child(1) { width: 100%; }
+.askBars i:nth-child(2) { width: 82%; }
+.askBars i:nth-child(3) { width: 58%; }
+
+.askNote {
   font: var(--t-meta);
   color: var(--ink-3);
-  white-space: nowrap;
 }
 
-/* The answer sits under the question, in the same column, one hairline away.
-   It may push the page down; it must never move the field. */
-.answerInline {
-  margin-top: 26px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
+.askError {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s3);
 }
 
-.kbdInline {
-  font: var(--t-mono-s);
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--bg-elevated);
+.askAnswer {
+  display: flex;
+  flex-direction: column;
+}
+
+.answerBody {
+  min-width: 0;
+}
+
+.answerPara {
+  font: var(--t-read);
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.answerPara + .answerPara {
+  margin-top: 12px;
+}
+
+.codeBlock {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-paper);
   box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-mono);
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.answerFoot {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font: var(--t-mono-s);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Shared Section Frame ---------------------------------------------- */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionTitle {
+  font: var(--t-ui-strong);
   color: var(--ink-2);
 }
 
-/* ---- the live run: the one object on the page --------------------------- */
-
-.stage {
-  position: relative;
-  min-width: 0;
-  z-index: 1;
+.sectionAside {
+  font: var(--t-meta);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Ambient light. Not decoration: it separates the object from the ground the
-   way a lamp does, and it is the only hue on the page besides state. */
-.stage::before {
-  content: '';
-  position: absolute;
-  inset: -90px -60px -30px 40px;
-  background: radial-gradient(52% 56% at 64% 30%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%);
-  filter: blur(46px);
-  opacity: 0.9;
-  pointer-events: none;
-  z-index: 0;
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-meta);
+  color: var(--ink-3);
+  transition: color var(--dur-fast) var(--ease);
 }
 
-/* Two sheets behind the console. Depth, without a perspective transform: an
-   app is operated, not admired, and a tilted UI is harder to read. */
-.stack {
-  position: absolute;
-  inset: -12px 14px 26px 22px;
-  z-index: 0;
+.sectionLink:hover {
+  color: var(--ink);
 }
 
-.stack i {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-md);
-  background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
-}
+/* ---- Band 2: Active Run Instrument Card -------------------------------- */
 
-.stack i:first-child {
-  transform: rotate(-1.4deg) translate(-8px, -8px);
-}
-
-.stack i:last-child {
-  transform: rotate(1.1deg) translate(14px, -14px);
-  opacity: 0.5;
-}
-
-.console {
-  position: relative;
-  z-index: 1;
-  margin-bottom: -22px;
-  /* Past the content edge on wide screens: an object that respects every
-     margin is a card, and a card is not a focal point. */
-  margin-right: -44px;
+.runCard {
   overflow: hidden;
-  border-radius: var(--r-md);
-  background: var(--bg-paper);
-  box-shadow:
-    inset 0 0 0 1px var(--rim-strong),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 40px 90px -40px rgba(0, 0, 0, 0.95);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 
-.consoleHead {
+.runHead {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 58px;
-  padding: 0 18px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--line);
 }
 
-.consoleState {
+.runIdentity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.runState {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -312,47 +380,77 @@
   color: var(--accent);
 }
 
-.consoleName {
-  min-width: 0;
+.runName {
+  font: var(--t-ui-strong);
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--t-ui-strong);
-  letter-spacing: -0.004em;
-  color: var(--ink);
 }
 
-.consoleType {
+.runBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
   font: var(--t-mono-s);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--ink-3);
 }
 
-.consoleElapsed {
-  margin-left: auto;
+.runScope {
+  font: var(--t-meta);
+  color: var(--ink-3);
+}
+
+.runHeadRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+.runElapsed {
   font: var(--t-mono-s);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-  white-space: nowrap;
+  color: var(--ink-3);
+}
+
+.runOpenBtn {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-meta);
+  color: var(--ink);
+  cursor: pointer;
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.runOpenBtn:hover {
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .timeline {
   display: flex;
   flex-direction: column;
-  padding: 8px 0;
+  padding: 4px 0;
 }
 
-/* Four columns: when, what kind, what, how much. The times are the spine — the
-   reference's whole second section is this column of numbers. */
 .tlRow {
   display: grid;
-  grid-template-columns: 42px 12px minmax(0, 1fr) auto;
+  grid-template-columns: 44px 12px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 9px 18px;
+  gap: 10px;
+  padding: 8px 18px;
   font: 400 13.5px/20px var(--ui);
-  letter-spacing: -0.002em;
 }
 
 .tlRow + .tlRow {
@@ -377,7 +475,7 @@
 .tlRow[data-kind='artifact'] .tlMark {
   width: 6px;
   height: 6px;
-  border-radius: 1px;
+  border-radius: 2px;
   background: var(--accent);
   opacity: 1;
 }
@@ -405,132 +503,186 @@
   white-space: nowrap;
 }
 
-/* The output shelf. Artifacts are the reason the run exists, so they get the
-   only images on the page. */
-.consoleFoot {
+/* Dark output chips strip — harmonized with /files Library card colors. */
+.runFoot {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px 18px;
-  background: var(--bg-app);
-  box-shadow: inset 0 1px 0 var(--line);
-}
-
-.footLabel {
-  display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  font: var(--t-caption);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  color: var(--ink-3);
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
 }
 
-/* One lead artifact, two stacked behind it: three equal thumbnails read as a
-   placeholder row, a cluster reads as a desk. */
-.footCovers {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 10px;
-}
-
-.footCover {
+.outputChips {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   min-width: 0;
 }
 
-.footCover:first-child {
-  grid-row: span 2;
+.outputLabel {
+  font: var(--t-meta);
+  color: var(--ink-3);
+  margin-right: 2px;
 }
 
-.footCover:first-child :global([class*='cover']) {
-  height: 100%;
-  min-height: 104px;
+.outputChip {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 210px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-meta);
+  color: var(--ink);
+  transition: box-shadow var(--dur-fast) var(--ease);
 }
 
-.footCover:not(:first-child) :global([class*='cover']) {
-  height: 52px;
+button.outputChip {
+  cursor: pointer;
 }
 
-.footName {
-  font: var(--t-mono-s);
+button.outputChip:hover {
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+
+.outputTag {
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.03em;
+  flex: 0 0 auto;
+}
+
+.outputChipName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-2);
+}
+
+.outputMore {
+  border: 0;
+  background: transparent;
+  padding: 0 4px;
+  font: var(--t-meta);
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.outputMore:hover {
+  color: var(--ink);
+}
+
+.expandBtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: var(--t-meta);
+  color: var(--ink-3);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.expandBtn:hover {
+  color: var(--ink);
+}
+
+/* ---- Band 3: Needs You Decision Cards ---------------------------------- */
+
+.decisionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.decisionCard {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.decisionCard:hover {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+
+.decisionTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.decisionTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--t-meta);
+  color: var(--warn);
+}
+
+.decisionTime {
+  font: var(--t-mono-s);
+  color: var(--ink-3);
+}
+
+.decisionQuestion {
+  font: var(--t-ui-strong);
+  line-height: 21px;
+  color: var(--ink);
+}
+
+.decisionFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.decisionMeta {
+  font: var(--t-meta);
+  color: var(--ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* The one action on the object. Quiet: the run's own state is the message. */
-.footOpen {
-  font: var(--t-meta-strong);
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--ink-2);
+.decisionArrow {
+  display: inline-flex;
+  color: var(--ink-3);
+  opacity: 0.45;
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
-.footOpen:hover {
+.decisionCard:hover .decisionArrow {
+  opacity: 1;
   color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  transform: translateX(2px);
 }
 
-.heroSolo {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* Fallback when nothing is running: the last completed run, stated as such. */
-.consoleQuiet {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 28px 20px;
-}
-
-@media (max-width: 1320px) {
-  .console {
-    margin-right: 0;
-  }
-}
-
-@media (max-width: 1180px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-  }
-
-  .stage {
-    max-width: 540px;
-  }
-}
-
-@media (max-width: 760px) {
-  .greeting {
-    font-size: 34px;
-    line-height: 40px;
-  }
-
-  .intentBox {
-    height: 48px;
-  }
-}
-
-/* ---- two-column orientation ------------------------------------------- */
-
-.split {
-  display: grid;
-  /* The right column is the panel width: a needs-you question is the longest
-     line on this screen and must not be cut by the action chip. */
-  grid-template-columns: minmax(0, 1fr) var(--w-panel);
-  gap: var(--s12);
-  margin-top: var(--block-gap);
-}
-
-.col {
-  min-width: 0;
-}
+/* ---- Band 5: Unified Jump Back In Rows --------------------------------- */
 
 .rows {
   display: flex;
@@ -541,38 +693,49 @@
   border-bottom: 1px solid var(--line);
 }
 
+.rows li:first-child {
+  border-top: 1px solid var(--line);
+}
+
 .row {
   composes: focusInside from '../styles/grammar.module.css';
-  composes: rowState from '../styles/grammar.module.css';
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: var(--row-h-2);
-  padding: 9px var(--inset);
+  min-height: 50px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.row:hover {
+  background: var(--tint-hover);
 }
 
 .rowGlyph {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
+  width: 24px;
   color: var(--ink-3);
   flex: 0 0 auto;
 }
 
 .rowMain {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
 
 .rowTitle {
   font: var(--t-ui-strong);
-  letter-spacing: -0.004em;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -580,61 +743,20 @@
 }
 
 .rowMeta {
-  min-width: 0;
   font: var(--t-meta);
   color: var(--ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* In the 340px Needs-you column a trailing chip would squeeze the question —
-   the one piece of text the row exists for. The chip shares the second line. */
-.needMeta {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  min-width: 0;
-}
-
-.needMeta .rowMeta {
-  flex: 1;
-}
-
-.needMeta > :last-child {
-  flex: 0 0 auto;
-}
-
-/* A question is the reason the row exists; it may take two lines rather than
-   truncate to "which section should hold counter-evide…". Selector carries the
-   base class because `.rowTitle` sets `nowrap` and would otherwise win on
-   source order. */
-.rowTitle.rowTitleWrap {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  white-space: normal;
-  overflow: hidden;
-  text-overflow: clip;
 }
 
 .rowState {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
   font: var(--t-meta);
-  color: var(--ink-3);
+  color: var(--ink-2);
   flex: 0 0 auto;
-}
-
-.rowInlineMeta {
-  margin-left: 4px;
-  font: var(--t-meta);
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .rowTime {
@@ -646,144 +768,23 @@
   white-space: nowrap;
 }
 
-.quiet {
-  margin-top: 10px;
-  font: var(--t-meta);
-  color: var(--ink-3);
-}
-
-/* ---- workspaces -------------------------------------------------------- */
-
-.block {
-  margin-top: var(--block-gap);
-}
-
-/* Absence is the honest form: no disabled "New workspace" button, no dashed
-   card. One sentence says where workspaces come from. */
-.footNote {
-  margin-top: var(--s3);
-  font: var(--t-meta);
-  color: var(--ink-2);
-}
-
-@media (max-width: 1160px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s10);
-  }
-}
-
 @media (max-width: 760px) {
-  .desk {
-    padding: 24px 20px;
+  .canvas {
+    padding: 16px 0 56px;
+    gap: 32px;
   }
-}
 
-/* ---- the answer panel -------------------------------------------------- */
+  .greeting {
+    font-size: 32px;
+    line-height: 38px;
+  }
 
-/* The field says what it does before it does it. `data-over` marks the only
-   refusal the reader causes themselves, so it is the only one drawn in the
-   field rather than under it. */
-.intentBox[data-over] {
-  box-shadow: inset 0 0 0 1px var(--warn);
-}
+  .decisionGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.askIdle {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.askLede {
-  font: var(--t-ui);
-  color: var(--ink-2);
-}
-
-.askNote {
-  font: var(--t-meta);
-  color: var(--ink-3);
-}
-
-/* Three static bars, not a spinner: a spinner claims progress, and a single
-   completion has none to report. */
-.askSending {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s4);
-}
-
-.askBars {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  width: 100%;
-}
-
-.askBars i {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--tint-sel);
-}
-
-.askBars i:nth-child(1) {
-  width: 100%;
-}
-
-.askBars i:nth-child(2) {
-  width: 82%;
-}
-
-.askBars i:nth-child(3) {
-  width: 58%;
-}
-
-.askError {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s3);
-}
-
-/* The footer follows the answer instead of being pinned to the panel floor: a
-   short answer with 400px of empty space under it reads as a missing half. */
-.askAnswer {
-  display: flex;
-  flex-direction: column;
-}
-
-.answerBody {
-  min-width: 0;
-}
-
-.answerPara {
-  font: var(--t-read);
-  color: var(--ink);
-  white-space: pre-wrap;
-}
-
-.answerPara + .answerPara {
-  margin-top: 14px;
-}
-
-.codeBlock {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: var(--r-sm);
-  background: var(--bg-app);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  font: var(--t-mono);
-  color: var(--ink-2);
-  white-space: pre-wrap;
-  overflow-x: auto;
-}
-
-.answerFoot {
-  flex: 0 0 auto;
-  margin-top: var(--s4);
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  font: var(--t-mono-s);
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
+  .rowMain {
+    flex-direction: column;
+    gap: 2px;
+  }
 }

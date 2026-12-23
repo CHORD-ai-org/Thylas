@@ -34,7 +34,7 @@ import {
 import { createChatClient } from '../services/chat/client';
 
 export { DOCK_MIN, DOCK_MAX } from '../lib/chat';
-export type { SourceKind, ContextSource, Block, Message, Conversation, State } from '../lib/chat';
+export type { SourceKind, ContextSource, SnapshotEntry, ContextSnapshot, Block, Message, Conversation, State } from '../lib/chat';
 
 const KEY = 'thylas:chat:v1';
 const MIGRATED_KEY = 'thylas:chat:migrated:v1';
@@ -280,6 +280,19 @@ export function renameConversation(id: string, title: string): void {
   commit(updateConversation(snapshot, id, (c) => ({ ...c, title: trimmed.slice(0, 60) })));
 }
 
+export function archiveConversation(id: string, archived: boolean): void {
+  commit(
+    updateConversation(snapshot, id, (c) => ({
+      ...c,
+      archivedAt: archived ? new Date().toISOString() : null,
+    })),
+  );
+}
+
+export function setConversationProject(id: string, projectId: string | null): void {
+  commit(updateConversation(snapshot, id, (c) => ({ ...c, projectId })));
+}
+
 export function clearConversation(id: string): void {
   commit(updateConversation(snapshot, id, (c) => ({ ...c, messages: [] })));
 }
@@ -297,10 +310,27 @@ export function setDockWidth(width: number): void {
 export function addContextSource(conversationId: string, source: Omit<ContextSource, 'id'>): void {
   commit(
     updateConversation(snapshot, conversationId, (c) =>
-      c.context.some((s) => s.kind === source.kind && s.name === source.name)
+      c.context.some((s) =>
+        source.sourceId
+          ? s.kind === source.kind && s.sourceId === source.sourceId
+          : s.kind === source.kind && s.name === source.name,
+      )
         ? c
         : { ...c, context: [...c.context, { ...source, id: nextId('ctx') }] },
     ),
+  );
+}
+
+export function updateContextSource(
+  conversationId: string,
+  sourceId: string,
+  patch: Partial<Pick<ContextSource, 'range' | 'sizeChars' | 'detail'>>,
+): void {
+  commit(
+    updateConversation(snapshot, conversationId, (c) => ({
+      ...c,
+      context: c.context.map((s) => (s.id === sourceId ? { ...s, ...patch } : s)),
+    })),
   );
 }
 
@@ -376,7 +406,10 @@ export function appendDelta(conversationId: string, messageId: string, chunk: st
   );
 }
 
-export type FinishInput = { model: string; ms: number } | { error: AiErr } | { stopped: true };
+export type FinishInput =
+  | { model: string; ms: number; contextSnapshot?: import('../lib/chat').ContextSnapshot }
+  | { error: AiErr }
+  | { stopped: true };
 
 /** Ends the streaming block: footer meta, a stop marker, or a typed error. */
 export function finishAssistantMessage(conversationId: string, messageId: string, input: FinishInput): void {
@@ -394,7 +427,15 @@ export function finishAssistantMessage(conversationId: string, messageId: string
         return {
           ...m,
           blocks,
-          ...('model' in input ? { meta: { model: input.model, ms: input.ms } } : {}),
+          ...('model' in input
+            ? {
+                meta: {
+                  model: input.model,
+                  ms: input.ms,
+                  ...(input.contextSnapshot ? { contextSnapshot: input.contextSnapshot } : {}),
+                },
+              }
+            : {}),
           ...('error' in input ? { error: input.error } : {}),
         };
       }),

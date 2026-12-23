@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { routes } from '../lib/routes';
 import {
   STATE_LABEL,
@@ -11,7 +11,7 @@ import {
   recent,
   runningNow,
 } from '../data/selectors';
-import type { Process, RecentItem, RecentKind } from '../data/types';
+import type { FileKind, Process, RecentItem, RecentKind } from '../data/types';
 import { USER } from '../data/mock';
 import { AI_MAX_PROMPT, type AiErr } from '../lib/ai';
 import { ask } from '../services/ai/client';
@@ -21,16 +21,13 @@ import { useWorkspaces } from '../state/workspaces';
 import { WorkspaceGrid } from './workspaces/WorkspaceGrid';
 import {
   Button,
-  Chip,
   EmptyState,
   NoteGlyph,
   ProcessGlyph,
-  SectionLabel,
   StatusDot,
   TypeGlyph,
 } from '../components/ui';
-import { IconAnswer, IconArrow, IconBoards, IconClose, IconStop } from '../components/icons';
-import { ArtifactCover, type CoverKind } from '../components/ArtifactCover';
+import { IconArrow, IconBoards, IconChevron, IconClose, IconStop } from '../components/icons';
 import { PlainLayout } from '../shell/layouts';
 import g from '../styles/grammar.module.css';
 import s from './overview.module.css';
@@ -42,7 +39,19 @@ const KIND_LABEL: Record<RecentKind, string> = {
   process: 'Process',
 };
 
-/** One date line, stable for the day. Latin-only: the workspace speaks English. */
+const ARTIFACT_DOT_COLOR: Record<string, string> = {
+  pdf: '#E85D4A',
+  txt: '#3B82F6',
+  md: '#3B82F6',
+  csv: '#4F9E68',
+  parquet: '#8B7AE0',
+  json: '#D8A657',
+  png: '#5FA8A5',
+  board: '#6D8F68',
+  note: '#5B8DEF',
+};
+
+/** One date line, stable for the day. */
 function today(): string {
   return new Intl.DateTimeFormat('en-GB', {
     weekday: 'long',
@@ -65,17 +74,19 @@ function glyph(item: RecentItem) {
   return <IconBoards size={13} />;
 }
 
+function artifactTag(kind: 'file' | 'note' | 'board', id?: string): { tag: string; color: string } {
+  if (kind === 'board') return { tag: 'BOARD', color: ARTIFACT_DOT_COLOR.board! };
+  if (kind === 'note') return { tag: 'NOTE', color: ARTIFACT_DOT_COLOR.note! };
+  const fileKind: FileKind = getFile(id ?? '')?.kind ?? 'txt';
+  return { tag: fileKind.toUpperCase(), color: ARTIFACT_DOT_COLOR[fileKind] ?? '#8E8E93' };
+}
+
 type AskState =
   | { status: 'idle' }
   | { status: 'sending' }
   | { status: 'done'; answer: Answer }
   | { status: 'error'; error: AiErr };
 
-/**
- * What the reader can do about each kind, kept apart from the server's
- * `message`: the server says what happened, this says what to do next. It is
- * the only place that knows a retry cannot help `unauthorized`.
- */
 const NEXT_STEP: Record<AiErr['kind'], string> = {
   not_configured: 'Set the key, restart the dev server, then ask again.',
   unauthorized: 'Fix the key; this answer will not change until you do.',
@@ -86,7 +97,6 @@ const NEXT_STEP: Record<AiErr['kind'], string> = {
   contract: 'Nothing to retry — the reply did not match the agreed shape.',
 };
 
-/** Prose and fenced code, nothing else: no markdown engine, no HTML injection. */
 function AnswerText({ text }: { text: string }) {
   return (
     <>
@@ -116,13 +126,7 @@ function AiPanel({
   onStop: () => void;
   onRetry: () => void;
 }) {
-  if (state.status === 'idle') {
-    return (
-      <div className={s.askIdle}>
-        <p className={s.askLede}>Answers one question with the selected model. It does not start a process.</p>
-      </div>
-    );
-  }
+  if (state.status === 'idle') return null;
 
   if (state.status === 'sending') {
     return (
@@ -132,10 +136,12 @@ function AiPanel({
           <i />
           <i />
         </div>
-        <p className={s.askNote}>Waiting for one answer…</p>
-        <Button size="sm" onClick={onStop}>
-          Stop
-        </Button>
+        <div className={s.askSendingFoot}>
+          <p className={s.askNote}>Waiting for one answer…</p>
+          <Button size="sm" variant="ghost" onClick={onStop}>
+            Stop
+          </Button>
+        </div>
       </div>
     );
   }
@@ -171,75 +177,114 @@ function AiPanel({
   );
 }
 
-/** What a file id resolves to, for the output shelf's covers. A note is a note,
-    a board is a board; anything else asks the file table. */
-function coverKindOf(kind: 'file' | 'note' | 'board', id?: string): CoverKind {
-  if (kind === 'board') return 'board';
-  if (kind === 'note') return 'note';
-  return getFile(id ?? '')?.kind ?? 'txt';
-}
-
 /**
- * The page's one object: a run, rendered as the console it actually is.
- *
- * clawsgo benchmark, second pass. The first pass made Overview a card full of
- * text — disciplined, and weightless. The reference puts the *product* on the
- * page at large scale; a workspace cannot show itself, so it shows the work:
- * a real timeline with times, tool calls and the artifacts the run produced.
- *
- * Every value here is the run's own (`Process.events`, `Process.artifacts`);
- * the row count is capped so the card keeps one height across runs.
+ * Calm horizontal active-run instrument card.
+ * Replaces the old tilted stacked deck + radial glow + bright-grey thumbnails
+ * with a crisp dark surface, compact latest events, and color-coded output chips.
  */
-function LiveRun({ run, onOpen }: { run: Process; onOpen: () => void }) {
-  const events = run.events.slice(-7);
+function LiveRunCard({
+  run,
+  onOpen,
+  onOpenArtifact,
+}: {
+  run: Process;
+  onOpen: () => void;
+  onOpenArtifact: (route: string) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const visibleEvents = expanded ? run.events.slice(-7) : run.events.slice(-3);
+  const hiddenCount = Math.max(0, Math.min(run.events.length, 7) - 3);
+  const wsName = getWorkspace(run.wsId)?.name ?? 'Workspace';
+
+  const artifactRoute = (a: Process['artifacts'][number]): string | null => {
+    if (!a.id) return null;
+    if (a.kind === 'file') return routes.file(run.wsId, a.id);
+    if (a.kind === 'board') return routes.board(run.wsId, a.id);
+    if (a.kind === 'note') return routes.note(a.id);
+    return null;
+  };
+
   return (
-    <aside className={s.stage} aria-label={`Live run ${run.name}`}>
-      <div className={s.stack} aria-hidden="true">
-        <i />
-        <i />
-      </div>
-      <article className={s.console}>
-        <header className={s.consoleHead}>
-          <span className={s.consoleState}>
+    <article className={s.runCard} aria-label={`Live run ${run.name}`}>
+      <header className={s.runHead}>
+        <div className={s.runIdentity}>
+          <span className={s.runState}>
             <StatusDot tone="live" pulse />
-            live
+            Live
           </span>
-          <span className={s.consoleName}>{run.name}</span>
-          <span className={s.consoleType}>{run.type}</span>
-          <span className={s.consoleElapsed}>{run.activity}</span>
-        </header>
+          <span className={s.runName}>{run.name}</span>
+          <span className={s.runBadge}>{run.type}</span>
+          <span className={s.runScope}>{wsName}</span>
+        </div>
+        <div className={s.runHeadRight}>
+          <span className={s.runElapsed}>{run.activity}</span>
+          <button type="button" className={s.runOpenBtn} onClick={onOpen}>
+            Open run
+            <IconChevron size={11} />
+          </button>
+        </div>
+      </header>
 
-        <ol className={s.timeline}>
-          {events.map((event) => (
-            <li key={`${event.t}-${event.text}`} className={s.tlRow} data-kind={event.kind}>
-              <span className={s.tlTime}>{event.t}</span>
-              <span className={s.tlMark} aria-hidden="true" />
-              <span className={s.tlText} title={event.text}>
-                {event.text}
+      <ol className={s.timeline}>
+        {visibleEvents.map((event) => (
+          <li key={`${event.t}-${event.text}`} className={s.tlRow} data-kind={event.kind}>
+            <span className={s.tlTime}>{event.t}</span>
+            <span className={s.tlMark} aria-hidden="true" />
+            <span className={s.tlText} title={event.text}>
+              {event.text}
+            </span>
+            <span className={s.tlMeta}>{event.meta}</span>
+          </li>
+        ))}
+      </ol>
+
+      <footer className={s.runFoot}>
+        <div className={s.outputChips}>
+          <span className={s.outputLabel}>Output ({run.artifacts.length})</span>
+          {run.artifacts.slice(0, 3).map((artifact) => {
+            const { tag, color } = artifactTag(artifact.kind, artifact.id);
+            const to = artifactRoute(artifact);
+            return to ? (
+              <button
+                key={artifact.label}
+                type="button"
+                className={s.outputChip}
+                onClick={() => onOpenArtifact(to)}
+                title={artifact.label}
+              >
+                <span className={s.outputTag} style={{ color }}>
+                  {tag}
+                </span>
+                <span className={s.outputChipName}>{artifact.label}</span>
+              </button>
+            ) : (
+              <span key={artifact.label} className={s.outputChip} title={artifact.label}>
+                <span className={s.outputTag} style={{ color }}>
+                  {tag}
+                </span>
+                <span className={s.outputChipName}>{artifact.label}</span>
               </span>
-              <span className={s.tlMeta}>{event.meta}</span>
-            </li>
-          ))}
-        </ol>
-
-        <footer className={s.consoleFoot}>
-          <div className={s.footLabel}>
-            <span>Output · {run.artifacts.length}</span>
-            <button type="button" className={s.footOpen} onClick={onOpen}>
-              Open run
+            );
+          })}
+          {run.artifacts.length > 3 ? (
+            <button type="button" className={s.outputMore} onClick={onOpen}>
+              +{run.artifacts.length - 3} more
             </button>
-          </div>
-          <div className={s.footCovers}>
-            {run.artifacts.slice(0, 3).map((artifact) => (
-              <span className={s.footCover} key={artifact.label}>
-                <ArtifactCover kind={coverKindOf(artifact.kind, artifact.id)} size="sm" />
-                <span className={s.footName}>{artifact.label}</span>
-              </span>
-            ))}
-          </div>
-        </footer>
-      </article>
-    </aside>
+          ) : null}
+        </div>
+
+        {hiddenCount > 0 ? (
+          <button
+            type="button"
+            className={s.expandBtn}
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+          >
+            {expanded ? 'Less log' : `+${hiddenCount} earlier`}
+          </button>
+        ) : null}
+      </footer>
+    </article>
   );
 }
 
@@ -256,11 +301,9 @@ export function Overview() {
 
   const live = runningNow();
   const pending = needsInput();
-  const continuing = recent().slice(0, 3);
-  /* The lede answers "what is happening" first: a live run, then the decisions
-     waiting. It is the one sentence a person needs before anything else. */
-  /* Non-breaking space before the count: a two-line lede that breaks between
-     "2" and "decisions" is a typesetting defect, not a wrap. */
+  const recentItems = recent();
+  const jumpBack = recentItems.slice(0, 4);
+
   const lede = live
     ? `${live.name} has been running for ${live.activity}. ${pending.length}\u00A0${
         pending.length === 1 ? 'decision is' : 'decisions are'
@@ -279,8 +322,6 @@ export function Overview() {
       const controller = new AbortController();
       abortRef.current = controller;
       const result = await ask(prompt, controller.signal, selection);
-      /* An aborted request is not a failure: `stop()` already put the panel back
-         to idle, and this late return must not overwrite that. */
       if (controller.signal.aborted) return;
       abortRef.current = null;
       setAnswer(
@@ -302,22 +343,16 @@ export function Overview() {
     if (canAsk) void run(text);
   };
 
-  /* Auto-grow: one line until the sentence needs two, six lines at most. The
-     field is a brief, not a search box — a single-line input that scrolls
-     sideways hides the end of everything longer than sixty characters. */
   const grow = useCallback(() => {
     const el = fieldRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 152)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, []);
 
   useEffect(grow, [intent, grow]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    /* Enter sends, Shift+Enter breaks the line — the convention every chat and
-       agent product has used for a decade. While an IME is composing (Chinese,
-       Japanese, Korean) Enter commits the candidate and must never send. */
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       submit();
@@ -331,8 +366,6 @@ export function Overview() {
     }
   };
 
-  /* What the field will and will not do, in the field's own voice. Setup
-     instructions belong in the docs, not under the primary input. */
   const reason = unconfigured
     ? 'Answers are off — this server has no model key.'
     : overLimit
@@ -340,13 +373,10 @@ export function Overview() {
       : 'One question at a time. Nothing is started.';
 
   return (
-    /* No side panel on this screen. An answer that arrives in a column beside
-       the composer narrows the page, rewraps the greeting and slides the field
-       out from under the cursor — the field must not move while it is being
-       used. The answer lands directly under the question that produced it. */
     <PlainLayout size="console">
-      <div className={[s.hero, live ? '' : s.heroSolo].join(' ').trim()}>
-        <div className={s.copy}>
+      <div className={s.canvas}>
+        {/* ---- Band 1: Centered Claude-style Hero + Composer ---- */}
+        <section className={s.hero} aria-label="Quick question">
           <p className={s.eyebrow}>{today()}</p>
           <h1 className={s.greeting}>Welcome back, {USER.name.split(' ')[0]}.</h1>
           <p className={s.lede}>{lede}</p>
@@ -355,9 +385,6 @@ export function Overview() {
             <div
               className={s.intentBox}
               data-over={overLimit || undefined}
-              /* A press anywhere in the field — its padding, its icons, the
-                 text — puts the caret in the text, the way every input in every
-                 other app behaves. */
               onMouseDown={(e) => {
                 if (e.target === e.currentTarget) {
                   e.preventDefault();
@@ -380,60 +407,67 @@ export function Overview() {
                 spellCheck={false}
               />
 
-              <span className={s.intentActions}>
-                {intent.length > 0 && !sending ? (
-                  <button
-                    type="button"
-                    className={s.clearBtn}
-                    onClick={() => {
-                      setIntent('');
-                      fieldRef.current?.focus();
-                    }}
-                    aria-label="Clear"
-                    title="Clear (esc)"
-                  >
-                    <IconClose size={13} />
-                  </button>
-                ) : null}
+              <div className={s.intentBar}>
+                <span className={s.intentMeta}>
+                  {text.length > AI_MAX_PROMPT * 0.8 ? (
+                    <span className={s.count} data-over={overLimit || undefined}>
+                      {text.length}/{AI_MAX_PROMPT}
+                    </span>
+                  ) : null}
+                  <kbd className={s.kbdInline}>↵</kbd> send
+                  <span aria-hidden> · </span>
+                  <kbd className={s.kbdInline}>⇧↵</kbd> new line
+                </span>
 
-                {sending ? (
-                  <Button
-                    variant="quiet"
-                    className={[s.sendBtn, s.stopBtn].join(' ')}
-                    onClick={stop}
-                    aria-label="Stop"
-                    title="Stop"
-                    icon={<IconStop size={13} />}
-                  />
-                ) : (
-                  <Button
-                    variant="primary"
-                    className={s.sendBtn}
-                    onClick={submit}
-                    disabled={!canAsk}
-                    aria-describedby="intent-reason"
-                    aria-label="Send"
-                    title="Send (Enter)"
-                    icon={<IconArrow size={15} />}
-                  />
-                )}
-              </span>
+                <span className={s.intentActions}>
+                  {intent.length > 0 && !sending ? (
+                    <button
+                      type="button"
+                      className={s.clearBtn}
+                      onClick={() => {
+                        setIntent('');
+                        fieldRef.current?.focus();
+                      }}
+                      aria-label="Clear"
+                      title="Clear (Esc)"
+                    >
+                      <IconClose size={13} />
+                    </button>
+                  ) : null}
+
+                  {sending ? (
+                    <Button
+                      variant="quiet"
+                      className={[s.sendBtn, s.stopBtn].join(' ')}
+                      onClick={stop}
+                      aria-label="Stop"
+                      title="Stop"
+                      icon={<IconStop size={13} />}
+                    />
+                  ) : (
+                    <Button
+                      variant="primary"
+                      className={s.sendBtn}
+                      onClick={submit}
+                      disabled={!canAsk}
+                      aria-describedby="intent-reason"
+                      aria-label="Send"
+                      title="Send (Enter)"
+                      icon={<IconArrow size={15} />}
+                    />
+                  )}
+                </span>
+              </div>
             </div>
 
             <div className={s.intentFoot}>
               <p id="intent-reason" className={s.intentReason}>
                 {reason}
               </p>
-              <span className={s.intentMeta}>
-                {text.length > AI_MAX_PROMPT * 0.8 ? (
-                  <span className={s.count} data-over={overLimit || undefined}>
-                    {text.length}/{AI_MAX_PROMPT}
-                  </span>
-                ) : null}
-                <kbd className={s.kbdInline}>↵</kbd> send
-                <span aria-hidden> · </span>
-                <kbd className={s.kbdInline}>⇧↵</kbd> new line
-              </span>
+              <Link className={s.chatJump} to={routes.chat()}>
+                Open full thread
+                <IconChevron size={11} />
+              </Link>
             </div>
 
             {answer.status !== 'idle' ? (
@@ -442,114 +476,108 @@ export function Overview() {
               </div>
             ) : null}
           </div>
-        </div>
-
-        {live ? (
-          <LiveRun run={live} onOpen={() => navigate(routes.run(live.wsId, live.id))} />
-        ) : null}
-      </div>
-
-      <div className={s.split}>
-        <section className={s.col}>
-          <SectionLabel aside={String(continuing.length)}>Continue</SectionLabel>
-          <ul className={s.rows}>
-            {continuing.map((item) => (
-              <li key={`${item.kind}-${item.id}`}>
-                <button type="button" className={s.row} onClick={() => navigate(item.route)}>
-                  <span className={s.rowGlyph}>{glyph(item)}</span>
-                  <span className={s.rowMain}>
-                    <span className={s.rowTitle}>{item.label}</span>
-                    <span className={s.rowMeta}>
-                      {KIND_LABEL[item.kind]} · {getWorkspace(item.wsId)?.name ?? 'Workspace'} ·{' '}
-                      {item.when}
-                    </span>
-                  </span>
-                  <span className={s.rowState}>
-                    {item.state === 'running' ? (
-                      <>
-                        <StatusDot tone={STATE_TONE[item.state]} pulse />
-                        live
-                      </>
-                    ) : item.state ? (
-                      STATE_LABEL[item.state]
-                    ) : null}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
         </section>
 
-        <section className={s.col}>
-          <SectionLabel aside={String(pending.length)}>Needs you</SectionLabel>
+        {/* ---- Band 2: Active Run ---- */}
+        {live ? (
+          <section className={s.section} aria-label="Active run">
+            <div className={s.sectionHead}>
+              <h2 className={s.sectionTitle}>Active run</h2>
+              <span className={s.sectionAside}>{live.activity}</span>
+            </div>
+            <LiveRunCard
+              run={live}
+              onOpen={() => navigate(routes.run(live.wsId, live.id))}
+              onOpenArtifact={(to) => navigate(to)}
+            />
+          </section>
+        ) : null}
+
+        {/* ---- Band 3: Needs you (Decision cards) ---- */}
+        <section className={s.section} aria-label="Needs you">
+          <div className={s.sectionHead}>
+            <h2 className={s.sectionTitle}>Needs you</h2>
+            <span className={s.sectionAside}>{pending.length} waiting</span>
+          </div>
           {pending.length === 0 ? (
             <EmptyState
               title="Nothing needs you right now"
               hint="Runs that ask for a decision will appear here."
             />
           ) : (
-            <>
-              <ul className={s.rows}>
-                {pending.map((run) => (
-                  <li key={run.id}>
-                    <button
-                      type="button"
-                      className={s.row}
-                      onClick={() => navigate(routes.run(run.wsId, run.id))}
-                    >
-                      <span className={s.rowGlyph}>
-                        <IconAnswer size={13} />
+            <ul className={s.decisionGrid}>
+              {pending.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={s.decisionCard}
+                    onClick={() => navigate(routes.run(item.wsId, item.id))}
+                  >
+                    <span className={s.decisionTop}>
+                      <span className={s.decisionTag}>
+                        <StatusDot tone="warn" />
+                        {item.capabilities.includes('answer') ? 'Answer needed' : 'Review needed'}
                       </span>
-                      <span className={s.rowMain}>
-                        <span className={[s.rowTitle, s.rowTitleWrap].join(' ')}>
-                          {question(run)}
-                        </span>
-                        <span className={s.needMeta}>
-                          <span className={s.rowMeta}>
-                            {run.name} · {getWorkspace(run.wsId)?.name} · {run.started}
-                          </span>
-                          <Chip tone="warn">
-                            {run.capabilities.includes('answer') ? 'answer' : 'review'}
-                          </Chip>
-                        </span>
+                      <span className={s.decisionTime}>{item.started}</span>
+                    </span>
+                    <span className={s.decisionQuestion}>{question(item)}</span>
+                    <span className={s.decisionFoot}>
+                      <span className={s.decisionMeta}>
+                        {item.name} · {getWorkspace(item.wsId)?.name}
                       </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
+                      <span className={s.decisionArrow} aria-hidden>
+                        <IconChevron size={12} />
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
-      </div>
 
-      <section className={s.block}>
-        <SectionLabel aside={String(list.length)}>Workspaces</SectionLabel>
-        <WorkspaceGrid autoCreate={params.get('new') === '1'} />
-      </section>
+        {/* ---- Band 4: Workspaces ---- */}
+        <section className={s.section} aria-label="Workspaces">
+          <div className={s.sectionHead}>
+            <h2 className={s.sectionTitle}>Workspaces</h2>
+            <span className={s.sectionAside}>{list.length}</span>
+          </div>
+          <WorkspaceGrid autoCreate={params.get('new') === '1'} />
+        </section>
 
-      <section className={s.block}>
-        <SectionLabel aside={String(recent().length)}>Recently</SectionLabel>
-        <ul className={s.rows}>
-          {recent()
-            .slice(0, 4)
-            .map((item) => (
+        {/* ---- Band 5: Unified Jump back in (eliminates Continue + Recently duplication) ---- */}
+        <section className={s.section} aria-label="Jump back in">
+          <div className={s.sectionHead}>
+            <h2 className={s.sectionTitle}>Jump back in</h2>
+            <Link className={s.sectionLink} to={routes.recently()}>
+              All recent ({recentItems.length})
+              <IconChevron size={11} />
+            </Link>
+          </div>
+          <ul className={s.rows}>
+            {jumpBack.map((item) => (
               <li key={`${item.kind}-${item.id}`}>
-                <button
-                  type="button"
-                  className={[s.row, s.rowTight].join(' ')}
-                  onClick={() => navigate(item.route)}
-                >
+                <button type="button" className={s.row} onClick={() => navigate(item.route)}>
                   <span className={s.rowGlyph}>{glyph(item)}</span>
-                  <span className={s.rowTitle}>{item.label}</span>
-                  <span className={s.rowInlineMeta}>
-                    {KIND_LABEL[item.kind]} · {getWorkspace(item.wsId)?.name}
+                  <span className={s.rowMain}>
+                    <span className={s.rowTitle}>{item.label}</span>
+                    <span className={s.rowMeta}>
+                      {KIND_LABEL[item.kind]} · {getWorkspace(item.wsId)?.name ?? 'Workspace'}
+                    </span>
                   </span>
+                  {item.state ? (
+                    <span className={s.rowState}>
+                      <StatusDot tone={STATE_TONE[item.state]} pulse={item.state === 'running'} />
+                      {item.state === 'running' ? 'live' : STATE_LABEL[item.state]}
+                    </span>
+                  ) : null}
                   <span className={s.rowTime}>{item.when}</span>
                 </button>
               </li>
             ))}
-        </ul>
-      </section>
+          </ul>
+        </section>
+      </div>
     </PlainLayout>
   );
 }

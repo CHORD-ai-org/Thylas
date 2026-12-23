@@ -39,38 +39,40 @@
 .button:disabled:hover,
 .button:disabled:active {
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--rim);
+  box-shadow: none;
   color: var(--ink-3);
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .sm {
   height: var(--control-h-sm);
-  padding: 0 9px;
+  padding: 0 10px;
   font: var(--t-ui-table-strong);
-  border-radius: 8px;
+  border-radius: 9px;
 }
 
 .primary {
-  background: var(--accent-strong);
+  background: var(--accent);
   box-shadow: none;
   color: var(--on-accent);
 }
 
 .primary:hover {
-  background: color-mix(in srgb, var(--accent-strong) 88%, var(--ink));
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
   box-shadow: none;
 }
 
 .primary:active {
-  background: color-mix(in srgb, var(--accent-strong) 82%, black);
+  background: color-mix(in srgb, var(--accent) 82%, black);
 }
 
 .primary:disabled,
 .primary:disabled:hover {
-  background: transparent;
+  background: var(--bg-elevated);
   box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--ink-3);
+  opacity: 0.7;
 }
 
 .ghost {
@@ -301,10 +303,10 @@
 
 .pageHead {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--s6);
-  padding-bottom: var(--s6);
+  padding-bottom: 28px;
 }
 
 .pageHeadMain {
@@ -312,10 +314,10 @@
 }
 
 .pageEyebrow {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font: var(--t-caption);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-transform: none;
   color: var(--ink-3);
 }
 
@@ -326,7 +328,7 @@
 }
 
 .pageLede {
-  margin-top: 6px;
+  margin-top: 8px;
   max-width: 56ch;
   font: var(--t-ui);
   color: var(--ink-2);

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { routes } from '../lib/routes';
-import type { Tab } from '../lib/tabs';
-import { filesInFolder, foldersIn, getFile, getWorkspace, filesIn } from '../data/selectors';
-import type { FileItem } from '../data/types';
-import { useApp, useRegisterTab } from '../state/app';
+import { filesIn, foldersIn, getFile, getWorkspace } from '../data/selectors';
+import type { FileItem, FileKind } from '../data/types';
+import { useRegisterTab } from '../state/app';
+import { isFileFavorite, toggleFileFavorite, useFileFavorites } from '../state/fileFavorites';
 import {
   uploadFile,
   uploadFileItem,
@@ -13,18 +13,58 @@ import {
   useUploads,
   whenUploadsHydrated,
 } from '../state/uploads';
-
-import { Button, EmptyState, Field, TypeGlyph, Badge } from '../components/ui';
-import { ArtifactCover } from '../components/ArtifactCover';
-import { IconBoards, IconChevron, IconDisclosure, IconFolder, IconNote, IconUpload } from '../components/icons';
+import { Badge, Button, EmptyState, Field, TypeGlyph } from '../components/ui';
+import {
+  IconBoards,
+  IconCheck,
+  IconChevron,
+  IconDisclosure,
+  IconNote,
+  IconSearch,
+  IconUpload,
+} from '../components/icons';
 import { WorkspaceLayout } from '../shell/layouts';
-import g from '../styles/grammar.module.css';
-import s from './files.module.css';
+import { FileCover } from './files/FileCover';
 import { PreviewPane } from './files/PreviewPane';
+import s from './files.module.css';
 
-type RowItem =
-  | { key: string; kind: 'file'; file: FileItem }
-  | { key: string; kind: 'tombstone'; tab: Tab };
+type FilterChip = 'recommended' | 'favorites' | 'folders' | 'images' | 'all';
+type ViewMode = 'grid' | 'list';
+type CardSize = 'sm' | 'md' | 'lg';
+
+type LibraryPrefs = {
+  view: ViewMode;
+  cardSize: CardSize;
+  showName: boolean;
+};
+
+const VIEW_KEY = 'thylas:library-view:v1';
+const DEFAULT_PREFS: LibraryPrefs = { view: 'grid', cardSize: 'md', showName: true };
+
+function readPrefs(): LibraryPrefs {
+  if (typeof localStorage === 'undefined') return DEFAULT_PREFS;
+  try {
+    const raw = localStorage.getItem(VIEW_KEY);
+    if (!raw) return DEFAULT_PREFS;
+    const p = JSON.parse(raw) as Partial<LibraryPrefs>;
+    return {
+      view: p.view === 'list' ? 'list' : 'grid',
+      cardSize: p.cardSize === 'sm' || p.cardSize === 'lg' ? p.cardSize : 'md',
+      showName: p.showName !== false,
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+function savePrefs(next: LibraryPrefs): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(VIEW_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+}
 
 function sourceLabel(file: FileItem): string {
   if (file.source.kind === 'produced') return `produced · ${file.source.runLabel}`;
@@ -32,7 +72,573 @@ function sourceLabel(file: FileItem): string {
   return file.source.kind;
 }
 
-function FilePanel({ file, onOpen }: { file: FileItem; onOpen: () => void }) {
+const ALL_KINDS: FileKind[] = ['pdf', 'md', 'txt', 'csv', 'json', 'parquet', 'png'];
+
+export function FilesPage() {
+  const { wsId = '' } = useParams();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const ws = getWorkspace(wsId);
+  const folders = foldersIn(wsId);
+  const uploads = useUploads();
+  const favorites = useFileFavorites();
+  const uploadInput = useRef<HTMLInputElement>(null);
+
+  const [prefs, setPrefs] = useState<LibraryPrefs>(readPrefs);
+  const [query, setQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState<FileKind | 'all'>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'local' | 'seed'>('all');
+  const [menu, setMenu] = useState<'filter' | 'folders' | 'new' | 'options' | null>(null);
+  const [uploadStatus, setUploadStatus] = useState('');
+  const [focusIndex, setFocusIndex] = useState(0);
+
+  const urlFilter = searchParams.get('filter') as FilterChip | null;
+  const activeChip: FilterChip =
+    urlFilter === 'favorites' || urlFilter === 'folders' || urlFilter === 'images' || urlFilter === 'all'
+      ? urlFilter
+      : 'recommended';
+  const activeFolderId = searchParams.get('folder') || null;
+  const urlView = searchParams.get('view');
+  const view: ViewMode = urlView === 'list' ? 'list' : urlView === 'grid' ? 'grid' : prefs.view;
+
+  useEffect(() => {
+    void whenUploadsHydrated();
+  }, []);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu]);
+
+  const updateQuery = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null || v === '') next.delete(k);
+      else next.set(k, v);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const setViewMode = (mode: ViewMode) => {
+    const next = { ...prefs, view: mode };
+    setPrefs(next);
+    savePrefs(next);
+    updateQuery({ view: mode });
+  };
+
+  const patchPrefs = (patch: Partial<LibraryPrefs>) => {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    savePrefs(next);
+  };
+
+  const allFiles = useMemo(() => {
+    const localSorted = [...uploadsIn(wsId)]
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .map((item) => uploadFileItem(item));
+    const seeds = filesIn(wsId);
+    return [...localSorted, ...seeds];
+  }, [wsId, uploads]);
+
+  const folderNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const f of folders) map.set(f.id, f.name);
+    return map;
+  }, [folders]);
+
+  const items = useMemo(() => {
+    let list = allFiles;
+
+    if (activeChip === 'favorites') {
+      list = list.filter((f) => favorites.includes(f.id));
+    } else if (activeChip === 'images') {
+      list = list.filter((f) => f.kind === 'png');
+    } else if (activeChip === 'folders' && activeFolderId) {
+      list = list.filter((f) => f.folderId === activeFolderId);
+    }
+
+    if (kindFilter !== 'all') {
+      list = list.filter((f) => f.kind === kindFilter);
+    }
+    if (sourceFilter === 'local') {
+      list = list.filter((f) => f.id.startsWith('up-'));
+    } else if (sourceFilter === 'seed') {
+      list = list.filter((f) => !f.id.startsWith('up-'));
+    }
+
+    const needle = query.trim().toLowerCase();
+    if (needle) {
+      list = list.filter((f) => {
+        const folderName = f.folderId ? (folderNameById.get(f.folderId) ?? '') : '';
+        return f.name.toLowerCase().includes(needle) || folderName.toLowerCase().includes(needle);
+      });
+    }
+    return list;
+  }, [allFiles, activeChip, activeFolderId, favorites, kindFilter, sourceFilter, query, folderNameById]);
+
+  const upload = async (picked: FileList | null) => {
+    if (!picked?.length) return;
+    const results = [];
+    for (const file of Array.from(picked)) {
+      results.push(await uploadFile(file, file, wsId, activeFolderId));
+    }
+    const saved = results.filter((r) => r.ok).length;
+    const firstFailure = results.find((r) => !r.ok);
+    setUploadStatus(
+      `${saved} saved locally.${firstFailure && !firstFailure.ok ? ` ${firstFailure.message}` : ''}`,
+    );
+    if (uploadInput.current) uploadInput.current.value = '';
+  };
+
+  const open = (file: FileItem) => navigate(routes.file(wsId, file.id));
+
+  const onGridKey = (e: React.KeyboardEvent) => {
+    if (!items.length) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      setFocusIndex((i) => Math.min(items.length - 1, i + 1));
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setFocusIndex((i) => Math.max(0, i - 1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = items[focusIndex];
+      if (target) open(target);
+    }
+  };
+
+  if (!ws) {
+    return (
+      <EmptyState
+        title="Workspace not found"
+        hint="It may have been archived. Recently lists what you can still reach."
+      />
+    );
+  }
+
+  const activeFiltersCount = (kindFilter !== 'all' ? 1 : 0) + (sourceFilter !== 'all' ? 1 : 0);
+
+  return (
+    <WorkspaceLayout wsId={wsId}>
+      <div className={s.libraryPage} data-files-library>
+        <input
+          ref={uploadInput}
+          type="file"
+          multiple
+          accept=".pdf,.csv,.md,.parquet,.json,.png,.txt"
+          className={s.hiddenInput}
+          aria-label="Upload files to this browser"
+          data-file-upload-input
+          onChange={(e) => void upload(e.currentTarget.files)}
+        />
+
+        <header className={s.toolbar}>
+          <h1 className={s.title}>Library</h1>
+
+          <div className={s.toolbarControls}>
+            {/* Filter menu */}
+            <div className={s.menuAnchor}>
+              <button
+                type="button"
+                className={[s.iconCtrl, activeFiltersCount > 0 || menu === 'filter' ? s.iconCtrlOn : ''].join(' ').trim()}
+                aria-label="Filter library"
+                title="Filter by kind or source"
+                aria-expanded={menu === 'filter'}
+                onClick={() => setMenu((m) => (m === 'filter' ? null : 'filter'))}
+                data-library-filter
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden>
+                  <path d="M2.5 4h11M4.5 8h7M6.5 12h3" />
+                </svg>
+              </button>
+              {menu === 'filter' ? (
+                <div className={s.popover} role="dialog" aria-label="Filter library">
+                  <p className={s.popoverTitle}>Kind</p>
+                  <div className={s.popoverPills}>
+                    <button
+                      type="button"
+                      className={[s.miniPill, kindFilter === 'all' ? s.miniPillOn : ''].join(' ').trim()}
+                      onClick={() => setKindFilter('all')}
+                    >
+                      All
+                    </button>
+                    {ALL_KINDS.map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        className={[s.miniPill, kindFilter === k ? s.miniPillOn : ''].join(' ').trim()}
+                        onClick={() => setKindFilter(k)}
+                      >
+                        {k.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                  <p className={s.popoverTitle} style={{ marginTop: 10 }}>Source</p>
+                  <div className={s.popoverPills}>
+                    {(['all', 'local', 'seed'] as const).map((src) => (
+                      <button
+                        key={src}
+                        type="button"
+                        className={[s.miniPill, sourceFilter === src ? s.miniPillOn : ''].join(' ').trim()}
+                        onClick={() => setSourceFilter(src)}
+                      >
+                        {src === 'all' ? 'All' : src === 'local' ? 'Uploaded' : 'Workspace'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Grid / List switch */}
+            <span className={s.viewGroup} role="group" aria-label="View">
+              <button
+                type="button"
+                className={[s.iconCtrl, view === 'grid' ? s.iconCtrlOn : ''].join(' ').trim()}
+                aria-label="Grid view"
+                aria-pressed={view === 'grid'}
+                onClick={() => setViewMode('grid')}
+                data-view-grid
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+                  <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" />
+                  <rect x="9" y="2.5" width="4.5" height="4.5" rx="1" />
+                  <rect x="2.5" y="9" width="4.5" height="4.5" rx="1" />
+                  <rect x="9" y="9" width="4.5" height="4.5" rx="1" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={[s.iconCtrl, view === 'list' ? s.iconCtrlOn : ''].join(' ').trim()}
+                aria-label="List view"
+                aria-pressed={view === 'list'}
+                onClick={() => setViewMode('list')}
+                data-view-list
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden>
+                  <path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.8 4h.2M2.8 8h.2M2.8 12h.2" />
+                </svg>
+              </button>
+            </span>
+
+            {/* Search pill */}
+            <label className={s.searchPill}>
+              <IconSearch size={14} />
+              <input
+                type="search"
+                className={s.searchInput}
+                placeholder="Search library…"
+                aria-label="Search files"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                data-file-search
+              />
+            </label>
+
+            {/* Primary New split pill */}
+            <div className={s.menuAnchor}>
+              <span className={s.newSplit}>
+                <button
+                  type="button"
+                  className={s.newMain}
+                  onClick={() => uploadInput.current?.click()}
+                  data-file-upload
+                >
+                  New
+                </button>
+                <button
+                  type="button"
+                  className={s.newCaret}
+                  aria-label="More create options"
+                  aria-expanded={menu === 'new'}
+                  onClick={() => setMenu((m) => (m === 'new' ? null : 'new'))}
+                >
+                  <IconChevron size={11} dir="down" />
+                </button>
+              </span>
+              {menu === 'new' ? (
+                <div className={s.popover} role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={s.menuRow}
+                    onClick={() => {
+                      setMenu(null);
+                      uploadInput.current?.click();
+                    }}
+                  >
+                    <IconUpload size={13} />
+                    <span>Upload files</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={s.menuRow}
+                    disabled
+                    title="Folder creation is not wired yet"
+                  >
+                    <span>New folder</span>
+                    <span className={s.menuHint}>not wired</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Display parameters menu */}
+            <div className={s.menuAnchor}>
+              <button
+                type="button"
+                className={[s.iconCtrl, menu === 'options' ? s.iconCtrlOn : ''].join(' ').trim()}
+                aria-label="Display options"
+                title="Display options"
+                aria-expanded={menu === 'options'}
+                onClick={() => setMenu((m) => (m === 'options' ? null : 'options'))}
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden>
+                  <path d="M2.5 5h11M2.5 11h11" />
+                  <circle cx="6" cy="5" r="1.5" fill="var(--bg-paper)" />
+                  <circle cx="10.5" cy="11" r="1.5" fill="var(--bg-paper)" />
+                </svg>
+              </button>
+              {menu === 'options' ? (
+                <div className={s.popover} role="dialog" aria-label="Display options">
+                  <p className={s.popoverTitle}>Card size</p>
+                  <div className={s.popoverPills}>
+                    {(['sm', 'md', 'lg'] as const).map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        className={[s.miniPill, prefs.cardSize === sz ? s.miniPillOn : ''].join(' ').trim()}
+                        onClick={() => patchPrefs({ cardSize: sz })}
+                      >
+                        {sz === 'sm' ? 'Compact' : sz === 'md' ? 'Default' : 'Large'}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className={s.menuRow}
+                    style={{ marginTop: 8 }}
+                    onClick={() => patchPrefs({ showName: !prefs.showName })}
+                  >
+                    <span>Show filenames</span>
+                    {prefs.showName ? <span className={s.menuCheck}><IconCheck size={12} /></span> : null}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </header>
+
+        {/* Five filter chips */}
+        <div className={s.chipRow} role="tablist" aria-label="Library filters">
+          {(
+            [
+              { id: 'recommended', label: 'Recommended' },
+              { id: 'favorites', label: 'Favorites' },
+              { id: 'folders', label: activeFolderId ? (folderNameById.get(activeFolderId) ?? 'Folders') : 'Folders' },
+              { id: 'images', label: 'Images' },
+              { id: 'all', label: 'All' },
+            ] as const
+          ).map((chip) => {
+            const on = activeChip === chip.id;
+            if (chip.id === 'folders') {
+              return (
+                <div key={chip.id} className={s.menuAnchor}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    className={[s.filterChip, on ? s.filterChipOn : ''].join(' ').trim()}
+                    onClick={() => {
+                      updateQuery({ filter: 'folders' });
+                      setMenu((m) => (m === 'folders' ? null : 'folders'));
+                    }}
+                    data-chip="folders"
+                  >
+                    <span>{chip.label}</span>
+                    <IconChevron size={10} dir="down" />
+                  </button>
+                  {menu === 'folders' ? (
+                    <div className={[s.popover, s.popoverLeft].join(' ')} role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={s.menuRow}
+                        onClick={() => {
+                          updateQuery({ filter: 'folders', folder: null });
+                          setMenu(null);
+                        }}
+                      >
+                        <span>All folders</span>
+                        {!activeFolderId ? <span className={s.menuCheck}><IconCheck size={12} /></span> : null}
+                      </button>
+                      {folders.map((folder) => (
+                        <button
+                          key={folder.id}
+                          type="button"
+                          role="menuitem"
+                          className={s.menuRow}
+                          onClick={() => {
+                            updateQuery({ filter: 'folders', folder: folder.id });
+                            setMenu(null);
+                          }}
+                        >
+                          <span>{folder.name}</span>
+                          {activeFolderId === folder.id ? <span className={s.menuCheck}><IconCheck size={12} /></span> : null}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            }
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                className={[s.filterChip, on ? s.filterChipOn : ''].join(' ').trim()}
+                onClick={() => {
+                  setMenu(null);
+                  updateQuery({ filter: chip.id, folder: null });
+                }}
+                data-chip={chip.id}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+
+          {uploadStatus ? (
+            <span className={s.uploadToast} role="status" data-file-upload-status>
+              {uploadStatus}
+            </span>
+          ) : null}
+        </div>
+
+        {/* Main content: full-width square grid or clean table */}
+        {items.length === 0 ? (
+          <div className={s.emptyWrap}>
+            {query.trim() ? (
+              <EmptyState
+                title="No matching files"
+                hint="Try another search term or switch back to All."
+                action={
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setQuery('');
+                      updateQuery({ filter: 'all', folder: null });
+                    }}
+                  >
+                    Show all
+                  </Button>
+                }
+              />
+            ) : activeChip === 'favorites' ? (
+              <EmptyState
+                title="No favorite files yet"
+                hint="Star any file from its card or detail page to keep it here."
+              />
+            ) : activeChip === 'images' ? (
+              <EmptyState
+                title="No images yet"
+                hint="Upload a PNG to see full-bleed image cards in the library."
+                action={
+                  <Button size="sm" variant="primary" onClick={() => uploadInput.current?.click()}>
+                    Upload files
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                title="This library is empty"
+                hint="Upload files into this workspace to get started."
+                action={
+                  <Button size="sm" variant="primary" onClick={() => uploadInput.current?.click()}>
+                    Upload files
+                  </Button>
+                }
+              />
+            )}
+          </div>
+        ) : view === 'grid' ? (
+          <ul
+            className={s.grid}
+            data-size={prefs.cardSize}
+            data-files-grid
+            tabIndex={0}
+            onKeyDown={onGridKey}
+          >
+            {items.map((file, idx) => (
+              <li key={file.id}>
+                <FileCover
+                  file={file}
+                  showName={prefs.showName}
+                  selected={idx === focusIndex}
+                  favorite={favorites.includes(file.id)}
+                  onOpen={() => open(file)}
+                  onToggleFavorite={() => toggleFileFavorite(file.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className={s.tableWrap} role="grid" aria-label="Files" data-scroll-region="files-table">
+            <div className={s.thead} role="row">
+              <span className={s.colName} role="columnheader">Name</span>
+              <span className={s.colKind} role="columnheader">Kind</span>
+              <span className={s.colSize} role="columnheader">Size</span>
+              <span className={s.colUpdated} role="columnheader">Updated</span>
+              <span className={s.colFolder} role="columnheader">Folder</span>
+              <span className={s.colSource} role="columnheader">Source</span>
+            </div>
+            <div className={s.tbody} role="rowgroup">
+              {items.map((file) => (
+                <button
+                  key={file.id}
+                  type="button"
+                  role="row"
+                  className={s.trow}
+                  onClick={() => open(file)}
+                >
+                  <span className={s.colName} role="gridcell">
+                    <TypeGlyph kind={file.kind} />
+                    <span className={s.fileName}>{file.name}</span>
+                    {file.source.kind === 'produced' ? <Badge>{file.source.runLabel}</Badge> : null}
+                  </span>
+                  <span className={[s.colKind, s.monoDim].join(' ')} role="gridcell">
+                    {file.kind.toUpperCase()}
+                  </span>
+                  <span className={[s.colSize, s.mono].join(' ')} role="gridcell">
+                    {file.size}
+                  </span>
+                  <span className={[s.colUpdated, s.mono].join(' ')} role="gridcell">
+                    {file.updated}
+                  </span>
+                  <span className={[s.colFolder, s.monoDim].join(' ')} role="gridcell">
+                    {file.folderId ? (folderNameById.get(file.folderId) ?? '—') : '—'}
+                  </span>
+                  <span className={[s.colSource, s.monoDim].join(' ')} role="gridcell">
+                    {sourceLabel(file)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </WorkspaceLayout>
+  );
+}
+
+function FileDetailPanel({ file }: { file: FileItem }) {
   return (
     <div className={s.panelInner}>
       <div className={s.panelTitleRow}>
@@ -45,12 +651,6 @@ function FilePanel({ file, onOpen }: { file: FileItem; onOpen: () => void }) {
         <Field label="Source">{sourceLabel(file)}</Field>
         <Field label="Folder">{foldersIn(file.wsId).find((f) => f.id === file.folderId)?.name ?? '—'}</Field>
       </div>
-      <div className={s.panelActions}>
-        <Button size="sm" variant="primary" onClick={onOpen}>
-          Open
-        </Button>
-      </div>
-
       <div className={s.panelSection}>
         <div className={s.panelSectionHead}>
           <span>Used by</span>
@@ -77,418 +677,8 @@ function FilePanel({ file, onOpen }: { file: FileItem; onOpen: () => void }) {
             ))}
           </ul>
         )}
-        <p className={s.panelQuiet}>
-          References, not copies. Removing this file breaks these {file.usedBy.length}.
-        </p>
       </div>
     </div>
-  );
-}
-
-/** One owner for a deleted object: closing its tab removes both the tab and the
-    row. There is no second dismissal state that could leave an orphan. */
-function TombstonePanel({ tab, onDismiss }: { tab: Tab; onDismiss: () => void }) {
-  return (
-    <div className={s.panelInner}>
-      <h3 className={s.panelName}>{tab.label}</h3>
-      <p className={s.panelQuiet}>This file was deleted.</p>
-      <div className={s.panelActions}>
-        <Button size="sm" onClick={onDismiss}>
-          Dismiss
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-export function FilesPage() {
-  const { wsId = '' } = useParams();
-  const navigate = useNavigate();
-  const { panelOpen, togglePanel, tabs, closeObjectTab } = useApp();
-  const ws = getWorkspace(wsId);
-  const folders = foldersIn(wsId);
-  const uploads = useUploads();
-  const uploadInput = useRef<HTMLInputElement>(null);
-  const [uploadMessage, setUploadMessage] = useState('');
-  const [folderId, setFolderId] = useState<string | null>(folders[0]?.id ?? null);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<string[]>(folders.map((f) => f.id));
-
-  /* Materials view (P0-3): the design's thumbnail grid, with the dense list
-     kept as a switch — both are projections of the same files. */
-  const [view, setView] = useState<'grid' | 'list'>('grid');
-  const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    void whenUploadsHydrated();
-  }, []);
-
-  const rows = useMemo(() => {
-    const local = uploadsIn(wsId, folderId).map((item) => uploadFileItem(item));
-    return [...filesInFolder(wsId, folderId), ...local];
-  }, [wsId, folderId, uploads]);
-
-  const upload = async (picked: FileList | null) => {
-    if (!picked?.length) return;
-    const results = [];
-    for (const file of Array.from(picked)) {
-      results.push(await uploadFile(file, file, wsId, folderId));
-    }
-    const saved = results.filter((r) => r.ok).length;
-    const firstFailure = results.find((r) => !r.ok);
-    setUploadMessage(
-      `${saved} saved here.${firstFailure && !firstFailure.ok ? ` ${firstFailure.message}` : ''}`,
-    );
-    if (uploadInput.current) uploadInput.current.value = '';
-  };
-
-  const tombstones = useMemo(
-    () =>
-      (tabs[`ws:${wsId}`] ?? []).filter(
-        (t) => t.type === 'file' && t.missing && t.path.startsWith(`/w/${wsId}/files/`),
-      ),
-    [tabs, wsId],
-  );
-  const items = useMemo<RowItem[]>(() => {
-    const all: RowItem[] = [
-      ...rows.map((file) => ({ key: file.id, kind: 'file' as const, file })),
-      ...tombstones.map((tab) => ({ key: tab.id, kind: 'tombstone' as const, tab })),
-    ];
-    const needle = query.trim().toLowerCase();
-    return needle === ''
-      ? all
-      : all.filter((it) =>
-          (it.kind === 'file' ? it.file.name : it.tab.label).toLowerCase().includes(needle),
-        );
-  }, [rows, tombstones, query]);
-
-  const filesForFolder = (id: string): FileItem[] => [
-    ...filesInFolder(wsId, id),
-    ...uploadsIn(wsId, id).map((item) => uploadFileItem(item)),
-  ];
-
-  useEffect(() => {
-    setFolderId(folders[0]?.id ?? null);
-    setExpanded(folders.map((f) => f.id));
-    // folder set changes only when the workspace changes
-  }, [wsId]);
-
-  useEffect(() => {
-    setSelectedKey(rows[0]?.id ?? null);
-  }, [rows]);
-
-  const selected = items.find((it) => it.key === selectedKey) ?? null;
-  const open = (file: FileItem) => navigate(routes.file(wsId, file.id));
-
-  const onKey = (e: React.KeyboardEvent) => {
-    if (!items.length) return;
-    const i = Math.max(0, items.findIndex((it) => it.key === selectedKey));
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setSelectedKey(items[Math.min(items.length - 1, i + 1)]?.key ?? null);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setSelectedKey(items[Math.max(0, i - 1)]?.key ?? null);
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      setSelectedKey(items[0]?.key ?? null);
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      setSelectedKey(items[items.length - 1]?.key ?? null);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      setSelectedKey(null);
-    } else if (e.key === 'Enter' && selected?.kind === 'file') {
-      e.preventDefault();
-      open(selected.file);
-    }
-  };
-
-  if (!ws) return <EmptyState title="Workspace not found" hint="It may have been archived. Recently lists what you can still reach." />;
-
-  const ctx = `ws:${wsId}`;
-  const panel = !selected ? (
-    <EmptyState title="Nothing selected" hint="Choose a file in the list to see its details." />
-  ) : selected.kind === 'file' ? (
-    <FilePanel file={selected.file} onOpen={() => open(selected.file)} />
-  ) : (
-    <TombstonePanel tab={selected.tab} onDismiss={() => closeObjectTab(ctx, selected.tab.id)} />
-  );
-
-  return (
-    <WorkspaceLayout
-      wsId={wsId}
-      panelTitle="Details"
-      panelMeta={`${items.length} items`}
-      panel={panel}
-    >
-      <div className={s.crumbs}>
-        <Link className={s.crumbRoot} to={routes.workspace(wsId)}>
-          {ws.name}
-        </Link>
-        <IconChevron size={11} />
-        <span>{folders.find((f) => f.id === folderId)?.name ?? 'All files'}</span>
-        <span className={s.crumbTail}>· {items.length} items</span>
-        <div className={s.crumbsActions}>
-          <input
-            className={s.searchInput}
-            placeholder="Search files"
-            aria-label="Search files"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            data-file-search
-          />
-          <span className={s.viewToggle} role="group" aria-label="View">
-            <button
-              type="button"
-              className={[s.viewBtn, view === 'grid' ? s.viewBtnOn : ''].join(' ')}
-              aria-pressed={view === 'grid'}
-              onClick={() => setView('grid')}
-              data-view-grid
-            >
-              Grid
-            </button>
-            <button
-              type="button"
-              className={[s.viewBtn, view === 'list' ? s.viewBtnOn : ''].join(' ')}
-              aria-pressed={view === 'list'}
-              onClick={() => setView('list')}
-              data-view-list
-            >
-              List
-            </button>
-          </span>
-          <input
-            ref={uploadInput}
-            type="file"
-            multiple
-            accept=".pdf,.csv,.md,.parquet,.json,.png,.txt"
-            className={s.hiddenInput}
-            aria-label="Upload files to this browser"
-            data-file-upload-input
-            onChange={(e) => void upload(e.currentTarget.files)}
-          />
-          <Button
-            size="sm"
-            icon={<IconUpload size={13} />}
-            onClick={() => uploadInput.current?.click()}
-            title="Save files in this browser"
-            aria-describedby="files-limit"
-            data-file-upload
-          >
-            Upload
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled
-            title="Folder creation is not wired in this UI yet"
-            aria-describedby="files-limit"
-          >
-            New folder
-          </Button>
-          {!panelOpen ? (
-            <Button size="sm" variant="ghost" onClick={togglePanel}>
-              Show details
-            </Button>
-          ) : null}
-        </div>
-      </div>
-
-      <p className={g.limit} id="files-limit" role="status" data-file-upload-status>
-        {uploadMessage || 'Uploads are saved in this browser (IndexedDB); server sync is not wired.'}
-      </p>
-
-      <div className={s.body}>
-        <nav className={s.tree} aria-label="Folders" data-scroll-region="files-tree">
-          {folders.map((folder) => {
-            const count = filesForFolder(folder.id).length;
-            const isOpen = expanded.includes(folder.id);
-            const active = folder.id === folderId;
-            return (
-              <div key={folder.id}>
-                <div className={[s.treeRow, active ? s.treeActive : ''].join(' ')}>
-                  <button
-                    type="button"
-                    className={s.treeToggle}
-                    aria-expanded={isOpen}
-                    aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${folder.name}`}
-                    onClick={() =>
-                      setExpanded((v) =>
-                        v.includes(folder.id) ? v.filter((x) => x !== folder.id) : [...v, folder.id],
-                      )
-                    }
-                  >
-                    <span className={s.treeChevron} data-open={isOpen || undefined}>
-                      <IconChevron size={11} />
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={s.treeSelect}
-                    onClick={() => {
-                      setFolderId(folder.id);
-                      setExpanded((v) => (v.includes(folder.id) ? v : [...v, folder.id]));
-                    }}
-                    aria-current={active ? 'true' : undefined}
-                  >
-                    <IconFolder size={13} />
-                    <span className={s.treeName}>{folder.name}</span>
-                    <span className={s.treeCount}>{count}</span>
-                  </button>
-                </div>
-                {isOpen ? (
-                  <div className={s.treeChildren}>
-                    {filesForFolder(folder.id)
-                      .slice(0, 4)
-                      .map((file) => (
-                        <button
-                          key={file.id}
-                          type="button"
-                          className={[s.treeChild, file.id === selectedKey ? s.treeChildActive : ''].join(' ')}
-                          onClick={() => {
-                            setFolderId(folder.id);
-                            setSelectedKey(file.id);
-                          }}
-                          onDoubleClick={() => open(file)}
-                        >
-                          <span className={s.treeChildDot} />
-                          <span className={s.treeChildName}>{file.name}</span>
-                        </button>
-                      ))}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-          <p className={s.treeFoot}>
-            {filesIn(wsId).length + uploadsIn(wsId).length} files · {folders.length} folders
-          </p>
-        </nav>
-
-      {view === 'grid' ? (
-        items.length === 0 ? (
-          <EmptyState
-            title={query.trim() ? '没有匹配的文件' : 'This folder is empty'}
-            hint={query.trim() ? '换个关键词，或切回列表视图。' : 'No files yet.'}
-          />
-        ) : (
-          <ul className={s.grid} data-files-grid>
-            {items.map((item) =>
-              item.kind === 'file' ? (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    className={[s.gcard, item.key === selectedKey ? s.gcardOn : ''].join(' ')}
-                    data-file-card={item.file.id}
-                    aria-selected={item.key === selectedKey}
-                    onClick={() => setSelectedKey(item.key)}
-                    onDoubleClick={() => open(item.file)}
-                  >
-                    <ArtifactCover kind={item.file.kind} size="md" className={s.gthumb} />
-                    <span className={s.gname}>{item.file.name}</span>
-                    <span className={s.gmeta}>
-                      {item.file.size} · {item.file.updated}
-                    </span>
-                  </button>
-                </li>
-              ) : (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    className={[s.gcard, s.gcardTomb, item.key === selectedKey ? s.gcardOn : ''].join(' ')}
-                    data-tombstone="true"
-                    onClick={() => setSelectedKey(item.key)}
-                  >
-                    <ArtifactCover kind="txt" size="md" hue="clay" className={s.gthumb} />
-                    <span className={s.gname}>{item.tab.label}</span>
-                    <span className={s.gmeta}>deleted</span>
-                  </button>
-                </li>
-              ),
-            )}
-          </ul>
-        )
-      ) : (
-        <div
-          className={s.tableWrap}
-          tabIndex={0}
-          onKeyDown={onKey}
-          role="grid"
-          aria-label="Files"
-          data-scroll-region="files-table"
-        >
-          <div className={s.thead} role="row">
-            <span className={s.colName} role="columnheader">Name</span>
-            <span className={s.colSize} role="columnheader">Size</span>
-            <span className={s.colUpdated} role="columnheader">Updated</span>
-            <span className={s.colSource} role="columnheader">Source</span>
-            <span className={s.colUsed} role="columnheader">Used by</span>
-          </div>
-
-          {items.length === 0 ? (
-            <EmptyState
-              title="This folder is empty"
-              hint="No files yet."
-            />
-          ) : (
-            <div className={s.tbody} role="rowgroup">
-              {items.map((item) =>
-                item.kind === 'file' ? (
-                  <button
-                    key={item.key}
-                    type="button"
-                    role="row"
-                    aria-selected={item.key === selectedKey}
-                    className={[s.trow, item.key === selectedKey ? s.trowActive : ''].join(' ')}
-                    onClick={() => setSelectedKey(item.key)}
-                    onDoubleClick={() => open(item.file)}
-                  >
-                    <span className={s.colName} role="gridcell">
-                      <TypeGlyph kind={item.file.kind} />
-                      <span className={s.fileName}>{item.file.name}</span>
-                      {item.file.source.kind === 'produced' ? <Badge>{item.file.source.runLabel}</Badge> : null}
-                    </span>
-                    <span className={[s.colSize, s.mono].join(' ')} role="gridcell">
-                      {item.file.size}
-                    </span>
-                    <span className={[s.colUpdated, s.mono].join(' ')} role="gridcell">
-                      {item.file.updated}
-                    </span>
-                    <span className={[s.colSource, s.monoDim].join(' ')} role="gridcell">
-                      {sourceLabel(item.file)}
-                    </span>
-                    <span className={[s.colUsed, s.mono].join(' ')} role="gridcell">
-                      {item.file.usedBy.length}
-                    </span>
-                  </button>
-                ) : (
-                  <button
-                    key={item.key}
-                    type="button"
-                    role="row"
-                    aria-selected={item.key === selectedKey}
-                    data-tombstone="true"
-                    className={[s.trow, s.trowTombstone, item.key === selectedKey ? s.trowActive : ''].join(' ')}
-                    onClick={() => setSelectedKey(item.key)}
-                  >
-                    <span className={s.colName} role="gridcell">
-                      <TypeGlyph kind="txt" />
-                      <span className={s.fileName}>{item.tab.label}</span>
-                    </span>
-                    <span className={[s.colSize, s.mono].join(' ')} role="gridcell">—</span>
-                    <span className={[s.colUpdated, s.mono].join(' ')} role="gridcell">—</span>
-                    <span className={[s.colSource, s.monoDim].join(' ')} role="gridcell">—</span>
-                    <span className={[s.colUsed, s.mono].join(' ')} role="gridcell">deleted</span>
-                  </button>
-                ),
-              )}
-            </div>
-          )}
-        </div>
-        )}
-      </div>
-    </WorkspaceLayout>
   );
 }
 
@@ -496,6 +686,7 @@ export function FileDetailPage() {
   const { wsId = '', fileId = '' } = useParams();
   const navigate = useNavigate();
   const uploads = useUploads();
+  useFileFavorites();
   const upload = uploads.find((item) => item.id === fileId);
   const uploadUrl = useUploadObjectUrl(upload?.id);
 
@@ -515,17 +706,27 @@ export function FileDetailPage() {
     return <EmptyState title="File not found" hint="This tab stays open so you can see where it was." />;
   }
 
+  const fav = isFileFavorite(file.id);
+
   return (
-    <WorkspaceLayout wsId={wsId} panelTitle="Details" panel={<FilePanel file={file} onOpen={() => undefined} />}>
+    <WorkspaceLayout wsId={wsId} panelTitle="Details" panel={<FileDetailPanel file={file} />}>
       <div className={s.previewHead}>
         <div className={s.crumbs}>
           <button type="button" className={s.crumbLink} onClick={() => navigate(routes.files(wsId))}>
-            {ws.name}
+            Library
           </button>
           <IconChevron size={11} />
-          <span>{foldersIn(wsId).find((f) => f.id === file.folderId)?.name}</span>
-          <IconChevron size={11} />
           <span>{file.name}</span>
+          <div className={s.detailActions}>
+            <Button
+              size="sm"
+              variant={fav ? 'primary' : 'quiet'}
+              onClick={() => toggleFileFavorite(file.id)}
+              data-file-favorite-btn
+            >
+              {fav ? 'Favorited' : 'Favorite'}
+            </Button>
+          </div>
         </div>
         <h1 className={s.previewTitle}>{file.name}</h1>
         <p className={s.previewMeta}>
@@ -538,8 +739,12 @@ export function FileDetailPage() {
       ) : (
         <div className={s.sheetWrap}>
           <div className={s.sheet}>
-            <p className={s.sheetLine}>{upload ? 'This file is stored in this browser.' : 'No file bytes are stored in this build.'}</p>
-            <p className={s.sheetHint}>{upload ? 'This file type has no preview yet.' : 'No preview in this build.'}</p>
+            <p className={s.sheetLine}>
+              {upload ? 'This file is stored in this browser.' : 'No file bytes are stored in this build.'}
+            </p>
+            <p className={s.sheetHint}>
+              {upload ? 'This file type has no preview yet.' : 'No preview in this build.'}
+            </p>
             <div className={s.sheetRule} />
             <div className={s.sheetFields}>
               <Field label="Kind">{file.kind.toUpperCase()}</Field>

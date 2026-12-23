@@ -66,10 +66,10 @@ export function ArtifactLibrary() {
     <PlainLayout size="console">
       <header className={s.head}>
         <div className={s.headText}>
-          <p className={s.eyebrow}>LIBRARY</p>
+          <p className={s.eyebrow}>Library</p>
           <h1 className={s.title}>Artifacts</h1>
           <p className={s.sub}>
-            Prototype data; edits persist in this browser.
+            Durable outputs produced across chats, runs, and workspaces.
           </p>
         </div>
         <div className={s.headActions}>

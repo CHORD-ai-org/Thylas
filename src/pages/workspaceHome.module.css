@@ -35,11 +35,11 @@
    no stack sheet, no glow — a room, not the front page. */
 .console {
   overflow: hidden;
-  border-radius: var(--r-md);
+  border-radius: 16px;
   background: var(--bg-surface);
   box-shadow:
-    inset 0 0 0 1px var(--rim),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 0 0 1px var(--rim-strong),
+    var(--shadow-float);
 }
 
 .consoleHead {
@@ -181,8 +181,8 @@
   grid-template-columns: 1fr auto;
   gap: 8px 12px;
   align-items: center;
-  padding: 12px 16px 14px;
-  background: var(--bg-app);
+  padding: 14px 16px 16px;
+  background: var(--bg-elevated);
   box-shadow: inset 0 1px 0 var(--line);
 }
 
@@ -360,7 +360,7 @@
   gap: 8px;
   min-width: 0;
   padding: 10px 10px 12px;
-  border-radius: var(--r-md);
+  border-radius: 12px;
   background: var(--bg-surface);
   box-shadow: inset 0 0 0 1px var(--rim);
   transition:

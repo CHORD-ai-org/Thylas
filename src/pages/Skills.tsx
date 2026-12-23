@@ -20,31 +20,24 @@ import {
 import s from './skills.module.css';
 
 const STATUS_LABEL: Record<string, string> = {
-  referenced: '外部引用',
-  draft: '草稿',
-  ready: '已实战',
-  reused: '已复用',
-  blocked: '受阻',
+  referenced: 'Referenced',
+  draft: 'Draft',
+  ready: 'Ready',
+  reused: 'Reused',
+  blocked: 'Blocked',
 };
 
-/**
- * Skills page (REPO-PLAN P0-2/P0-3): the official catalog is vendored from
- * the upstream chord-ai-skills repo (`data/skills-catalog.json`), my skills
- * live in the local store. Toggles really enable and disable; a blocked skill
- * is visibly locked with its status as the reason. Card click expands the
- * SKILL.md detail inline — no modal. Visual spec: REPO-PLAN §9.
- */
 export function SkillsPage() {
   const state = useSkills();
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<string>('全部');
+  const [category, setCategory] = useState<string>('all');
   const [adding, setAdding] = useState(false);
   const [openName, setOpenName] = useState<string>('');
 
   const needle = query.trim().toLowerCase();
   const match = (name: string, description: string, cat: string) =>
     (needle === '' || name.toLowerCase().includes(needle) || description.toLowerCase().includes(needle)) &&
-    (category === '全部' || cat === category);
+    (category === 'all' || cat === category);
 
   const mine = useMemo(
     () => state.mine.filter((x) => match(x.name, x.description, x.category)),
@@ -60,21 +53,26 @@ export function SkillsPage() {
     <PlainLayout wide>
       <div className={s.page} data-skills-page>
         <header className={s.head}>
-          <h1 className={s.title}>技能</h1>
-          <span className={s.searchWrap}>
-            <IconSearch size={13} />
-            <input
-              className={s.search}
-              placeholder="搜索技能"
-              aria-label="搜索技能"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              data-skill-search
-            />
-          </span>
-          <Button size="sm" onClick={() => setAdding((v) => !v)} data-add-skill>
-            <IconPlus size={12} /> 添加技能
-          </Button>
+          <div className={s.headText}>
+            <h1 className={s.title}>Skills</h1>
+            <p className={s.sub}>Reusable capabilities enabled across your workspaces and coworkers.</p>
+          </div>
+          <div className={s.headActions}>
+            <span className={s.searchWrap}>
+              <IconSearch size={14} />
+              <input
+                className={s.search}
+                placeholder="Search skills…"
+                aria-label="Search skills"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                data-skill-search
+              />
+            </span>
+            <Button size="sm" variant="primary" icon={<IconPlus size={12} />} onClick={() => setAdding((v) => !v)} data-add-skill>
+              Add skill
+            </Button>
+          </div>
         </header>
 
         {adding ? (
@@ -88,14 +86,14 @@ export function SkillsPage() {
         ) : null}
 
         <section data-my-skills>
-          <SectionLabel>我的技能</SectionLabel>
+          <SectionLabel>My skills</SectionLabel>
           {mine.length === 0 ? (
             <EmptyState
-              title="尚无我的技能"
-              hint="创建你自己的技能来自动化重复工作"
+              title="No custom skills yet"
+              hint="Create your own skills to automate recurring work."
               action={
                 <Button size="sm" onClick={() => setAdding(true)} data-add-skill-empty>
-                  <IconPlus size={12} /> 添加技能
+                  <IconPlus size={12} /> Add skill
                 </Button>
               }
             />
@@ -110,9 +108,9 @@ export function SkillsPage() {
 
         <section data-official-skills>
           <div className={s.sectionHead}>
-            <SectionLabel>官方技能</SectionLabel>
+            <SectionLabel>Official catalog</SectionLabel>
             <span className={s.count}>
-              {official.length} 个技能 · {enabledCount} 个已启用
+              {official.length} skills · {enabledCount} enabled
               {enabledCount > 0 ? (
                 <>
                   {' · '}
@@ -122,16 +120,16 @@ export function SkillsPage() {
                     onClick={() => setAllEnabled(false)}
                     data-skill-disable-all
                   >
-                    全部禁用
+                    Disable all
                   </button>
                 </>
               ) : null}
             </span>
           </div>
 
-          <div className={s.cats} role="group" aria-label="分类">
-            {['全部', ...CATALOG_CATEGORIES.map((c) => c.id)].map((cat) => {
-              const label = cat === '全部' ? '全部' : CATALOG_CATEGORIES.find((c) => c.id === cat)?.label ?? cat;
+          <div className={s.cats} role="group" aria-label="Categories">
+            {['all', ...CATALOG_CATEGORIES.map((c) => c.id)].map((cat) => {
+              const label = cat === 'all' ? 'All' : CATALOG_CATEGORIES.find((c) => c.id === cat)?.label ?? cat;
               return (
                 <button
                   key={cat}
@@ -148,7 +146,7 @@ export function SkillsPage() {
           </div>
 
           {official.length === 0 ? (
-            <EmptyState title="没有匹配的技能" hint="换个关键词或分类。" />
+            <EmptyState title="No matching skills" hint="Try another keyword or category." />
           ) : (
             <ul className={s.grid}>
               {official.map((skill) => (
@@ -163,7 +161,7 @@ export function SkillsPage() {
             </ul>
           )}
           <p className={s.provenance}>
-            来源 chord-ai-skills（MIT）· 快照 {CATALOG_META.fetchedAt.slice(0, 10)} · commit{' '}
+            Source: chord-ai-skills (MIT) · snapshot {CATALOG_META.fetchedAt.slice(0, 10)} · commit{' '}
             {CATALOG_META.commit.slice(0, 7)}
           </p>
         </section>
@@ -188,9 +186,9 @@ function SkillToggle({
       type="button"
       role="switch"
       aria-checked={enabled}
-      aria-label={`${name} 启用`}
+      aria-label={`Enable ${name}`}
       disabled={blocked}
-      title={blocked ? 'status: blocked — 技能声明了未满足的依赖' : undefined}
+      title={blocked ? 'Blocked — this skill declares unmet dependencies' : undefined}
       className={[s.switch, enabled ? s.switchOn : ''].join(' ').trim()}
       onClick={onToggle}
       data-skill-toggle={name}
@@ -205,7 +203,7 @@ function MineCard({ skill }: { skill: MineSkill }) {
     <li className={s.card} data-skill-card={skill.name} data-enabled={skill.enabled || undefined}>
       <div className={s.cardTop}>
         <span className={s.cardIcon}>
-          <IconSkill size={13} />
+          <IconSkill size={14} />
         </span>
         <span className={s.cardName}>{skill.name}</span>
         <SkillToggle name={skill.name} enabled={skill.enabled} blocked={false} onToggle={() => toggleMine(skill.id)} />
@@ -214,7 +212,7 @@ function MineCard({ skill }: { skill: MineSkill }) {
       <div className={s.cardFoot}>
         <span className={s.cardCat}>{skill.category}</span>
         <button type="button" className={s.link} onClick={() => removeSkill(skill.id)} data-skill-remove={skill.name}>
-          删除
+          Remove
         </button>
       </div>
     </li>
@@ -244,7 +242,7 @@ function OfficialCard({
           data-skill-open={skill.name}
         >
           <span className={s.cardIcon}>
-            <IconSkill size={13} />
+            <IconSkill size={14} />
           </span>
           <span className={s.cardName}>{skill.name}</span>
         </button>
@@ -256,7 +254,7 @@ function OfficialCard({
           {STATUS_LABEL[skill.status] ?? skill.status}
         </span>
         <a className={s.link} href={repoUrlFor(skill.path)} target="_blank" rel="noreferrer">
-          来源
+          Source
         </a>
       </div>
       {open ? <SkillDetail skill={skill} /> : null}
@@ -264,14 +262,13 @@ function OfficialCard({
   );
 }
 
-/** SKILL.md body rendered as plain sections — no markdown dependency. */
 function SkillDetail({ skill }: { skill: OfficialSkill }) {
   const [body, setBody] = useState<string | null>(null);
   const [error, setError] = useState('');
   if (body === null && error === '') {
     void import('../data/skills-bodies.json')
       .then((mod) => setBody((mod.default as Record<string, string>)[skill.name] ?? ''))
-      .catch(() => setError('正文快照未能载入。'));
+      .catch(() => setError('Could not load skill documentation.'));
   }
   const sections = (body ?? '')
     .split(/\n(?=## )/)
@@ -298,7 +295,7 @@ function SkillDetail({ skill }: { skill: OfficialSkill }) {
       {error !== '' ? (
         <p className={s.detailNote}>{error}</p>
       ) : body === null ? (
-        <p className={s.detailNote}>载入正文…</p>
+        <p className={s.detailNote}>Loading details…</p>
       ) : (
         sections.map((sec) => (
           <div key={sec.heading} className={s.detailSection}>
@@ -320,7 +317,7 @@ function AddSkillForm({
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('我的');
+  const [category, setCategory] = useState('Custom');
   return (
     <form
       className={s.form}
@@ -331,35 +328,35 @@ function AddSkillForm({
         onCreate({ name, description, category });
       }}
     >
-      <SectionLabel>新技能</SectionLabel>
+      <SectionLabel>New skill</SectionLabel>
       <input
         className={s.formInput}
-        placeholder="名称"
-        aria-label="技能名称"
+        placeholder="Skill name"
+        aria-label="Skill name"
         value={name}
         onChange={(e) => setName(e.target.value)}
         data-add-skill-name
       />
       <input
         className={s.formInput}
-        placeholder="一句话说明它自动化什么"
-        aria-label="技能描述"
+        placeholder="One-line summary of what it automates"
+        aria-label="Skill description"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
       <input
         className={s.formInput}
-        placeholder="分类"
-        aria-label="分类"
+        placeholder="Category"
+        aria-label="Category"
         value={category}
         onChange={(e) => setCategory(e.target.value)}
       />
       <div className={s.formActions}>
         <Button size="sm" onClick={onDone} variant="ghost" type="button">
-          取消
+          Cancel
         </Button>
         <Button size="sm" variant="primary" type="submit" data-add-skill-submit>
-          创建
+          Create
         </Button>
       </div>
     </form>

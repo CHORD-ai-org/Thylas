@@ -23,9 +23,8 @@
 .stage {
   position: relative;
   overflow: hidden;
-  /* A desk tone, not the page tone: the sheet has to read as an object on a
-     surface, and in the white palette both would otherwise be #FFFFFF. */
-  background: color-mix(in srgb, var(--ink) 4%, var(--bg-app));
+  /* A desk tone harmonized with the app's --bg-paper ground. */
+  background: var(--bg-paper);
 }
 
 /* ---- the sheet ---------------------------------------------------------- */

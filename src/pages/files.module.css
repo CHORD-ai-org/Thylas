@@ -1,198 +1,436 @@
-.page {
-  height: 100%;
-}
+/* Material Library (W1-2) — dark full-width square card grid matching founder
+   reference screenshot & material-library-replan.md, harmonized with /chat's
+   quiet single-canvas craft across dark, warm, and light themes. */
 
-.crumbs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 52px;
-  padding: 0 var(--s4);
-  font: var(--t-meta);
-  color: var(--ink-3);
-  flex: 0 0 auto;
-}
-
-.crumbRoot {
-  color: var(--ink);
-  font: var(--t-ui-strong);
-}
-
-.crumbLink {
-  font: var(--t-ui-strong);
-  color: var(--ink);
-}
-
-.crumbLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.crumbTail {
-  margin-left: 6px;
-  font: var(--t-mono-s);
-  color: var(--ink-3);
-}
-
-.crumbsActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-/* ---- body: tree + table ---- */
-
-.body {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-}
-
-.tree {
-  width: 208px;
-  flex: 0 0 auto;
-  padding: var(--s3) 8px;
-  border-right: 1px solid var(--line);
-  overflow: auto;
-}
-
-/* The row is a container, not a button: the chevron and the folder are two
-   sibling controls. Expanding must never select, and no span carries a click. */
-.treeRow {
-  composes: focusInside from '../styles/grammar.module.css';
-  display: flex;
-  align-items: center;
-  height: 28px;
-  border-radius: var(--r-chip);
-  color: var(--ink-2);
-  font: var(--t-ui);
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
-.treeRow:hover {
-  background: var(--tint-hover);
-  color: var(--ink);
+.libraryPage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 18px 24px 40px;
+  overflow-y: auto;
+  background: var(--bg-paper);
 }
 
-.treeActive {
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--ink);
-  font: var(--t-ui-strong);
+/* ---- top toolbar ---------------------------------------------------------- */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  flex: 0 0 auto;
 }
 
-.treeToggle {
+.title {
+  font: var(--t-page);
+  letter-spacing: var(--track-page);
+  color: var(--ink);
+  margin: 0;
+}
+
+.toolbarControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.menuAnchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.viewGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.iconCtrl {
+  composes: focusInside from '../styles/grammar.module.css';
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 auto;
-  border-radius: var(--r-chip);
-  color: var(--ink-3);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--ink-2);
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
-.treeToggle:hover {
-  background: var(--bg-surface);
+.iconCtrl:hover {
+  background: var(--tint-hover);
   color: var(--ink);
 }
 
-/* The folder's name-button sits beside the disclosure, not inside it: it owns
-   the hover the row only tints. */
-.treeSelect {
+.iconCtrlOn {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+
+.searchPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  color: var(--ink-3);
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.searchPill:focus-within {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink-2);
+}
+
+.searchInput {
+  border: 0;
+  background: transparent;
+  font: var(--t-ui);
+  color: var(--ink);
+  width: 170px;
+}
+
+.searchInput:focus {
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--ink-3);
+}
+
+/* Primary New split pill (clean high-craft focal button) */
+.newSplit {
+  display: inline-flex;
+  align-items: stretch;
+  height: 34px;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--bg-app);
+}
+
+.newMain {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px 0 16px;
+  font: var(--t-ui-strong);
+  color: inherit;
+}
+
+.newMain:hover,
+.newCaret:hover {
+  opacity: 0.88;
+}
+
+.newCaret {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px 0 4px;
+  color: inherit;
+}
+
+/* ---- floating menus ------------------------------------------------------- */
+
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 210px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--bg-float);
+  box-shadow: var(--shadow-float);
+  z-index: var(--z-overlay);
+}
+
+.popoverLeft {
+  right: auto;
+  left: 0;
+}
+
+.popoverTitle {
+  font: var(--t-caption);
+  font-weight: 500;
+  color: var(--ink-3);
+  padding: 2px 4px 6px;
+}
+
+.popoverPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.miniPill {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  font: var(--t-caption);
+  color: var(--ink-2);
+  background: var(--bg-surface);
+}
+
+.miniPill:hover {
+  color: var(--ink);
+  background: var(--bg-elevated);
+}
+
+.miniPillOn {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.menuRow {
+  composes: focusInside from '../styles/grammar.module.css';
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0 6px 0 0;
-  color: inherit;
-  font: inherit;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  font: var(--t-ui);
+  color: var(--ink-2);
   text-align: left;
 }
 
-.treeChevron {
-  display: inline-flex;
-  color: var(--ink-3);
-  transition: transform var(--dur-fast) var(--ease);
+.menuRow:hover:not(:disabled) {
+  background: var(--tint-hover);
+  color: var(--ink);
 }
 
-.treeChevron[data-open] {
-  transform: rotate(90deg);
+.menuRow:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
-.treeName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.treeCount {
+.menuHint {
   margin-left: auto;
   font: var(--t-mono-s);
   color: var(--ink-3);
 }
 
-.treeChildren {
-  display: flex;
-  flex-direction: column;
-  padding: 1px 0 4px 26px;
+.menuCheck {
+  margin-left: auto;
+  color: var(--ok);
+  display: inline-flex;
 }
 
-.treeChild {
+/* ---- five filter chips ---------------------------------------------------- */
+
+.chipRow {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: var(--r-chip);
-  color: var(--ink-2);
-  font: var(--t-caption);
-  white-space: nowrap;
+  min-height: 44px;
+  margin-top: 4px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
 }
 
-.treeChild:hover {
+.filterChip {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  font: var(--t-ui);
+  color: var(--ink-2);
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.filterChip:hover {
   background: var(--tint-hover);
   color: var(--ink);
 }
 
-.treeChildActive {
-  background: var(--accent-weak);
+.filterChipOn {
+  background: var(--bg-elevated);
   color: var(--ink);
+  font: var(--t-ui-strong);
 }
 
-.treeChildDot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--ink-3);
+.uploadToast {
+  margin-left: auto;
+  font: var(--t-caption);
+  color: var(--ink-2);
+}
+
+/* ---- square card grid ----------------------------------------------------- */
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+  gap: 12px;
+}
+
+.grid[data-size='sm'] {
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+}
+
+.grid[data-size='lg'] {
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+}
+
+.grid:focus {
+  outline: none;
+}
+
+.cardWrap {
+  position: relative;
+  border-radius: 12px;
+}
+
+.cardWrapSelected .card {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.card {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.card:hover {
+  background: var(--bg-elevated);
+}
+
+.cardImage {
+  padding: 0;
+}
+
+.cardPhoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 32px 0 12px;
+  min-width: 0;
+}
+
+.cardDot {
+  font: var(--t-mono-s);
+  font-size: 9.5px;
+  font-weight: 600;
   flex: 0 0 auto;
 }
 
-.treeChildName {
+.cardName {
+  font: var(--t-caption);
+  color: var(--ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.treeFoot {
-  margin-top: var(--s4);
-  padding: 0 6px;
-  font: var(--t-mono-s);
-  color: var(--ink-3);
+.card:hover .cardName {
+  color: var(--ink);
 }
+
+.cardCenter {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coverGlyph {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.coverGlyphLabel {
+  font: var(--t-mono-s);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.cardStar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--ink-3);
+  background: color-mix(in srgb, var(--bg-paper) 72%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.cardWrap:hover .cardStar,
+.cardWrap:focus-within .cardStar,
+.cardStarOn {
+  opacity: 1;
+}
+
+.cardStarOn {
+  color: var(--accent);
+}
+
+.cardStar:hover {
+  color: var(--ink);
+}
+
+.emptyWrap {
+  padding: 24px 4px;
+}
+
+/* ---- list view ------------------------------------------------------------ */
 
 .tableWrap {
-  flex: 1;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  overflow: auto;
-  container-type: inline-size;
 }
-
 
 .thead {
   composes: tableHead from '../styles/grammar.module.css';
-  grid-template-columns: minmax(140px, 1fr) 58px 74px 100px 56px;
+  grid-template-columns: minmax(220px, 1fr) 70px 84px 96px 120px 150px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 10px;
 }
 
 .tbody {
@@ -204,429 +442,203 @@
   composes: focusInside from '../styles/grammar.module.css';
   composes: rowState from '../styles/grammar.module.css';
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) 58px 74px 100px 56px;
+  grid-template-columns: minmax(220px, 1fr) 70px 84px 96px 120px 150px;
+  gap: 12px;
   align-items: center;
-  width: 100%;
-  height: var(--h-row);
-  padding: 0 var(--s4);
+  min-height: var(--row-h);
+  padding: 0 10px;
   border-bottom: 1px solid var(--line);
-  color: var(--ink-2);
-  /* Table ramp frozen at 13/20 (SP-04a: rows 32px budget) — the roomier
-     reading scale stays on cards and prose (visual-refresh T1). */
-  font: var(--t-ui-table);
   text-align: left;
 }
 
-
-.trowActive {
-  color: var(--ink);
-}
-
-/* The selected row keeps its state on the inset, like the hover. */
-.trowActive::before {
-  background: var(--accent-weak);
-}
-
-/* A deleted file whose tab is still open. The tab owns dismissal, so the row
-   can never outlive it. */
-.trowTombstone {
-  border-left: 2px dashed var(--line-strong);
-  opacity: 0.55;
-}
-
 .colName {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  overflow: hidden;
 }
 
 .fileName {
-  font: var(--t-ui-table-strong);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: var(--t-ui);
   color: var(--ink);
-}
-
-.colSize,
-.colUsed {
-  text-align: right;
-  padding-right: var(--s3);
-}
-
-.colUsed {
-  padding-right: 0;
-}
-
-.colUpdated,
-.colSource {
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.colKind,
+.colSize,
+.colUpdated,
+.colFolder,
+.colSource {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mono {
-  font: var(--t-mono);
-  font-variant-numeric: tabular-nums;
+  font: var(--t-mono-s);
   color: var(--ink-2);
 }
 
 .monoDim {
-  font: var(--t-mono);
-  font-variant-numeric: tabular-nums;
+  font: var(--t-mono-s);
   color: var(--ink-3);
 }
 
-/* ---- panel ---- */
+/* ---- detail page & side panel --------------------------------------------- */
+
+.previewHead {
+  padding: 18px 28px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-caption);
+  color: var(--ink-3);
+}
+
+.crumbLink {
+  color: var(--ink-2);
+}
+
+.crumbLink:hover {
+  color: var(--ink);
+}
+
+.detailActions {
+  margin-left: auto;
+}
+
+.previewTitle {
+  margin: 10px 0 4px;
+  font: var(--t-page);
+  color: var(--ink);
+}
+
+.previewMeta {
+  font: var(--t-mono-s);
+  color: var(--ink-3);
+}
+
+.sheetWrap {
+  padding: 28px;
+}
+
+.sheet {
+  max-width: var(--w-sheet);
+  padding: 22px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.sheetLine {
+  font: var(--t-ui-strong);
+  color: var(--ink);
+}
+
+.sheetHint {
+  margin-top: 4px;
+  font: var(--t-meta);
+  color: var(--ink-2);
+}
+
+.sheetRule {
+  height: 1px;
+  background: var(--line);
+  margin: 16px 0;
+}
+
+.sheetFields {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
 .panelInner {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: 16px;
 }
 
 .panelTitleRow {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
 }
 
 .panelName {
-  font: var(--t-section);
+  font: var(--t-ui-strong);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .panelFields {
   display: flex;
   flex-direction: column;
-  padding: var(--s2) 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.panelActions {
-  display: flex;
-  gap: 6px;
+  gap: 2px;
 }
 
 .panelSection {
-  margin-top: var(--s4);
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .panelSectionHead {
-  composes: label from '../styles/grammar.module.css';
+  display: flex;
+  justify-content: space-between;
+  font: var(--t-caption);
+  color: var(--ink-2);
 }
 
 .panelCount {
-  margin-left: auto;
   font: var(--t-mono-s);
   color: var(--ink-3);
 }
 
+.panelQuiet {
+  font: var(--t-caption);
+  color: var(--ink-3);
+}
+
 .refList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 4px;
 }
 
 .refRow {
   display: flex;
-  align-items: baseline;
-  gap: 7px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-  font: var(--t-ui);
+  align-items: center;
+  gap: 8px;
+  font: var(--t-caption);
+  color: var(--ink-2);
 }
 
 .refKind {
   display: inline-flex;
-  width: 12px;
   color: var(--ink-3);
-  flex: 0 0 auto;
 }
 
 .refLabel {
-  flex: 1;
-  min-width: 0;
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--ink);
+  flex: 1;
 }
 
 .refMeta {
   font: var(--t-mono-s);
   color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.panelQuiet {
-  margin-top: 8px;
-  font: var(--t-caption);
-  line-height: 16px;
-  color: var(--ink-3);
-}
-
-/* ---- preview ---- */
-
-.previewHead {
-  padding: var(--s4) var(--s8) var(--s4);
-  border-bottom: 1px solid var(--line);
-}
-
-.previewHead .crumbs {
-  padding: 0;
-  height: auto;
-  margin-bottom: var(--s4);
-  border: 0;
-}
-
-.previewTitle {
-  font: var(--t-page);
-  letter-spacing: var(--track-display);
-  overflow-wrap: anywhere;
-}
-
-.previewMeta {
-  margin-top: 6px;
-  font: var(--t-mono);
-  color: var(--ink-2);
-}
-
-.sheetWrap {
-  padding: var(--s8);
-  display: flex;
-  justify-content: center;
-}
-
-.sheet {
-  width: 100%;
-  max-width: var(--w-sheet);
-  padding: var(--s8);
-  border: 1px solid var(--line);
-  border-radius: var(--r-surface);
-  background: var(--bg-surface);
-}
-
-.sheetLine {
-  font: var(--t-read);
-}
-
-.sheetHint {
-  margin-top: 8px;
-  font: var(--t-ui);
-  color: var(--ink-2);
-  max-width: 52ch;
-}
-
-.sheetRule {
-  height: 1px;
-  margin: var(--s6) 0 var(--s3);
-  background: var(--line);
-}
-
-.sheetFields {
-  display: flex;
-  flex-direction: column;
-}
-
-/* When the panel is open at 1280 the table has ~512px. Source is the first
-   column to go: it is derivable from the row's badge, the name is not. */
-@container (max-width: 640px) {
-  .thead,
-  .trow {
-    grid-template-columns: minmax(140px, 1fr) 58px 74px 56px;
-  }
-
-  .colSource {
-    display: none;
-  }
-}
-
-/* Measured at an 1180 viewport with the 340px panel open: the table is 392px.
-   At this size the numeric cells also step down to the 11px mono token and stay
-   on one line — 12px mono made "1.2 GB" wrap. Both changes give the name column
-   back enough room that a 20-character file name is readable. */
-@container (max-width: 430px) {
-  .thead,
-  .trow {
-    grid-template-columns: minmax(140px, 1fr) 48px 62px 54px;
-    padding-left: var(--s2);
-    padding-right: var(--s2);
-  }
-
-  .thead > * {
-    white-space: nowrap;
-  }
-
-  .colName {
-    gap: 6px;
-  }
-
-  .mono {
-    font: var(--t-mono-s);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .colSize,
-  .colUsed {
-    padding-right: 4px;
-  }
-}
-
-/* Pressed. The 1px travel is global (base.css); the tint is local because
-   only the surface knows what its hover already looks like. */
-.treeRow:active {
-  background: var(--tint-sel);
-}
-
-/* Pressed. The 1px travel is global (base.css); the tint is local because
-   only the surface knows what its hover already looks like. */
-.treeToggle:active {
-  background: var(--tint-sel);
-  color: var(--ink);
-}
-
-/* Pressed. The 1px travel is global (base.css); the tint is local because
-   only the surface knows what its hover already looks like. */
-.treeChild:active {
-  background: var(--tint-sel);
-}
-
-.treeSelect:hover {
-  color: var(--ink);
-}
-
-.treeSelect:active {
-  color: var(--ink);
-}
-
-
-
-/* ---- materials grid (P0-3): thumbnail cards + list switch ---- */
-
-.grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  /* 208px is the smallest width at which a cover still reads as a material
-     rather than a colour chip: below it the table lines stop being a table. */
-  grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
-  gap: 16px;
-  width: 100%;
-}
-
-/* A file card is a cover plus two lines. The cover is the object; the text is
-   its caption. Nothing else on the card competes with it. */
-.gcard {
-  composes: focusInside from '../styles/grammar.module.css';
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  text-align: left;
-  transition:
-    background var(--dur-base) var(--ease),
-    box-shadow var(--dur-base) var(--ease);
-}
-
-.gcard:hover {
-  background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
-}
-
-/* Selected: one accent ring, 2px, no fill change — the object stays an object. */
-.gcardOn,
-.gcardOn:hover {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.gcardTomb {
-  opacity: 0.55;
-}
-
-.gthumb {
-  display: block;
-  width: 100%;
-}
-
-.gname {
-  padding: 0 2px;
-  font: var(--t-ui-strong);
-  letter-spacing: -0.004em;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gmeta {
-  padding: 0 2px;
-  margin-top: -8px;
-  font: var(--t-meta);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-3);
-}
-
-.hiddenInput {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.searchInput {
-  height: var(--control-h);
-  width: 200px;
-  padding: 0 12px;
-  border-radius: var(--r-sm);
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  font: var(--t-ui);
-  color: var(--ink);
-  transition: box-shadow var(--dur-base) var(--ease);
-}
-
-.searchInput:focus {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 1px var(--accent),
-    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
-}
-
-.viewToggle {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--r-sm);
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
-}
-
-.viewBtn {
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 7px;
-  font: var(--t-meta);
-  color: var(--ink-3);
-  background: transparent;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-}
-
-.viewBtn:hover {
-  color: var(--ink);
-}
-
-.viewBtnOn {
-  background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  color: var(--ink);
-  font-weight: 500;
 }

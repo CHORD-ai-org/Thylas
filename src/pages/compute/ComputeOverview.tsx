@@ -113,7 +113,7 @@ export function ComputeOverview() {
                 <span className={s.tileMark}><BackendMark backend={c} size="sm" /></span>
                 <span className={s.tileName}>{c.name}</span>
                 <span className={s.tileBlurb}>{c.blurb}</span>
-                <span className={s.tileMeta}>{c.configured ? 'Configuration saved' : 'No flow to open'}</span>
+                <span className={s.tileMeta}>{c.configured ? 'Configuration saved' : 'Not configured'}</span>
                 {c.configured ? (
                   <Link className={s.tileAction} to={`${routes.computeAddBackend()}?type=${c.type}`}>
                     Set up <span aria-hidden>→</span>

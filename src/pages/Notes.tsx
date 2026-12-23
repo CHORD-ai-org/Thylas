@@ -6,11 +6,11 @@ import { buildBacklinks, outgoing } from '../lib/markdown/backlinks';
 import { getWorkspace } from '../data/selectors';
 import { createNote, getNoteById, removeNote, renameNote, saveNote, useNotes } from '../state/notes';
 import { isBookmarked, toggleBookmark, useBookmarks } from '../state/bookmarks';
-import { setNotesView, toggleNotesPanel, useNotesUi } from '../state/notesUi';
+import { setNotesView, useNotesUi, type NotesView } from '../state/notesUi';
 import type { Note } from '../data/types';
 import { useApp, useRegisterTab } from '../state/app';
 import { Button, EmptyState, Field } from '../components/ui';
-import { IconBookmark, IconPlus, IconSearch, IconFiles } from '../components/icons';
+import { IconChevron, IconPanel, IconPlus, IconSearch } from '../components/icons';
 import { TabStrip } from '../shell/TabStrip';
 import { ContextPanel } from '../shell/ContextPanel';
 import { NoteReader } from './notes/NoteReader';
@@ -29,30 +29,36 @@ function scopeLabel(note: Note): string {
 
 const scopeOf = (note: Note): string => (note.scope === 'personal' ? 'personal' : (note.wsId ?? ''));
 
+function excerptOf(body: string): string {
+  const first = body
+    .split('\n')
+    .map((line) => line.replace(/^#+\s*/, '').trim())
+    .find((line) => line.length > 0 && !line.startsWith('```'));
+  if (!first) return 'Empty note';
+  return first.length > 120 ? `${first.slice(0, 118).trimEnd()}…` : first;
+}
+
 const SAVE_IDLE = 800;
 const SEARCH_IDLE = 200;
 
 export function NotesPage() {
   const { noteId } = useParams();
   const navigate = useNavigate();
-  const { panelOpen, markDirty } = useApp();
+  const { panelOpen, togglePanel, markDirty } = useApp();
   const all = useNotes();
   useBookmarks();
   const ui = useNotesUi();
   const [scope, setScope] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
-  /* The Search view owns its own term: typing there must not filter the Files
-     list out from under the user. */
   const [findQuery, setFindQuery] = useState('');
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const switcherRef = useRef<HTMLDivElement | null>(null);
 
   const note = noteId ? all.find((n) => n.id === noteId) : undefined;
 
   useRegisterTab('notes', note ? { type: 'note', label: note.title, path: routes.note(note.id) } : null);
 
-  /* Writing state. The editor owns the document; this component owns the
-     promise that it reaches storage, which is the only irreversible failure
-     in the product. */
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [saved, setSaved] = useState<'clean' | 'dirty' | 'saved' | 'conflict'>('clean');
@@ -63,9 +69,6 @@ export function NotesPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const timer = useRef<number | null>(null);
   const editor = useRef<NoteEditorHandle | null>(null);
-  /* The version this editing session started from. Comparing against the
-     *latest* stored version would always succeed — that is how a conflict
-     detector silently becomes an overwrite. */
   const baseVersion = useRef(0);
 
   const scopes = useMemo(() => {
@@ -78,6 +81,25 @@ export function NotesPage() {
     return () => window.clearTimeout(handle);
   }, [query]);
 
+  /* Close the floating switcher on outside click or Escape. */
+  useEffect(() => {
+    if (!switcherOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
+        setSwitcherOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSwitcherOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [switcherOpen]);
+
   const needle = debounced.trim().toLowerCase();
   const visible = all.filter((n) => {
     if (scope !== 'all' && scopeOf(n) !== scope) return false;
@@ -86,8 +108,22 @@ export function NotesPage() {
   });
 
   const findNeedle = findQuery.trim().toLowerCase();
-  const searchResults = findNeedle === '' ? [] : all.filter((n) =>
-    n.title.toLowerCase().includes(findNeedle) || n.body.toLowerCase().includes(findNeedle));
+  const searchResults =
+    findNeedle === ''
+      ? []
+      : all.filter(
+          (n) => n.title.toLowerCase().includes(findNeedle) || n.body.toLowerCase().includes(findNeedle),
+        );
+
+  const bookmarked = all.filter((n) => isBookmarked(n.id));
+  const indexList =
+    ui.view === 'bookmarks'
+      ? bookmarked.filter((n) => {
+          if (scope !== 'all' && scopeOf(n) !== scope) return false;
+          if (needle === '') return true;
+          return n.title.toLowerCase().includes(needle) || n.body.toLowerCase().includes(needle);
+        })
+      : visible;
 
   const store = (id: string) => getNoteById(id);
 
@@ -112,7 +148,6 @@ export function NotesPage() {
     } else {
       setConflict(result.theirs);
       setSaved('conflict');
-      /* Still unsaved: the tab must keep asking. */
       markDirty(routes.note(id), true);
     }
   };
@@ -160,7 +195,6 @@ export function NotesPage() {
     setTitleError(null);
   };
 
-  /* One prompt while anything is unsaved, and none when it is not. */
   const unsaved = editing && note ? draft !== note.body : false;
   useEffect(() => {
     if (!unsaved) return;
@@ -182,6 +216,7 @@ export function NotesPage() {
     if (editing && note) flush(note.id, draft);
     setEditing(false);
     setConfirmDelete(false);
+    setSwitcherOpen(false);
     navigate(routes.note(id));
   };
 
@@ -195,6 +230,7 @@ export function NotesPage() {
           ? { scope: note.scope, ...(note.wsId === undefined ? {} : { wsId: note.wsId }), title }
           : { scope: 'personal', title },
     );
+    setSwitcherOpen(false);
     navigate(routes.note(created.id));
     baseVersion.current = created.version;
     setEditing(true);
@@ -211,8 +247,6 @@ export function NotesPage() {
     navigate(routes.notes());
   };
 
-  /* Arrow keys move between rows: a list of six buttons should not cost six
-     Tabs (audit A8). */
   const onListKeys = (e: React.KeyboardEvent<HTMLUListElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const rows = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-note-row]')];
@@ -222,6 +256,18 @@ export function NotesPage() {
     const next = e.key === 'ArrowDown' ? Math.min(rows.length - 1, at + 1) : Math.max(0, at - 1);
     rows[next]?.focus();
   };
+
+  /* Ctrl/Cmd + Shift + B toggles the Notes switcher popover when reading a note. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setSwitcherOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const backlinkIds = note ? (buildBacklinks(all).get(note.id) ?? []) : [];
   const incoming = backlinkIds
@@ -251,25 +297,8 @@ export function NotesPage() {
     ? `No note matches “${debounced.trim()}” in ${scope === 'all' ? 'any scope' : (getWorkspace(scope)?.name ?? 'Personal')}.`
     : 'No note in this scope yet.';
 
-  /* Ctrl/Cmd + Shift + B toggles this panel. Ctrl+\ already belongs to the
-     global rail — sharing it would move both surfaces at once. */
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'b') {
-        e.preventDefault();
-        toggleNotesPanel();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  const bookmarked = all.filter((n) => isBookmarked(n.id));
-
-  /** One row grammar for every sidebar view. The row stays a button — arrow
-      keys, tab order and the e2e journey all depend on `data-note-row`. */
-  const noteRows = (list: Note[], _unused?: undefined) => (
-    <ul className={s.noteList} onKeyDown={onListKeys} aria-label="Note list">
+  const renderPopoverRows = (list: Note[], emptyText: string) => (
+    <ul className={s.popoverList} onKeyDown={onListKeys} aria-label="Note list">
       {list.map((n, i) => (
         <li key={n.id} className={s.noteRowWrap}>
           <button
@@ -281,7 +310,9 @@ export function NotesPage() {
             onClick={() => openNote(n.id)}
           >
             <span className={s.noteRowTitle}>{n.title}</span>
-            <span className={s.noteRowMeta}>{scopeLabel(n)} · {relativeTime(n.updatedAt)}</span>
+            <span className={s.noteRowMeta}>
+              {scopeLabel(n)} · {relativeTime(n.updatedAt)}
+            </span>
           </button>
           <button
             type="button"
@@ -294,127 +325,153 @@ export function NotesPage() {
           </button>
         </li>
       ))}
-      {list.length === 0 ? <li className={s.listEmpty}>{emptyMessage}</li> : null}
+      {list.length === 0 ? <li className={s.listEmpty}>{emptyText}</li> : null}
     </ul>
   );
+
+  const switcherTabs: { id: NotesView; label: string }[] = [
+    { id: 'files', label: 'All' },
+    { id: 'search', label: 'Search' },
+    { id: 'bookmarks', label: `Bookmarks${bookmarked.length ? ` (${bookmarked.length})` : ''}` },
+  ];
 
   return (
     <>
       <TabStrip ctx="notes" variant="notes" />
       <div className={s.body}>
-        <nav className={s.navRail} aria-label="Notes sidebar" data-notes-rail>
-          <button
-            type="button"
-            className={[s.navBtn, ui.view === 'files' ? s.navBtnOn : ''].join(' ')}
-            aria-label="Files"
-            aria-pressed={ui.view === 'files'}
-            title="Files"
-            onClick={() => setNotesView('files')}
-            data-notes-view="files"
-          >
-            <IconFiles size={15} />
-          </button>
-          <button
-            type="button"
-            className={[s.navBtn, ui.view === 'search' ? s.navBtnOn : ''].join(' ')}
-            aria-label="Search"
-            aria-pressed={ui.view === 'search'}
-            title="Search"
-            onClick={() => setNotesView('search')}
-            data-notes-view="search"
-          >
-            <IconSearch size={15} />
-          </button>
-          <button
-            type="button"
-            className={[s.navBtn, ui.view === 'bookmarks' ? s.navBtnOn : ''].join(' ')}
-            aria-label="Bookmarks"
-            aria-pressed={ui.view === 'bookmarks'}
-            title="Bookmarks"
-            onClick={() => setNotesView('bookmarks')}
-            data-notes-view="bookmarks"
-          >
-            <IconBookmark size={15} />
-          </button>
-          <button
-            type="button"
-            className={s.navCollapse}
-            aria-label={ui.collapsed ? 'Expand notes panel' : 'Collapse notes panel'}
-            aria-expanded={!ui.collapsed}
-            title="Toggle sidebar (Ctrl+\)"
-            onClick={toggleNotesPanel}
-            data-notes-toggle
-          >
-            {ui.collapsed ? '»' : '«'}
-          </button>
-        </nav>
-
-        {!ui.collapsed ? (
-          <div className={s.list} aria-label="Notes" data-scroll-region="notes-list" data-notes-panel>
-            {ui.view === 'files' ? (
-              <>
-                <div className={s.listHead}>
-                  <h2 className={s.listTitle}>Notes</h2>
-                  <Button size="sm" variant="ghost" icon={<IconPlus size={12} />} onClick={() => addNote()} aria-label="New note">
-                    New
-                  </Button>
-                </div>
-                <input
-                  className={s.search}
-                  type="search"
-                  value={query}
-                  placeholder="Search titles and text…"
-                  aria-label="Search notes"
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); }}
-                />
-                <div className={s.filters}>
-                  {scopes.map((id) => (
-                    <button key={id} type="button" className={[s.filter, scope === id ? s.filterOn : ''].join(' ')} aria-pressed={scope === id} onClick={() => setScope(id)}>
-                      {id === 'all' ? 'All' : id === 'personal' ? 'Personal' : (getWorkspace(id)?.name ?? id)}
-                    </button>
-                  ))}
-                </div>
-                {noteRows(visible, undefined)}
-                <p className={s.listFoot}>{visible.length} of {all.length} notes</p>
-              </>
-            ) : null}
-
-            {ui.view === 'search' ? (
-              <>
-                <div className={s.listHead}><h2 className={s.listTitle}>Search</h2></div>
-                <input
-                  className={s.search}
-                  type="search"
-                  value={findQuery}
-                  placeholder="Titles and text…"
-                  aria-label="Find in notes"
-                  onChange={(e) => setFindQuery(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Escape') setFindQuery(''); }}
-                />
-                {findQuery.trim() !== '' ? noteRows(searchResults, undefined) : (
-                  <p className={s.listEmpty}>Type to search note titles and text.</p>
-                )}
-              </>
-            ) : null}
-
-            {ui.view === 'bookmarks' ? (
-              <>
-                <div className={s.listHead}><h2 className={s.listTitle}>Bookmarks</h2></div>
-                {bookmarked.length === 0 ? (
-                  <p className={s.listEmpty}>No bookmarks yet. Star a note to keep it here.</p>
-                ) : noteRows(bookmarked, undefined)}
-              </>
-            ) : null}
-          </div>
-        ) : null}
-
-        <main className={s.readerWrap} data-scroll-region="notes-reader">
+        <main className={s.stage} data-scroll-region="notes-reader">
           {note ? (
-            <article className={s.reader}>
-              <div className={s.readerTools}>
-                <p className={s.eyebrow}>Note · {scopeLabel(note)}</p>
-                <div className={s.readerActions}>
+            <>
+              <div className={s.topBar}>
+                <div className={s.topLeft} ref={switcherRef}>
+                  <button
+                    type="button"
+                    className={[s.switcherBtn, switcherOpen ? s.switcherBtnOpen : ''].join(' ')}
+                    aria-expanded={switcherOpen}
+                    aria-haspopup="dialog"
+                    onClick={() => setSwitcherOpen((v) => !v)}
+                    data-notes-toggle
+                  >
+                    <span>Notes</span>
+                    <span className={s.switcherCount}>{all.length}</span>
+                    <IconChevron size={12} dir="down" />
+                  </button>
+                  <button
+                    type="button"
+                    className={s.iconBtn}
+                    onClick={() => addNote()}
+                    aria-label="New note"
+                    title="New note"
+                  >
+                    <IconPlus size={14} />
+                  </button>
+
+                  {switcherOpen ? (
+                    <div
+                      className={s.switcherPopover}
+                      role="dialog"
+                      aria-label="Notes switcher"
+                      data-notes-panel
+                    >
+                      <div className={s.popoverHeader}>
+                        <div className={s.popoverTabs} role="tablist" aria-label="Notes view">
+                          {switcherTabs.map((tab) => (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={ui.view === tab.id}
+                              className={[s.popoverTab, ui.view === tab.id ? s.popoverTabOn : ''].join(' ')}
+                              onClick={() => setNotesView(tab.id)}
+                              data-notes-view={tab.id}
+                            >
+                              {tab.label}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          className={s.popoverNewBtn}
+                          onClick={() => addNote()}
+                        >
+                          <IconPlus size={12} />
+                          <span>New</span>
+                        </button>
+                      </div>
+
+                      {ui.view === 'files' ? (
+                        <>
+                          <div className={s.popoverControls}>
+                            <div className={s.popoverSearch}>
+                              <IconSearch size={13} />
+                              <input
+                                className={s.popoverSearchInput}
+                                type="search"
+                                value={query}
+                                placeholder="Filter notes…"
+                                aria-label="Search notes"
+                                onChange={(e) => setQuery(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') setQuery('');
+                                }}
+                              />
+                            </div>
+                            <div className={s.filters}>
+                              {scopes.map((id) => (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  className={[s.filter, scope === id ? s.filterOn : ''].join(' ')}
+                                  aria-pressed={scope === id}
+                                  onClick={() => setScope(id)}
+                                >
+                                  {id === 'all' ? 'All' : id === 'personal' ? 'Personal' : (getWorkspace(id)?.name ?? id)}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          {renderPopoverRows(visible, emptyMessage)}
+                          <p className={s.popoverFoot}>
+                            {visible.length} of {all.length} notes · <button type="button" className={s.footLink} onClick={() => { setSwitcherOpen(false); navigate(routes.notes()); }}>View all</button>
+                          </p>
+                        </>
+                      ) : null}
+
+                      {ui.view === 'search' ? (
+                        <>
+                          <div className={s.popoverControls}>
+                            <div className={s.popoverSearch}>
+                              <IconSearch size={13} />
+                              <input
+                                className={s.popoverSearchInput}
+                                type="search"
+                                value={findQuery}
+                                placeholder="Search titles and text…"
+                                aria-label="Find in notes"
+                                autoFocus
+                                onChange={(e) => setFindQuery(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') setFindQuery('');
+                                }}
+                              />
+                            </div>
+                          </div>
+                          {findQuery.trim() !== '' ? (
+                            renderPopoverRows(searchResults, 'No notes match your search.')
+                          ) : (
+                            <p className={s.listEmpty}>Type to search across all note titles and text.</p>
+                          )}
+                        </>
+                      ) : null}
+
+                      {ui.view === 'bookmarks' ? (
+                        renderPopoverRows(bookmarked, 'No bookmarks yet. Star a note to keep it here.')
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className={s.topRight}>
                   <button
                     type="button"
                     className={[s.starBtn, isBookmarked(note.id) ? s.starBtnOn : ''].join(' ')}
@@ -425,201 +482,328 @@ export function NotesPage() {
                   >
                     {isBookmarked(note.id) ? '★' : '☆'}
                   </button>
-                {editing ? (
-                  <Button size="sm" onClick={exitEdit}>
-                    Done
-                  </Button>
-                ) : (
-                  <Button size="sm" variant="ghost" onClick={startEdit}>
-                    Edit
-                  </Button>
-                )}
+                  {editing ? (
+                    <Button size="sm" variant="primary" onClick={exitEdit}>
+                      Done
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="ghost" onClick={startEdit}>
+                      Edit
+                    </Button>
+                  )}
+                  <button
+                    type="button"
+                    className={[s.iconBtn, panelOpen ? s.iconBtnOn : ''].join(' ')}
+                    aria-label={panelOpen ? 'Hide note details' : 'Show note details'}
+                    aria-pressed={panelOpen}
+                    title="Note details & links"
+                    onClick={togglePanel}
+                  >
+                    <IconPanel size={15} />
+                  </button>
                 </div>
               </div>
 
-              {editing ? (
-                <input
-                  className={s.titleInput}
-                  value={titleDraft}
-                  aria-label="Note title"
-                  onChange={(e) => setTitleDraft(e.target.value)}
-                  onBlur={commitTitle}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      commitTitle();
-                      e.currentTarget.blur();
-                    }
-                  }}
-                />
-              ) : (
-                <h1 className={s.title}>{note.title}</h1>
-              )}
+              <div className={s.readerWrap}>
+                <article className={s.reader}>
+                  <p className={s.eyebrow}>{scopeLabel(note)}</p>
 
-              <p className={s.meta} data-save={editing ? saved : undefined}>
-                {editing ? saveLabel : `Edited ${relativeTime(note.updatedAt)}`} · {words} words · v
-                {note.version}
-              </p>
-
-              {titleError ? (
-                <p className={g.banner} role="alert">
-                  <span>{titleError}</span>
-                </p>
-              ) : null}
-
-              {conflict ? (
-                <div className={s.conflict} role="alert">
-                  <p className={s.conflictText}>Your text is still here — nothing has been overwritten.</p>
-                  <div className={s.conflictActions}>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        if (!note) return;
-                        const forced = saveNote(note.id, draft, conflict.version);
-                        if (forced.ok) {
-                          baseVersion.current = forced.note.version;
-                          setConflict(null);
-                          setSaved('saved');
-                          markDirty(routes.note(note.id), false);
+                  {editing ? (
+                    <input
+                      className={s.titleInput}
+                      value={titleDraft}
+                      aria-label="Note title"
+                      onChange={(e) => setTitleDraft(e.target.value)}
+                      onBlur={commitTitle}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          commitTitle();
+                          e.currentTarget.blur();
                         }
                       }}
-                    >
-                      Keep mine
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        if (!note) return;
-                        baseVersion.current = conflict.version;
-                        setDraft(conflict.body);
-                        editor.current?.replaceBody(conflict.body);
-                        setConflict(null);
-                        setSaved('clean');
-                        markDirty(routes.note(note.id), false);
-                      }}
-                    >
-                      Load theirs
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setShowTheirs((v) => !v)}>
-                      {showTheirs ? 'Hide theirs' : 'Show both'}
-                    </Button>
-                  </div>
-                  {showTheirs ? <pre className={s.theirs}>{conflict.body}</pre> : null}
-                </div>
-              ) : null}
-
-              <div className={s.rule} />
-
-              {editing ? (
-                <>
-                  <Suspense fallback={<p className={s.editorHint}>Loading the editor…</p>}>
-                    <NoteEditor
-                      key={note.id}
-                      ref={editor}
-                      initialBody={note.body}
-                      onChange={onChange}
-                      onEscape={exitEdit}
-                      linkTitles={linkTitles}
                     />
-                  </Suspense>
-                  <p className={s.editorHint}>
-                    Markdown · saves {SAVE_IDLE} ms after you stop typing · type <kbd>[[</kbd> to link
-                    a note · <kbd>Esc</kbd> leaves the editor
+                  ) : (
+                    <h1 className={s.title}>{note.title}</h1>
+                  )}
+
+                  <p className={s.meta} data-save={editing ? saved : undefined}>
+                    {editing ? saveLabel : `Edited ${relativeTime(note.updatedAt)}`} · {words} words · v
+                    {note.version}
                   </p>
-                </>
-              ) : (
-                <NoteReader
-                  note={note}
-                  all={all}
-                  onOpen={openNote}
-                  onCreate={(title) => addNote(title)}
-                />
-              )}
-            </article>
+
+                  {titleError ? (
+                    <p className={g.banner} role="alert">
+                      <span>{titleError}</span>
+                    </p>
+                  ) : null}
+
+                  {conflict ? (
+                    <div className={s.conflict} role="alert">
+                      <p className={s.conflictText}>Your text is still here — nothing has been overwritten.</p>
+                      <div className={s.conflictActions}>
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            if (!note) return;
+                            const forced = saveNote(note.id, draft, conflict.version);
+                            if (forced.ok) {
+                              baseVersion.current = forced.note.version;
+                              setConflict(null);
+                              setSaved('saved');
+                              markDirty(routes.note(note.id), false);
+                            }
+                          }}
+                        >
+                          Keep mine
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            if (!note) return;
+                            baseVersion.current = conflict.version;
+                            setDraft(conflict.body);
+                            editor.current?.replaceBody(conflict.body);
+                            setConflict(null);
+                            setSaved('clean');
+                            markDirty(routes.note(note.id), false);
+                          }}
+                        >
+                          Load theirs
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setShowTheirs((v) => !v)}>
+                          {showTheirs ? 'Hide theirs' : 'Show both'}
+                        </Button>
+                      </div>
+                      {showTheirs ? <pre className={s.theirs}>{conflict.body}</pre> : null}
+                    </div>
+                  ) : null}
+
+                  <div className={s.rule} />
+
+                  {editing ? (
+                    <>
+                      <Suspense fallback={<p className={s.editorHint}>Loading the editor…</p>}>
+                        <NoteEditor
+                          key={note.id}
+                          ref={editor}
+                          initialBody={note.body}
+                          onChange={onChange}
+                          onEscape={exitEdit}
+                          linkTitles={linkTitles}
+                        />
+                      </Suspense>
+                      <p className={s.editorHint}>
+                        Markdown · saves {SAVE_IDLE} ms after you stop typing · type <kbd>[[</kbd> to link
+                        a note · <kbd>Esc</kbd> leaves the editor
+                      </p>
+                    </>
+                  ) : (
+                    <NoteReader
+                      note={note}
+                      all={all}
+                      onOpen={openNote}
+                      onCreate={(title) => addNote(title)}
+                    />
+                  )}
+                </article>
+              </div>
+            </>
           ) : (
-            <div className={s.readerEmpty}>
-              <EmptyState
-                title={needle ? 'Nothing matches' : 'Nothing open'}
-                hint={
-                  needle
-                    ? `No note matches “${debounced.trim()}”. Clear the search, or widen the scope.`
-                    : 'Pick a note from the list, or start one with New. Notes written inside a workspace are the same objects as the ones here — this is a view, not a second library.'
-                }
-              />
+            <div className={s.indexWrap}>
+              <header className={s.indexHead}>
+                <div>
+                  <h1 className={s.indexTitle}>Notes</h1>
+                  <p className={s.indexSub}>
+                    {all.length} notes across personal and workspace scopes
+                  </p>
+                </div>
+                <Button variant="primary" icon={<IconPlus size={14} />} onClick={() => addNote()}>
+                  New note
+                </Button>
+              </header>
+
+              <div className={s.indexControls}>
+                <div className={s.indexSearch}>
+                  <IconSearch size={14} />
+                  <input
+                    className={s.indexSearchInput}
+                    type="search"
+                    value={query}
+                    placeholder="Search titles and text…"
+                    aria-label="Search notes"
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setQuery('');
+                    }}
+                  />
+                </div>
+
+                <div className={s.chipRow} role="toolbar" aria-label="Filter notes">
+                  <button
+                    type="button"
+                    className={[s.chipBtn, ui.view !== 'bookmarks' && scope === 'all' ? s.chipBtnOn : ''].join(' ')}
+                    aria-pressed={ui.view !== 'bookmarks' && scope === 'all'}
+                    onClick={() => {
+                      setNotesView('files');
+                      setScope('all');
+                    }}
+                    data-notes-view="files"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    className={[s.chipBtn, ui.view === 'bookmarks' ? s.chipBtnOn : ''].join(' ')}
+                    aria-pressed={ui.view === 'bookmarks'}
+                    onClick={() => setNotesView('bookmarks')}
+                    data-notes-view="bookmarks"
+                  >
+                    Bookmarked{bookmarked.length > 0 ? ` (${bookmarked.length})` : ''}
+                  </button>
+                  {scopes
+                    .filter((id) => id !== 'all')
+                    .map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={[s.chipBtn, ui.view !== 'bookmarks' && scope === id ? s.chipBtnOn : ''].join(' ')}
+                        aria-pressed={ui.view !== 'bookmarks' && scope === id}
+                        onClick={() => {
+                          setNotesView('files');
+                          setScope(id);
+                        }}
+                      >
+                        {id === 'personal' ? 'Personal' : (getWorkspace(id)?.name ?? id)}
+                      </button>
+                    ))}
+                </div>
+              </div>
+
+              {indexList.length === 0 ? (
+                <div className={s.indexEmpty}>
+                  <EmptyState
+                    title={ui.view === 'bookmarks' ? 'No bookmarked notes' : needle ? 'Nothing matches' : 'No notes yet'}
+                    hint={
+                      ui.view === 'bookmarks'
+                        ? 'Star a note while reading or browsing to keep it here.'
+                        : needle
+                          ? `No note matches “${debounced.trim()}”. Clear the search or widen the scope.`
+                          : 'Start a note with New note. Notes written inside a workspace live here alongside personal ones.'
+                    }
+                    action={
+                      ui.view !== 'bookmarks' && !needle ? (
+                        <Button variant="primary" icon={<IconPlus size={14} />} onClick={() => addNote()}>
+                          New note
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                </div>
+              ) : (
+                <ul className={s.indexList} onKeyDown={onListKeys} aria-label="Note list">
+                  {indexList.map((n, i) => (
+                    <li key={n.id} className={s.indexItem}>
+                      <button
+                        type="button"
+                        data-note-row
+                        tabIndex={i === 0 ? 0 : -1}
+                        className={s.indexRow}
+                        onClick={() => openNote(n.id)}
+                      >
+                        <div className={s.indexRowMain}>
+                          <span className={s.indexRowTitle}>{n.title}</span>
+                          <span className={s.indexRowExcerpt}>{excerptOf(n.body)}</span>
+                        </div>
+                        <span className={s.indexRowMeta}>
+                          {scopeLabel(n)} · {relativeTime(n.updatedAt)}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={[s.starBtn, s.indexStar, isBookmarked(n.id) ? s.starBtnOn : ''].join(' ')}
+                        aria-label={isBookmarked(n.id) ? `Remove ${n.title} from bookmarks` : `Bookmark ${n.title}`}
+                        title={isBookmarked(n.id) ? 'Remove bookmark' : 'Add bookmark'}
+                        onClick={() => toggleBookmark(n.id)}
+                      >
+                        {isBookmarked(n.id) ? '★' : '☆'}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
         </main>
 
-        {panelOpen ? (
-          <ContextPanel ctx="notes" title={note ? 'Note' : 'Notes'}>
-            {note ? (
-              <div className={s.panelInner}>
-                <div className={s.panelFields}>
-                  <Field label="Home">{scopeLabel(note)}</Field>
-                  <Field label="Edited">{relativeTime(note.updatedAt)}</Field>
-                  <Field label="Length">{words} words</Field>
-                  <Field label="Version">{note.version}</Field>
-                </div>
-
-                <div className={s.panelSection}>
-                  <div className={s.panelHead}>Links out ({outgoingNotes.length})</div>
-                  {outgoingNotes.length === 0 ? (
-                    <p className={s.panelNote}>
-                      This note names no other note yet. Type <kbd>[[</kbd> in the editor to link one.
-                    </p>
-                  ) : (
-                    <ul className={s.linkList}>
-                      {outgoingNotes.map((n) => (
-                        <li key={n.id}>
-                          <button type="button" className={s.linkRow} onClick={() => openNote(n.id)}>
-                            <span className={s.linkTitle}>{n.title}</span>
-                            <span className={s.linkMeta}>{scopeLabel(n)}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div className={s.panelSection}>
-                  <div className={s.panelHead}>Linked from ({incoming.length})</div>
-                  {incoming.length === 0 ? (
-                    <p className={s.panelNote}>Nothing links here yet.</p>
-                  ) : (
-                    <ul className={s.linkList}>
-                      {incoming.map((n) => (
-                        <li key={n.id}>
-                          <button type="button" className={s.linkRow} onClick={() => openNote(n.id)}>
-                            <span className={s.linkTitle}>{n.title}</span>
-                            <span className={s.linkMeta}>{scopeLabel(n)}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div className={s.panelSection}>
-                  <div className={s.panelHead}>Delete</div>
-                  {confirmDelete ? (
-                    <div className={s.deleteRow}>
-                      <p className={s.panelNote}>This note is removed from this browser. There is no undo.</p>
-                      <Button size="sm" variant="ghost" onClick={deleteNote}>
-                        Delete permanently
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
-                        Keep it
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)}>
-                      Delete note…
-                    </Button>
-                  )}
-                </div>
+        {panelOpen && note ? (
+          <ContextPanel ctx="notes" title="Note">
+            <div className={s.panelInner}>
+              <div className={s.panelFields}>
+                <Field label="Home">{scopeLabel(note)}</Field>
+                <Field label="Edited">{relativeTime(note.updatedAt)}</Field>
+                <Field label="Length">{words} words</Field>
+                <Field label="Version">{note.version}</Field>
               </div>
-            ) : null}
+
+              <div className={s.panelSection}>
+                <div className={s.panelHead}>Links out ({outgoingNotes.length})</div>
+                {outgoingNotes.length === 0 ? (
+                  <p className={s.panelNote}>
+                    This note names no other note yet. Type <kbd>[[</kbd> in the editor to link one.
+                  </p>
+                ) : (
+                  <ul className={s.linkList}>
+                    {outgoingNotes.map((n) => (
+                      <li key={n.id}>
+                        <button type="button" className={s.linkRow} onClick={() => openNote(n.id)}>
+                          <span className={s.linkTitle}>{n.title}</span>
+                          <span className={s.linkMeta}>{scopeLabel(n)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className={s.panelSection}>
+                <div className={s.panelHead}>Linked from ({incoming.length})</div>
+                {incoming.length === 0 ? (
+                  <p className={s.panelNote}>Nothing links here yet.</p>
+                ) : (
+                  <ul className={s.linkList}>
+                    {incoming.map((n) => (
+                      <li key={n.id}>
+                        <button type="button" className={s.linkRow} onClick={() => openNote(n.id)}>
+                          <span className={s.linkTitle}>{n.title}</span>
+                          <span className={s.linkMeta}>{scopeLabel(n)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className={s.panelSection}>
+                <div className={s.panelHead}>Delete</div>
+                {confirmDelete ? (
+                  <div className={s.deleteRow}>
+                    <p className={s.panelNote}>This note is removed from this browser. There is no undo.</p>
+                    <Button size="sm" variant="ghost" onClick={deleteNote}>
+                      Delete permanently
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                      Keep it
+                    </Button>
+                  </div>
+                ) : (
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)}>
+                    Delete note…
+                  </Button>
+                )}
+              </div>
+            </div>
           </ContextPanel>
         ) : null}
       </div>

@@ -13,14 +13,20 @@ export const DOCK_MIN = 300;
 export const DOCK_MAX = 640;
 export const DOCK_DEFAULT = 400;
 
-export type SourceKind = 'workspace' | 'file' | 'note' | 'board' | 'integration';
+export type SourceKind = 'workspace' | 'file' | 'note' | 'board' | 'integration' | 'purpose' | 'gsc';
 
 export type ContextSource = {
   id: string;
   kind: SourceKind;
   name: string;
-  /** One honest line, e.g. "connected · retrieval not implemented". */
+  /** Optional real object id (e.g. ws.id, note.id, file.id, board.id). */
+  sourceId?: string;
+  /** One honest line, e.g. "reference only · not read". */
   detail?: string;
+  /** Optional resolved/estimated character count used by the budget gate. */
+  sizeChars?: number;
+  /** Optional user-selected character range when trimmed to fit budget. */
+  range?: { start: number; end: number };
 };
 
 export type Block =
@@ -61,12 +67,37 @@ export type Block =
       state: 'pending' | 'approved' | 'rejected';
     };
 
+export type SnapshotEntry = {
+  sourceId: string;
+  kind: SourceKind;
+  name: string;
+  /** Source version captured at send time (e.g. "v3", ISO/updated marker, or "ref"). */
+  sourceVersion: string;
+  /** Exact excerpt captured at send time (empty when unread). */
+  excerpt: string;
+  truncated: boolean;
+  truncationReason?: string;
+  unreadReason?: string;
+};
+
+export type ContextSnapshot = {
+  id: string;
+  capturedAt: number;
+  budget: {
+    unit: 'chars';
+    limit: number;
+    used: number;
+    overBudget: boolean;
+  };
+  entries: SnapshotEntry[];
+};
+
 export type Message = {
   id: string;
   role: 'user' | 'assistant';
   at: number;
   blocks: Block[];
-  meta?: { model: string; ms: number };
+  meta?: { model: string; ms: number; contextSnapshot?: ContextSnapshot };
   error?: AiErr;
 };
 
@@ -76,6 +107,10 @@ export type Conversation = {
   createdAt: number;
   messages: Message[];
   context: ContextSource[];
+  /** Optional Project association (Thread MVP; null/undefined = workspace-level). */
+  projectId?: string | null;
+  /** ISO timestamp when archived; null/undefined = active. */
+  archivedAt?: string | null;
 };
 
 /** Client-only state: `activeId` and `dock` stay local, never cross the wire. */
@@ -134,7 +169,7 @@ export function statusForChat(kind: ChatErrorKind): number {
 
 /* ---- validated reads, shared by the store and the server ---- */
 
-const SOURCE_KINDS: readonly SourceKind[] = ['workspace', 'file', 'note', 'board', 'integration'];
+const SOURCE_KINDS: readonly SourceKind[] = ['workspace', 'file', 'note', 'board', 'integration', 'purpose', 'gsc'];
 
 export function isBlock(value: unknown): value is Block {
   if (typeof value !== 'object' || value === null) return false;
@@ -201,6 +236,23 @@ export function isMessage(value: unknown): value is Message {
 export function isContextSource(value: unknown): value is ContextSource {
   if (typeof value !== 'object' || value === null) return false;
   const s = value as Partial<ContextSource>;
+  if (s.sourceId !== undefined && typeof s.sourceId !== 'string') return false;
+  if (s.sizeChars !== undefined && (typeof s.sizeChars !== 'number' || !Number.isFinite(s.sizeChars) || s.sizeChars < 0)) {
+    return false;
+  }
+  if (
+    s.range !== undefined &&
+    (typeof s.range !== 'object' ||
+      s.range === null ||
+      typeof s.range.start !== 'number' ||
+      typeof s.range.end !== 'number' ||
+      !Number.isFinite(s.range.start) ||
+      !Number.isFinite(s.range.end) ||
+      s.range.start < 0 ||
+      s.range.end < s.range.start)
+  ) {
+    return false;
+  }
   return (
     typeof s.id === 'string' &&
     typeof s.kind === 'string' &&
@@ -212,6 +264,8 @@ export function isContextSource(value: unknown): value is ContextSource {
 export function isConversation(value: unknown): value is Conversation {
   if (typeof value !== 'object' || value === null) return false;
   const c = value as Partial<Conversation>;
+  if (c.projectId !== undefined && c.projectId !== null && typeof c.projectId !== 'string') return false;
+  if (c.archivedAt !== undefined && c.archivedAt !== null && typeof c.archivedAt !== 'string') return false;
   return (
     typeof c.id === 'string' &&
     typeof c.title === 'string' &&

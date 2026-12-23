@@ -70,7 +70,7 @@
   align-items: center;
   height: var(--h-toolbar);
   padding: 0 var(--s4);
-  background: var(--bg-app);
+  background: var(--bg-paper);
   font: var(--t-meta-strong);
   letter-spacing: 0;
   color: var(--ink-3);
@@ -208,4 +208,37 @@
   outline: none;
   box-shadow: inset 0 0 0 2px var(--accent);
   border-radius: var(--r-sm);
+}
+
+/* ---- Wave 0 shared Claude-style floating & tactile recipes ---------------- */
+
+.floatingMenu {
+  background: var(--bg-float);
+  border-radius: 16px;
+  box-shadow: var(--shadow-float);
+  padding: 8px;
+  z-index: var(--z-overlay);
+}
+
+.slideSheet {
+  background: var(--bg-surface);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tactileField {
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  color: var(--ink);
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.tactileField:focus-within,
+.tactileField:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }

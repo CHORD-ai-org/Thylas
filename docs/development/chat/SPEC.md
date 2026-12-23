@@ -1,6 +1,7 @@
 # Chat — product & UI specification
 
-Status: accepted in force (D-051). Companion to `AUDIT.md`.
+Status: **current implementation baseline** (D-051). Companion to [AUDIT.md](AUDIT.md).
+**Target MVP boundary:** for the upcoming Thread / explicit binding / ContextSnapshot / L1 SpaceOverview MVP (no extra pipelines), see [MVP-BOUNDARY-SPEC.md](MVP-BOUNDARY-SPEC.md). Where this file says "retrieval is not implemented" or "context is declared, not read", that describes **today's shipped build (`[I]`)** — it will be updated in place as M1–M3 land.
 
 ## 1. Product definition
 
@@ -86,17 +87,23 @@ reader is at the bottom) → done (footer line `model · dev endpoint · Ns`) or
 (message + next-step, retryable ones offer Regenerate). A mid-stream failure keeps the
 partial text and marks the block failed — no fake completion.
 
-## 6. MVP boundaries
+## 6. Current build boundaries (`[I]`, pre-MVP-Boundary-Spec)
 
-Must-have list from the brief, minus what no infrastructure supports: artifacts save as
-real notes (preview + copy + save); no upload, no tool execution, no branching, no
-multi-model routing, no WAM. Conversations persist locally (last 20, newest kept);
-"Clear conversation" clears messages of the active one with inline confirm; rename and
-delete in the sidebar.
+Must-have list from the original D-051 build, minus what no infrastructure supports yet:
+artifacts save as real notes (preview + copy + save); no upload inside chat, no tool
+execution, no branching, no multi-model routing, no WAM. Conversations persist locally
+(last 20, newest kept); "Clear conversation" clears messages of the active one with inline
+confirm; rename and delete in the sidebar.
 
-## 7. Known limitations
+> **Update (2026-12-22):** For the next phase (explicit context reading, `ContextSnapshot`,
+> budget gate, `Thread` = `conversations` + `projectId`, and L1 manual `SpaceOverview`
+> write-back), [MVP-BOUNDARY-SPEC.md](MVP-BOUNDARY-SPEC.md) is the governing contract.
 
-No retrieval (context is declared, not read); no memory beyond the trimmed history
-window; no streaming on the Ask panel (unchanged, single-turn); markdown math unsupported;
-attachments are workspace references, not uploads; the dock is one shared conversation —
-opening it mid-conversation shows exactly what `/chat` shows.
+## 7. Known limitations of the shipped build (`[I]`)
+
+In the **current build on disk**: no context reading yet (context chips are declared, not
+resolved into the upstream payload — **scheduled to be replaced by M1** in
+[MVP-BOUNDARY-SPEC.md](MVP-BOUNDARY-SPEC.md) §4.2 / §5); no memory beyond the trimmed
+history window; no streaming on the Ask panel (unchanged, single-turn); markdown math
+unsupported; attachments are workspace references, not uploads; the dock is one shared
+conversation — opening it mid-conversation shows exactly what `/chat` shows.

@@ -23,23 +23,17 @@ import { runGenerationLoop } from '../services/generation/loop';
 import { runCollaborationSession } from '../services/collaboration/session';
 import s from './projects.module.css';
 
-/**
- * Project map (P1, list-first): the workspace's project cards with the
- * connection drawer behind each card. The desk (P2) is where a card opens;
- * here a card proves its identity survives anything its resources do (H1).
- */
-
 const HEALTH_LABEL: Record<ConnectionHealth, string> = {
-  ok: '正常',
-  broken: '路径失效',
-  unknown: '未验证',
+  ok: 'Healthy',
+  broken: 'Broken path',
+  unknown: 'Unverified',
 };
 
 const KIND_LABEL: Record<ConnectionKind, string> = {
-  'local-folder': '本地文件夹',
+  'local-folder': 'Local folder',
   'github-repo': 'GitHub',
-  file: '文件',
-  note: '笔记',
+  file: 'File',
+  note: 'Note',
   artifact: 'Artifact',
   'gsc-context': 'Context',
 };
@@ -60,7 +54,7 @@ export function ProjectsPage() {
   const refresh = useCallback(async () => {
     const body = await client.list(wsId);
     if (!body.ok) {
-      setNotice(body.kind === 'not_configured' ? '服务未配置' : body.message);
+      setNotice(body.kind === 'not_configured' ? 'Projects service is not configured in this build.' : body.message);
       return;
     }
     setNotice('');
@@ -124,26 +118,35 @@ export function ProjectsPage() {
     <PlainLayout wide>
       <div className={s.page} data-projects-page>
         <header className={s.head}>
-          <h1 className={s.title}>项目地图</h1>
-          <div className={s.filters}>
-            <button
-              type="button"
-              className={showArchived ? s.filter : s.filterOn}
-              onClick={() => setShowArchived(false)}
-            >
-              活跃
-            </button>
-            <button
-              type="button"
-              className={showArchived ? s.filterOn : s.filter}
-              onClick={() => setShowArchived(true)}
-            >
-              归档
-            </button>
+          <div>
+            <h1 className={s.title}>Projects</h1>
+            <p className={s.sub}>Group connected repositories, folders, and collaborators under one project.</p>
           </div>
-          <Button size="sm" onClick={() => setAdding((v) => !v)} data-add-project>
-            <IconPlus size={12} /> 新建项目
-          </Button>
+          <div className={s.headActions}>
+            <div className={s.filters} role="tablist" aria-label="Project status">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!showArchived}
+                className={showArchived ? s.filter : s.filterOn}
+                onClick={() => setShowArchived(false)}
+              >
+                Active
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={showArchived}
+                className={showArchived ? s.filterOn : s.filter}
+                onClick={() => setShowArchived(true)}
+              >
+                Archived
+              </button>
+            </div>
+            <Button size="sm" variant="primary" icon={<IconPlus size={12} />} onClick={() => setAdding((v) => !v)} data-add-project>
+              New project
+            </Button>
+          </div>
         </header>
 
         {notice === '' ? null : <p className={s.notice} data-projects-notice>{notice}</p>}
@@ -152,30 +155,30 @@ export function ProjectsPage() {
           <div className={s.form}>
             <input
               className={s.input}
-              placeholder="项目名"
-              aria-label="项目名"
+              placeholder="Project name"
+              aria-label="Project name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               data-project-name
             />
             <input
               className={s.input}
-              placeholder="一句话摘要（可空）"
-              aria-label="摘要"
+              placeholder="Short summary (optional)"
+              aria-label="Summary"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               data-project-summary
             />
-            <Button size="sm" onClick={submit} data-project-create>
-              创建
+            <Button size="sm" variant="primary" onClick={submit} data-project-create>
+              Create
             </Button>
           </div>
         ) : null}
 
         {visible.length === 0 ? (
           <EmptyState
-            title={showArchived ? '没有归档的项目' : '把工作聚成项目'}
-            hint={showArchived ? '归档后在这里找回' : '新建项目，把材料连进来'}
+            title={showArchived ? 'No archived projects' : 'Group your work into projects'}
+            hint={showArchived ? 'Archived projects stay here until restored.' : 'Create a project to connect local folders, repositories, and collaborators.'}
           />
         ) : (
           <ul className={s.cards} data-project-cards>
@@ -188,25 +191,25 @@ export function ProjectsPage() {
                   aria-expanded={openId === project.id}
                 >
                   <span className={s.cardName}>{project.name}</span>
-                  <span className={s.cardSummary}>{project.summary}</span>
-                  <span className={s.cardMeta}>活跃于 {relativeTime(Date.parse(project.updatedAt))}</span>
+                  <span className={s.cardSummary}>{project.summary || 'No summary yet'}</span>
+                  <span className={s.cardMeta}>Updated {relativeTime(Date.parse(project.updatedAt))}</span>
                 </button>
                 <div className={s.cardActions}>
                   <Button size="sm" variant="primary" onClick={() => navigate(routes.projectDetail(wsId, project.id))} data-project-open>
-                    打开
+                    Open
                   </Button>
-                  <Button size="sm" onClick={() => archive(project)} data-project-archive>
-                    {project.state === 'archived' ? '恢复' : '归档'}
+                  <Button size="sm" variant="ghost" onClick={() => archive(project)} data-project-archive>
+                    {project.state === 'archived' ? 'Restore' : 'Archive'}
                   </Button>
                   <button
                     type="button"
                     className={s.iconAction}
-                    aria-label="删除"
-                    title="删除"
+                    aria-label="Delete project"
+                    title="Delete project"
                     onClick={() => remove(project)}
                     data-project-delete
                   >
-                    <IconTrash size={13} />
+                    <IconTrash size={14} />
                   </button>
                 </div>
                 {openId === project.id ? (
@@ -253,9 +256,9 @@ export function ConnectionDrawer({
 
   return (
     <div className={s.drawer} data-connection-drawer>
-      <SectionLabel>连接</SectionLabel>
+      <SectionLabel>Connections</SectionLabel>
       {connections.length === 0 ? (
-        <p className={s.drawerEmpty}>还没有连接</p>
+        <p className={s.drawerEmpty}>No connections yet.</p>
       ) : (
         <ul className={s.connections}>
           {connections.map((connection) => (
@@ -266,11 +269,11 @@ export function ConnectionDrawer({
                 {connection.locator}
               </span>
               <span className={s[`health-${connection.health}`]}>{HEALTH_LABEL[connection.health]}</span>
-              <Button size="sm" onClick={() => onCheck(connection.id)}>
-                检查
+              <Button size="sm" variant="ghost" onClick={() => onCheck(connection.id)}>
+                Check
               </Button>
-              <Button size="sm" onClick={() => onRemove(connection.id)}>
-                移除
+              <Button size="sm" variant="ghost" onClick={() => onRemove(connection.id)}>
+                Remove
               </Button>
             </li>
           ))}
@@ -279,7 +282,7 @@ export function ConnectionDrawer({
       <div className={s.addLine}>
         <select
           className={s.select}
-          aria-label="连接类型"
+          aria-label="Connection kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as ConnectionKind)}
         >
@@ -288,33 +291,26 @@ export function ConnectionDrawer({
               {KIND_LABEL[k]}
             </option>
           ))}
-          {/* Honest limiter: named in the design, not wired — disabled with the
-              reason visible before any click. */}
           <option value="cloudflare" disabled>
-            cloudflare — 连接器未接入
+            Cloudflare — connector unavailable
           </option>
         </select>
         <input
           className={s.input}
-          placeholder={kind === 'local-folder' ? '文件夹绝对路径' : 'owner/repo'}
-          aria-label="资源地址"
+          placeholder={kind === 'local-folder' ? 'Absolute folder path' : 'owner/repo'}
+          aria-label="Resource locator"
           value={locator}
           onChange={(e) => setLocator(e.target.value)}
           data-connection-locator
         />
         <Button size="sm" onClick={() => onAdd(kind, locator)} data-connection-add>
-          连接
+          Connect
         </Button>
       </div>
     </div>
   );
 }
 
-/**
- * C2 参工与署名落回 (Coworker plan §27): the project's participants and the
- * signed outputs that landed back. Signature format follows 01 §5.3 —
- * "由 Mira 提出 · Ceaser 确认", display names, never technical actors.
- */
 function ParticipationPanel({ projectId }: { projectId: string }) {
   const [client] = useState<ProjectsClient>(() => createProjectsClient());
   const [members, setMembers] = useState<ProjectMemberDto[]>([]);
@@ -362,20 +358,24 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
 
   return (
     <div className={s.drawer} data-participation-panel>
-      <SectionLabel>参与者</SectionLabel>
+      <SectionLabel>Participants</SectionLabel>
       {members.length === 0 ? (
-        <p className={s.drawerEmpty}>还没有派工</p>
+        <p className={s.drawerEmpty}>No coworkers assigned yet.</p>
       ) : (
         <ul className={s.connections}>
           {members.map((member) => (
             <li key={member.actorId} className={s.connection} data-member={member.actorId}>
               <span className={s.connectionKind}>{member.actorId}</span>
               <span className={s.connectionLocator}>{member.role}</span>
-              <Button size="sm" onClick={async () => {
-                await client.removeMember(projectId, member.actorId);
-                await refresh();
-              }}>
-                移除
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={async () => {
+                  await client.removeMember(projectId, member.actorId);
+                  await refresh();
+                }}
+              >
+                Remove
               </Button>
             </li>
           ))}
@@ -384,7 +384,7 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
       <div className={s.addLine}>
         <select
           className={s.select}
-          aria-label="派给"
+          aria-label="Assign coworker"
           value={actorId || coworkers[0]?.id || ''}
           onChange={(e) => setActorId(e.target.value)}
           data-member-actor
@@ -397,30 +397,30 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
         </select>
         <input
           className={s.input}
-          placeholder="角色（可空）"
-          aria-label="角色"
+          placeholder="Role (optional)"
+          aria-label="Role"
           value={role}
           onChange={(e) => setRole(e.target.value)}
         />
         <Button size="sm" onClick={dispatch} data-member-add>
-          派工
+          Assign
         </Button>
       </div>
 
-      <SectionLabel>产出</SectionLabel>
+      <SectionLabel>Outputs</SectionLabel>
       <div className={s.addLine}>
         <input
           className={s.input}
-          placeholder="任务（一行）"
-          aria-label="生成任务"
+          placeholder="Task (one line)"
+          aria-label="Generation task"
           value={genTask}
           onChange={(e) => setGenTask(e.target.value)}
           data-gen-task
         />
         <input
           className={s.input}
-          placeholder="检查清单，一行一条"
-          aria-label="检查清单"
+          placeholder="Rubric items"
+          aria-label="Rubric"
           value={genRubric}
           onChange={(e) => setGenRubric(e.target.value)}
           data-gen-rubric
@@ -433,57 +433,72 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
             const chosen = coworkers.find((c) => c.id === actorId) ?? coworkers[0];
             if (!chosen) return;
             setGenBusy(true);
-            setGenNotice('生成中…第 1 轮');
+            setGenNotice('Generating… round 1');
             const result = await runGenerationLoop({
               coworkerId: chosen.id,
               coworkerName: chosen.name,
               projectId,
               task: genTask.trim(),
-              rubric: genRubric.split('\n').map((line) => line.trim()).filter(Boolean),
+              rubric: genRubric
+                .split('\n')
+                .map((line) => line.trim())
+                .filter(Boolean),
             });
             setGenBusy(false);
             setGenNotice(
               result.rounds.length === 0
-                ? '生成未完成——检查 AI 是否已配置'
+                ? 'Generation did not finish — check AI configuration.'
                 : result.capped
-                  ? `已到轮次上限（${result.rounds.length} 轮）——产出已落回，待你确认`
-                  : `第 ${result.rounds.length} 轮通过——产出已落回，待你确认`,
+                  ? `Reached round cap (${result.rounds.length} rounds) — candidate awaiting review.`
+                  : `Passed in ${result.rounds.length} round(s) — candidate awaiting review.`,
             );
             await refresh();
           }}
         >
-          {genBusy ? '生成中…' : '生成产出'}
+          {genBusy ? 'Generating…' : 'Generate'}
         </Button>
       </div>
-      {genNotice === '' ? null : <p className={s.drawerEmpty} data-gen-notice>{genNotice}</p>}
+      {genNotice === '' ? null : (
+        <p className={s.drawerEmpty} data-gen-notice>
+          {genNotice}
+        </p>
+      )}
       {candidates.length === 0 ? (
-        <p className={s.drawerEmpty}>还没有产出</p>
+        <p className={s.drawerEmpty}>No outputs yet.</p>
       ) : (
         <ul className={s.connections}>
           {candidates.map((candidate) => (
             <li key={candidate.id} className={s.connection} data-candidate={candidate.id}>
               <span className={s.connectionLocator}>{candidate.title}</span>
               <span className={s.connectionKind}>
-                由 {candidate.proposedByName} 提出
+                Proposed by {candidate.proposedByName}
                 {candidate.status === 'accepted'
-                  ? ` · ${displayNameOf(user, candidate.confirmedBy ?? '')} 确认`
+                  ? ` · confirmed by ${displayNameOf(user, candidate.confirmedBy ?? '')}`
                   : candidate.status === 'rejected'
-                    ? ' · 已驳回'
-                    : ' · 待确认'}
+                    ? ' · rejected'
+                    : ' · pending review'}
               </span>
               {candidate.status === 'proposed' ? (
                 <>
-                  <Button size="sm" onClick={async () => {
-                    await client.setCandidateStatus(projectId, candidate.id, true);
-                    await refresh();
-                  }} data-candidate-confirm>
-                    确认
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      await client.setCandidateStatus(projectId, candidate.id, true);
+                      await refresh();
+                    }}
+                    data-candidate-confirm
+                  >
+                    Confirm
                   </Button>
-                  <Button size="sm" onClick={async () => {
-                    await client.setCandidateStatus(projectId, candidate.id, false);
-                    await refresh();
-                  }}>
-                    驳回
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={async () => {
+                      await client.setCandidateStatus(projectId, candidate.id, false);
+                      await refresh();
+                    }}
+                  >
+                    Reject
                   </Button>
                 </>
               ) : null}
@@ -492,32 +507,41 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
         </ul>
       )}
 
-      <SectionLabel>交接</SectionLabel>
+      <SectionLabel>Handoffs</SectionLabel>
       {handoffs.length === 0 ? (
-        <p className={s.drawerEmpty}>还没有交接</p>
+        <p className={s.drawerEmpty}>No handoffs yet.</p>
       ) : (
         <ul className={s.connections}>
           {handoffs.map((handoff) => (
             <li key={handoff.id} className={s.connection} data-handoff={handoff.id}>
               <span className={s.connectionLocator}>
-                {handoff.fromName} → {handoff.toName}：{handoff.task}
+                {handoff.fromName} → {handoff.toName}: {handoff.task}
               </span>
               <span className={handoff.status === 'needs_human' ? s['health-broken'] : s.connectionKind}>
-                {handoff.status === 'needs_human' ? `需要你 · ${handoff.stuckNote}` : '进行中'}
+                {handoff.status === 'needs_human' ? `Needs you · ${handoff.stuckNote}` : 'In progress'}
               </span>
               {handoff.status === 'needs_human' ? (
-                <Button size="sm" onClick={async () => {
-                  await client.resumeHandoff(projectId, handoff.id);
-                  await refresh();
-                }} data-handoff-resume>
-                  继续
+                <Button
+                  size="sm"
+                  onClick={async () => {
+                    await client.resumeHandoff(projectId, handoff.id);
+                    await refresh();
+                  }}
+                  data-handoff-resume
+                >
+                  Resume
                 </Button>
               ) : (
-                <Button size="sm" onClick={async () => {
-                  await client.setHandoffStuck(projectId, handoff.id);
-                  await refresh();
-                }} data-handoff-stuck>
-                  卡住了
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={async () => {
+                    await client.setHandoffStuck(projectId, handoff.id);
+                    await refresh();
+                  }}
+                  data-handoff-stuck
+                >
+                  Mark stuck
                 </Button>
               )}
             </li>
@@ -527,7 +551,7 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
       <div className={s.addLine}>
         <select
           className={s.select}
-          aria-label="交出方"
+          aria-label="From coworker"
           value={handFrom || coworkers[0]?.id || ''}
           onChange={(e) => setHandFrom(e.target.value)}
         >
@@ -539,7 +563,7 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
         </select>
         <select
           className={s.select}
-          aria-label="接手方"
+          aria-label="To coworker"
           value={handTo || coworkers[1]?.id || ''}
           onChange={(e) => setHandTo(e.target.value)}
         >
@@ -551,8 +575,8 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
         </select>
         <input
           className={s.input}
-          placeholder="交接的任务（一行）"
-          aria-label="交接任务"
+          placeholder="Handoff task (one line)"
+          aria-label="Handoff task"
           value={handTask}
           onChange={(e) => setHandTask(e.target.value)}
           data-handoff-task
@@ -575,43 +599,45 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
             await refresh();
           }}
         >
-          交接
+          Handoff
         </Button>
       </div>
 
-      <SectionLabel>协作</SectionLabel>
+      <SectionLabel>Collaborations</SectionLabel>
       {sessions.length === 0 ? (
-        <p className={s.drawerEmpty}>还没有协作场次</p>
+        <p className={s.drawerEmpty}>No collaboration sessions yet.</p>
       ) : (
         <ul className={s.connections}>
           {sessions.map((sess) => (
             <li key={sess.id} className={s.connection} data-session={sess.id}>
               <span className={s.connectionLocator}>
                 {sess.participants.a.name}
-                {sess.participants.b ? ` × ${sess.participants.b.name}` : ''} · {sess.summary || '协作一场'}
+                {sess.participants.b ? ` × ${sess.participants.b.name}` : ''} · {sess.summary || 'Session'}
               </span>
-              <span
-                className={
-                  sess.state === 'needs_human' ? s['health-broken'] : s.connectionKind
-                }
-              >
-                {sess.state === 'needs_human'
-                  ? '需要你'
-                  : `${sess.state} · 第 ${sess.currentStep} 步`}
+              <span className={sess.state === 'needs_human' ? s['health-broken'] : s.connectionKind}>
+                {sess.state === 'needs_human' ? 'Needs you' : `${sess.state} · step ${sess.currentStep}`}
               </span>
               {sess.state === 'needs_human' ? (
                 <>
-                  <Button size="sm" onClick={async () => {
-                    await client.transitionSession(projectId, sess.id, { verb: 'approve' });
-                    await refresh();
-                  }} data-session-approve>
-                    确认继续
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      await client.transitionSession(projectId, sess.id, { verb: 'approve' });
+                      await refresh();
+                    }}
+                    data-session-approve
+                  >
+                    Approve
                   </Button>
-                  <Button size="sm" onClick={async () => {
-                    await client.transitionSession(projectId, sess.id, { verb: 'reject' });
-                    await refresh();
-                  }}>
-                    驳回
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={async () => {
+                      await client.transitionSession(projectId, sess.id, { verb: 'reject' });
+                      await refresh();
+                    }}
+                  >
+                    Reject
                   </Button>
                 </>
               ) : null}
@@ -619,12 +645,16 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
           ))}
         </ul>
       )}
-      {sessNotice === '' ? null : <p className={s.drawerEmpty} data-sess-notice>{sessNotice}</p>}
+      {sessNotice === '' ? null : (
+        <p className={s.drawerEmpty} data-sess-notice>
+          {sessNotice}
+        </p>
+      )}
       <div className={s.addLine}>
         <input
           className={s.input}
-          placeholder="协作任务（一行）"
-          aria-label="协作任务"
+          placeholder="Collaboration task (one line)"
+          aria-label="Collaboration task"
           value={sessTask}
           onChange={(e) => setSessTask(e.target.value)}
           data-sess-task
@@ -637,11 +667,11 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
             const a = coworkers.find((c) => c.id === handFrom) ?? coworkers[0];
             const b = coworkers.find((c) => c.id === handTo) ?? coworkers[1] ?? coworkers[0];
             if (!a || !b || a.id === b.id) {
-              setSessNotice('协作需要两名不同的同事');
+              setSessNotice('Collaboration requires two different coworkers.');
               return;
             }
             setSessBusy(true);
-            setSessNotice('协作进行中…');
+            setSessNotice('Running collaboration…');
             const created = await client.createSession(projectId, {
               participants: {
                 a: { coworkerId: a.id, name: a.name },
@@ -651,26 +681,26 @@ function ParticipationPanel({ projectId }: { projectId: string }) {
             });
             if (!created.ok) {
               setSessBusy(false);
-              setSessNotice('场次没建成——检查参与者是否还在');
+              setSessNotice('Could not start session — check participant availability.');
               return;
             }
             const result = await runCollaborationSession({
               projectId,
               sessionId: created.item.id,
               task: sessTask.trim(),
-              rubric: ['产出有来源', '结论一句话'],
+              rubric: ['Output cites sources', 'One-sentence conclusion'],
             });
             setSessBusy(false);
             setSessNotice(
               result.state === 'completed'
-                ? `协作完成（${result.usedSteps} 步）——产出已署名落回`
-                : `${result.stoppedReason ?? '协作暂停'}——在场次里点“确认继续”`,
+                ? `Completed in ${result.usedSteps} steps — signed output saved.`
+                : `${result.stoppedReason ?? 'Paused'} — click Approve in the session row to continue.`,
             );
             setSessTask('');
             await refresh();
           }}
         >
-          {sessBusy ? '协作中…' : '发起协作'}
+          {sessBusy ? 'Running…' : 'Start session'}
         </Button>
       </div>
     </div>

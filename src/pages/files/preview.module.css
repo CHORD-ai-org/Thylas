@@ -124,13 +124,31 @@
   background: var(--bg-surface);
 }
 
-.pdfLink {
-  align-self: flex-end;
-  font: var(--t-caption);
-  color: var(--ink-2);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
+.pdfLink:hover {
+  color: var(--ink);
+}
+
+/* ---- image (png) -------------------------------------------------------- */
+
+.imageWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  padding: var(--s5);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: min(70vh, 720px);
+  width: auto;
+  height: auto;
+  border-radius: var(--r-md);
+  object-fit: contain;
 }
 
 /* ---- loading and failure ------------------------------------------------ */
