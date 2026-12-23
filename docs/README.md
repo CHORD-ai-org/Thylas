@@ -37,6 +37,7 @@
 | 16 | [`development/backend/PHASE-2-USER.md`](development/backend/PHASE-2-USER.md) | 20 min | **Phase 2 User module**: five-domain spec, MVP/Deferred, capability audit, Q2–Q7 (Q1 closed by D-059); plan in `PHASE-2-USER-PLAN.md` — A0 + A1 shipped |
 | 17 | [`development/coworkers/`](development/coworkers/README.md) | 25 min | **Coworker (11-14)**: `DESIGN.md` — 8 task-brief deliverables, labelled decisions, ER/flow/sequence diagrams, 5 open conflicts; `AVATAR-VISUAL-SYSTEM.md` — avatar generation style + skill workflow; plus the shipped `PLAN` / `IMPLEMENTATION` record |
 | 18 | [`development/chat/MVP-BOUNDARY-SPEC.md`](development/chat/MVP-BOUNDARY-SPEC.md) | 15 min | **Conversation MVP boundary spec (12-22)**: zero extra pipelines, `Thread` reusing `conversations` + `projectId`, traditional composer + budget gate, immutable `ContextSnapshot` + drift warning, L1 manual `SpaceOverview` write-back (L2 deferred to M1.5), M0–M3 milestones & G1/G2 gates |
+| 18.5 | [`development/chat/MVP-DESIGN.md`](development/chat/MVP-DESIGN.md) | 20 min | **Conversation MVP system design (12-23)**: architecture, domain & wire contracts, Project-shared Threads + explicit `@thread` cross-reference, byte-exact context assembly, `space-overview.json` API, reserved `stages` & `evaluationHooks` seams, M2/M3 build sequence |
 
 If you read only one: `product/definition.md` §8 (responsibility matrix). If you read two: add §9 (the three boundaries that break first).
 
@@ -163,3 +164,4 @@ and a database. Those two rows are updated in place rather than deleted.
 | 2026-12-15 | Added `design/material-library-replan.md` (material page target layout) and indexed it in §1 / §2 |
 | 2026-12-22 | Added `development/chat/MVP-BOUNDARY-SPEC.md` (formal conversation MVP boundary spec: zero extra pipelines, L1 `SpaceOverview`, traditional composer, `ContextSnapshot` + drift) and cross-linked from `development/chat/SPEC.md` and §1 |
 | 2026-12-23 | Added `design/claude-craft-generalization-plan.md` (Waves 0–5 cross-app UI/UX generalization plan from `/chat` Claude.ai single-canvas craft + Material Library screenshot) and indexed in §1 |
+| 2026-12-23 | Added `development/chat/MVP-DESIGN.md` (Conversation MVP architecture, Project-shared Threads + `@thread`, byte-exact context assembly, `/api/space-overview`, reserved `stages`/`evaluationHooks` seams) and indexed in §1 |

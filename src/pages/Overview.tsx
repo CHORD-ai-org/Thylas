@@ -74,11 +74,17 @@ function glyph(item: RecentItem) {
   return <IconBoards size={13} />;
 }
 
-function artifactTag(kind: 'file' | 'note' | 'board', id?: string): { tag: string; color: string } {
+function artifactTag(kind: 'file' | 'note' | 'board', label: string, id?: string): { tag: string; color: string } {
   if (kind === 'board') return { tag: 'BOARD', color: ARTIFACT_DOT_COLOR.board! };
   if (kind === 'note') return { tag: 'NOTE', color: ARTIFACT_DOT_COLOR.note! };
-  const fileKind: FileKind = getFile(id ?? '')?.kind ?? 'txt';
-  return { tag: fileKind.toUpperCase(), color: ARTIFACT_DOT_COLOR[fileKind] ?? '#8E8E93' };
+  const fromStore = getFile(id ?? '')?.kind;
+  const ext = label.split('.').pop()?.toLowerCase();
+  const inferred: FileKind =
+    fromStore ??
+    (ext === 'parquet' || ext === 'csv' || ext === 'pdf' || ext === 'md' || ext === 'json' || ext === 'png'
+      ? ext
+      : 'txt');
+  return { tag: inferred.toUpperCase(), color: ARTIFACT_DOT_COLOR[inferred] ?? '#8E8E93' };
 }
 
 type AskState =
@@ -242,7 +248,7 @@ function LiveRunCard({
         <div className={s.outputChips}>
           <span className={s.outputLabel}>Output ({run.artifacts.length})</span>
           {run.artifacts.slice(0, 3).map((artifact) => {
-            const { tag, color } = artifactTag(artifact.kind, artifact.id);
+            const { tag, color } = artifactTag(artifact.kind, artifact.label, artifact.id);
             const to = artifactRoute(artifact);
             return to ? (
               <button
@@ -483,7 +489,7 @@ export function Overview() {
           <section className={s.section} aria-label="Active run">
             <div className={s.sectionHead}>
               <h2 className={s.sectionTitle}>Active run</h2>
-              <span className={s.sectionAside}>{live.activity}</span>
+              <span className={s.sectionAside}>1 running</span>
             </div>
             <LiveRunCard
               run={live}

@@ -1,8 +1,8 @@
 # Thylas Conversation System — MVP 边界规格书
 
-**Date:** 2026-12-22
+**Date:** 2026-12-22（2026-12-23 增补系统设计方案联读索引）
 **Status:** 正式边界规格书（目标契约）。描述**即将按阶段落地的 MVP 边界与契约**；不代表下列扩展已存在于当前代码。代码现状以本文 §7 及 [AUDIT.md](AUDIT.md) 为准。
-**Companion docs:** [SPEC.md](SPEC.md)（当前实现基线）· [plans/INDEX.md](plans/INDEX.md)（可执行计划系列 M1–M3）· [product/definition.md](../../product/definition.md) · [product/gsc/MANIFESTO.md](../../product/gsc/MANIFESTO.md) · [home-interaction/](../../home-interaction/README.md) · [06-boundary-correction.md](../../research/conversational-canvas/06-boundary-correction.md)
+**Companion docs:** [MVP-DESIGN.md](MVP-DESIGN.md)（完整系统设计方案，含同 Project 共享 Thread、`@thread` 显式引用与 `stages`/`evaluationHooks` 预留契约）· [SPEC.md](SPEC.md)（当前实现基线）· [plans/INDEX.md](plans/INDEX.md)（可执行计划系列 M1–M3）· [product/definition.md](../../product/definition.md) · [product/gsc/MANIFESTO.md](../../product/gsc/MANIFESTO.md) · [home-interaction/](../../home-interaction/README.md) · [06-boundary-correction.md](../../research/conversational-canvas/06-boundary-correction.md)
 
 **标记约定**（沿用仓库规范）：
 - **`[C]`** 已确认决策（含 2026-12-22 创始人拍板）

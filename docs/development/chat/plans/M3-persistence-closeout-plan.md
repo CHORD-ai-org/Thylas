@@ -1,58 +1,84 @@
-# M3 Plan — Provenance Note Save-Back, Closeout & G2
+# M3 Plan — Provenance Note Save-Back, E2E Regression & G2 Closeout
 
-**Date:** 2026-12-22
-**Parent:** [INDEX.md](INDEX.md) · [MVP-BOUNDARY-SPEC.md](../MVP-BOUNDARY-SPEC.md)
-**Prerequisite:** **G1 passed** (either directly from M2 or via M2.5).
+**Date:** 2026-12-23
+**Parent:** [INDEX.md](INDEX.md)
+**Governing docs:** [MVP-BOUNDARY-SPEC.md](../MVP-BOUNDARY-SPEC.md) · [MVP-DESIGN.md](../MVP-DESIGN.md)
+**Prerequisite:** **G1 passed** in [M2-4](M2-4-ablation-and-g1-plan.md) (directly from M2 or via conditional M2.5).
+**Goal:** Close the durable knowledge loop by saving Thread outputs as provenance-bearing local Notes (GSC `context_entry` candidate contract), verify the full end-to-end journey across themes and reloads, update stale specification documents, and pass **G2**.
 
 ---
 
-## 1. Executable units
+## 1. Scope & Non-Goals
+
+### In Scope
+- Extend `Note` (`src/data/types.ts` + `src/state/notes.ts`) with optional `gscCandidate?: NoteGscCandidateMeta` persisted cleanly in IndexedDB + `localStorage` mirror.
+- Wire `Save as note` in `src/pages/chat/ChatCore.tsx` (full assistant message or highlighted selection) and `src/pages/chat/CodeBlock.tsx` (fenced snippet).
+- Render a quiet, clickable provenance bar on saved Notes (`src/pages/notes/*`) linking back to `/chat?thread=<threadId>&message=<messageId>` (and showing `snapshotId` + captured timestamp).
+- End-to-end automated regression test in `scripts/ui-checks.mjs` covering the complete MVP journey.
+- Rewrite [SPEC.md](../SPEC.md) §6 & §7 to remove obsolete `"context is declared, not read"` disclaimers while honestly documenting remaining limits, and log final G1/G2 findings in `THINKING.md`.
+
+### Explicit Non-Goals
+- No real remote GSC write endpoint or `Light Up` / meta-tagging ingestion pipeline (GSC write entry stays hidden; copy reads `"Saved to Notes (source snapshot recorded)"`, never `"Saved to GSC"`).
+- No `Extract artifacts` automatic pipeline or Canvas auto-generation.
+- No Thread DSL / composable multi-widget container.
+- No Overview input ↔ `/chat` landing merge (`Q-C4`).
+- No cloud deployment or multi-tenant sync.
+
+---
+
+## 2. Executable Units
 
 ### M3-1 · Provenance Note Save-Back (GSC Candidate Seam)
 
-**Files:**
-- `src/lib/note-provenance.ts` (or extend existing notes metadata type in `src/state/notes.ts`) — attach `NoteGscCandidateMeta`:
-  - `candidateKind: 'context_entry'`
-  - `scope: { workspaceId, projectId }`
-  - `provenance: { threadId, messageId, snapshotId, capturedAt }`
-- `src/pages/chat/ChatCore.tsx` — wire the `Save as note` action on any assistant message (full message or current text selection) to create a real local Note carrying `NoteGscCandidateMeta`.
-- `src/pages/chat/CodeBlock.tsx` — reuse the same provenance metadata when saving fenced code snippets.
-- **Honest UI copy:** explicitly reads `"Saved to Notes (source snapshot recorded)"`. **Never** claims `"Saved to GSC"`. GSC direct write control stays hidden until a real GSC endpoint exists.
+| File | Action | Concrete Changes |
+| --- | --- | --- |
+| `src/lib/note-provenance.ts` | Create | Export `NoteGscCandidateMeta` (`candidateKind: 'context_entry'`, `scope: { workspaceId, projectId }`, `provenance: { threadId, messageId, snapshotId, capturedAt, sourceRefs }`), type guard `isNoteGscCandidateMeta`, and formatter helpers. |
+| `src/data/types.ts` | Modify | Add optional `gscCandidate?: NoteGscCandidateMeta` to `Note`. |
+| `src/state/notes.ts` | Modify | Preserve `gscCandidate` in `readNote` / `writeNote` (both `localStorage` mirror and `notesDb` IndexedDB); add `createNoteWithProvenance(...)` helper. |
+| `src/pages/chat/ChatCore.tsx` & `CodeBlock.tsx` | Modify | Wire `Save as note` button on assistant messages (using active selection if inside message, else full reply) and code blocks; attach live `threadId`, `messageId`, `snapshotId`, `scope`, and `sourceRefs`; show honest inline confirmation `"Saved to Notes (source snapshot recorded)"` with direct link to `/notes/:id`. |
+| `src/pages/notes/*` (note reader/header) | Modify | When `note.gscCandidate` is present, display a quiet provenance line (`From Thread · Snapshot <shortId> · <date>`) linking back to `/chat?thread=<threadId>&message=<messageId>`. |
 
-**Acceptance:**
-- Saved note opens cleanly in `/notes/:id` and carries intact `threadId`, `messageId`, `snapshotId`, `scope`.
-- Clicking the provenance reference inside the note (or verifying metadata) resolves back to the originating Thread message.
-
----
-
-### M3-2 · End-to-End Regression & Spec Closeout
-
-1. **Automated test suite:**
-   - Full end-to-end journey test covering: `Create Thread → Bind note + local file + Purpose → Hit budget gate & resolve → Send (1 model call) → Inspect byte-exact snapshot → Edit source & verify "Source updated" drift badge → L1 Write to Purpose & undo → Save as Note with provenance → Reload & cold reopen`.
-   - Run `npm run check`, `npm run lint`, `npm test`, `npm run e2e` — all green.
-2. **Documentation sync:**
-   - Update [SPEC.md](../SPEC.md) §6 and §7 to reflect the shipped MVP capabilities (remove `"context is declared, not read"` where replaced; keep honest limits for `integration` retrieval, RAG, tools, WAM, and GSC remote write).
-   - Record final G1/G2 findings and any deferred items in `THINKING.md`.
-   - Confirm no stray dead controls, debug strings (`dev endpoint`), or out-of-scope pipeline stubs remain.
+**Acceptance (M3-1):**
+- Saving an assistant reply or code block creates a durable Note visible in `/notes/:id` across reloads.
+- Note carries intact `threadId`, `messageId`, `snapshotId`, `scope`, and `sourceRefs`.
+- Clicking the provenance link navigates back to the exact Thread and scrolls/highlights the originating message.
+- Zero UI claims of `"Saved to GSC"`.
 
 ---
 
-## 2. G2 · Delivery Gate
+### M3-2 · Full End-to-End Regression & Spec Closeout
 
-MVP is closed and ready only when **all three** hold simultaneously:
-
-1. **Ablation evidence:** `B >= A` and `C > B` verified against the pre-registered thresholds in [M2-runtime-ablation-plan.md](M2-runtime-ablation-plan.md) §1.4 (with qualitative note comparing vs manual ChatGPT / Claude Projects).
-2. **Traceability integrity:** every bound context excerpt matches the upstream payload byte-for-byte; every drift badge reflects real version delta; every saved Note preserves real provenance; **zero** fabricated citations or fake controls.
-3. **Quality bar:** `npm run check`, `npm run lint`, `npm test`, and `npm run e2e` pass, and all three themes (`dark`, `warm`, `light`) pass visual inspection.
+1. **Automated E2E Journey (`scripts/ui-checks.mjs`):**
+   - `Create Project Thread → Bind Note + Local .md File + Project Purpose + sibling @thread → Trigger & resolve inline BudgetGate → Send (assert 1 `/api/ai/stream` call) → Inspect byte-exact ContextSnapshot → Edit source Note & verify "Source updated" drift badge → L1 Write to Purpose & Undo → Save as Note with provenance → Cold reload & verify Thread + bindings + SpaceOverview + Note provenance all intact`.
+   - Confirm no `dev endpoint` debug strings, no restored `Extract artifacts` dead control, and zero console/network `5xx` errors.
+2. **Quality & Theme Sweep:**
+   - Run `npm run check`, `npm run lint`, `npm test`, `npm run e2e`.
+   - Visually verify `/chat`, `ChatDock`, `ProjectDetail` (**Project Threads**), and `/notes/:id` (provenance bar) at `1440×900` in `dark`, `warm`, and `light`.
+3. **Documentation Closeout:**
+   - Update [SPEC.md](../SPEC.md) §6 & §7 to accurately describe shipped explicit binding, deterministic `ContextSnapshot`, `SpaceOverview` L1 persistence, Project-shared Threads (`@thread`), and Provenance Notes — while clearly keeping honest boundaries on `integration` retrieval, RAG, tools, WAM, Compute frameworks, and remote GSC writes.
+   - Record final G1 ablation summary, G2 verification output, and deferred roadmap items in `THINKING.md`.
+   - Mark all completed boxes in [MVP-DESIGN.md §9](../MVP-DESIGN.md#9-实施-todo-list可勾选进度跟踪) and [INDEX.md](INDEX.md).
 
 ---
 
-## 3. Explicitly deferred past G2 (do not creep into M3)
+## 3. G2 · Delivery Gate
 
-- `Sectory Agent`, `Evaluater`, path exploration, planning/orchestration pipelines
-- `Purpose Space` full Steward / Intent Capture / Validator / Auditor / Next Focus planner
-- GSC remote write endpoint, `Light Up`, meta-tagging, user profile automation
-- `Extract artifacts` pipeline & Canvas auto-generation
-- Thread DSL / composable multi-widget container
-- Overview input ↔ `/chat` landing merge (`Q-C4`)
-- Cloud deployment, multi-tenant sync, server-side file upload syncing
+MVP is formally closed **only when all four conditions hold simultaneously**:
+
+1. **Ablation evidence (G1):** `B >= 7/10` vs A and `C >= 6/10` vs B (`>= 5/7` Type A, `<= 1/3` worse Type B) recorded with blind packets and qualitative ChatGPT / Claude Projects comparison.
+2. **Traceability & honesty:** `ContextSnapshot` matches upstream payload byte-for-byte; `Drift` reflects real version changes; `Save as note` preserves verifiable provenance; **zero** fake controls or fabricated citations.
+3. **Persistence & Project sharing:** Cold restart / cross-browser reopen preserves Threads (`projectId`, `archivedAt`, `stages`, `contextSnapshot`), `space-overview.json`, and provenance Notes; B1 auth rejects cross-workspace access (`403`).
+4. **Engineering & craft bar:** `npm run check`, `npm run lint`, `npm test`, and `npm run e2e` pass, and all three themes (`dark`, `warm`, `light`) pass visual inspection.
+
+---
+
+## 4. Todo List
+
+- [ ] Create `src/lib/note-provenance.ts` (`NoteGscCandidateMeta` + validator) + unit tests.
+- [ ] Extend `Note` in `src/data/types.ts` and preserve `gscCandidate` in `src/state/notes.ts` (IndexedDB + localStorage).
+- [ ] Wire `Save as note` in `src/pages/chat/ChatCore.tsx` and `src/pages/chat/CodeBlock.tsx` with honest confirmation copy.
+- [ ] Render clickable Thread/Snapshot provenance link in `src/pages/notes/*` and support `?thread=<id>&message=<id>` jump in `ChatPage.tsx`.
+- [ ] Add full MVP e2e journey test to `scripts/ui-checks.mjs` and pass `npm run check`, `npm run lint`, `npm test`, `npm run e2e`.
+- [ ] Perform visual verification at `1440×900` across `dark`, `warm`, and `light` themes.
+- [ ] Update `docs/development/chat/SPEC.md` §6–7 and record G1/G2 findings in `THINKING.md`.
+- [ ] Complete **G2** delivery sign-off and update status in `MVP-DESIGN.md` & `plans/INDEX.md`.
