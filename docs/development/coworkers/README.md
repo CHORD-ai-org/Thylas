@@ -6,6 +6,7 @@ product model.
 
 | Read | File | State | Answers |
 | --- | --- | --- | --- |
+| 0 | [`SYSTEM-DESIGN.md`](SYSTEM-DESIGN.md) | **12-24, canonical v2.0 architecture blueprint** | Pure long-term Coworker System architecture & protocol spec: 5-object ontology (`Coworker / Crew / Thread / Task / Run`), Always-On state governance, GSC Chunk Memory Views + Transactive Memory + MemTX, 6-topology dynamic InterCoworker runtime (incl. Message Bus, Shared Blackboard, Dynamic Task DAG), Component Operation Layer, Meta Cognition & AMOD organization evaluation loop. |
 | 1 | [`PLAN.md`](PLAN.md) | 11-12, pre-code snapshot | Original audit and the four-route IA. Its "No Coworker code exists" line is historical. |
 | 2 | [`IMPLEMENTATION.md`](IMPLEMENTATION.md) | 11-12, shipped | The four pages, the v1 store, honesty rules, verification numbers (309 unit / 302 e2e at the time). |
 | 3 | [`AVATAR-VISUAL-SYSTEM.md`](AVATAR-VISUAL-SYSTEM.md) | 11-16, v2.0 style guide | Binary black/white ground follows the palette; any colour on the stroke only. Replaces v1.0's generated gold portrait and retires its skill. Drawn SVG shipped. |
