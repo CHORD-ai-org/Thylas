@@ -23,8 +23,11 @@ import {
   type CustomAuth,
   type CustomKind,
 } from '../../state/connect';
+import { GCAL_APP_ID, isLiveIntegrationId } from '../../lib/integrations';
+import { useLiveIntegrations } from '../../state/integrations';
 import { Badge, Button, Chip, EmptyState, StatusDot } from '../../components/ui';
 import { PlainLayout } from '../../shell/layouts';
+import { GoogleCalendarSetupCard, LiveGoogleCalendarDetail } from './GoogleCalendarPanel';
 import { AppMark, ConnectShell, IntegrationStatus, ScopeBadge, TierWord } from './parts';
 import s from './connect.module.css';
 
@@ -36,19 +39,26 @@ import s from './connect.module.css';
 
 export function ConnectConnected() {
   useConnect();
+  const live = useLiveIntegrations();
   const integrations = integrationsView();
+  const total = live.items.length + integrations.length;
 
   return (
     <PlainLayout wide>
       <ConnectShell>
         <div className={s.resultLine}>
           <span className={s.resultCount}>
-            {integrations.length} connection{integrations.length === 1 ? '' : 's'}
+            {total} connection{total === 1 ? '' : 's'}
+            {live.items.length > 0 ? ` (${live.items.length} live)` : ''}
           </span>
-          <span className={s.resultNote}>Last-accessed times are sample data — no runtime touches these apps.</span>
+          <span className={s.resultNote}>
+            {live.items.length > 0
+              ? 'Live connections talk to the provider; sample rows below are static previews.'
+              : 'Sample connections below are static previews — connect Google Calendar in Discover for a live OAuth connection.'}
+          </span>
         </div>
 
-        {integrations.length === 0 ? (
+        {total === 0 ? (
           <EmptyState
             title="No connections"
             hint="Nothing is connected. Reconnection needs the provider."
@@ -56,6 +66,38 @@ export function ConnectConnected() {
           />
         ) : (
           <ul className={s.rows}>
+            {live.items.map((item) => {
+              const app = appOf(item.appId);
+              return (
+                <li key={item.id}>
+                  <Link
+                    className={s.row}
+                    to={routes.connectIntegration(item.id)}
+                    data-integration-row={item.id}
+                    data-live-integration
+                  >
+                    <AppMark appId={item.appId} />
+                    <span className={s.rowMain}>
+                      <span className={s.rowTitle}>
+                        {app?.name ?? item.appId}
+                        <span className={s.liveBadge}>LIVE</span>
+                        <Badge>{AUTH_LABEL[app?.auth ?? 'oauth'].toUpperCase()}</Badge>
+                      </span>
+                      <span className={s.rowMeta}>
+                        {item.account} · read-only · local encrypted store
+                      </span>
+                    </span>
+                    <span className={s.rowAside}>
+                      <span className={s.scopeBadge}>PERSONAL</span>
+                      <span className={s.rowWhen}>
+                        {item.lastAccessedAt ? `accessed ${new Date(item.lastAccessedAt).toLocaleDateString()}` : 'just connected'}
+                      </span>
+                    </span>
+                    <IntegrationStatus status={item.status} />
+                  </Link>
+                </li>
+              );
+            })}
             {integrations.map((integration) => {
               const app = appOf(integration.appId);
               return (
@@ -95,6 +137,13 @@ export function ConnectConnected() {
 
 export function ConnectIntegrationDetail() {
   const { integrationId } = useParams();
+  if (isLiveIntegrationId(integrationId)) {
+    return <LiveGoogleCalendarDetail integrationId={integrationId!} />;
+  }
+  return <SampleIntegrationDetail integrationId={integrationId} />;
+}
+
+function SampleIntegrationDetail({ integrationId }: { integrationId: string | undefined }) {
   const navigate = useNavigate();
   const { removed } = useConnect();
   const integration = integrationViewById(integrationId);
@@ -288,7 +337,11 @@ const CATEGORIES: (AppCategory | 'all')[] = [
 
 export function ConnectDiscover() {
   useConnect();
-  const connected = integrationsView().map((i) => i.appId);
+  const live = useLiveIntegrations();
+  const connected = [
+    ...live.items.map((i) => i.appId),
+    ...integrationsView().map((i) => i.appId),
+  ];
   const [filter, setFilter] = useState(EMPTY_CATALOG_FILTER);
   const visible = filterCatalog(CATALOG, filter, connected);
   const groups = catalogByCategory(visible);
@@ -444,33 +497,39 @@ export function ConnectAppDetail() {
           <div className={s.sectionHead}>
             <h2 className={s.sectionTitle}>Connection</h2>
           </div>
-          {notice ? (
-            <p className={s.sectionNote} role="status">
-              {notice}
-            </p>
-          ) : null}
-          {app.tier === 'available' ? (
-            <div className={s.sideActions}>
-              <Button
-                size="sm"
-                variant="primary"
-                onClick={() =>
-                  setNotice(
-                    'Authorize would hand you to the provider. No OAuth client is connected in this build, so nothing is granted and nothing is connected.',
-                  )
-                }
-                data-connect-authorize
-              >
-                Authorize
-              </Button>
-              {app.docs ? (
-                <a className={s.linkArrow} href={app.docs} target="_blank" rel="noreferrer">
-                  Provider documentation
-                </a>
-              ) : null}
-            </div>
+          {app.id === GCAL_APP_ID ? (
+            <GoogleCalendarSetupCard />
           ) : (
-            <p className={s.sectionNote}>{app.tierNote}</p>
+            <>
+              {notice ? (
+                <p className={s.sectionNote} role="status">
+                  {notice}
+                </p>
+              ) : null}
+              {app.tier === 'available' ? (
+                <div className={s.sideActions}>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() =>
+                      setNotice(
+                        'Authorize would hand you to the provider. No OAuth client is connected in this build, so nothing is granted and nothing is connected.',
+                      )
+                    }
+                    data-connect-authorize
+                  >
+                    Authorize
+                  </Button>
+                  {app.docs ? (
+                    <a className={s.linkArrow} href={app.docs} target="_blank" rel="noreferrer">
+                      Provider documentation
+                    </a>
+                  ) : null}
+                </div>
+              ) : (
+                <p className={s.sectionNote}>{app.tierNote}</p>
+              )}
+            </>
           )}
         </div>
       </ConnectShell>

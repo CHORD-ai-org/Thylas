@@ -45,6 +45,13 @@ export type ProviderConfig = {
   title: string;
 };
 
+export type GoogleOAuthConfig = {
+  clientId: string;
+  clientSecret: string;
+  /** Optional explicit redirect URI; when empty, derived from loopback Host header. */
+  redirectUri: string;
+};
+
 export type ServerConfig = {
   /**
    * Legacy aliases for the DeepSeek provider, kept so the pre-D-061 callers
@@ -74,6 +81,10 @@ export type ServerConfig = {
   geminiApiKey?: string;
   avatarImageModel?: string;
   avatarImageBaseUrl?: string;
+  /** Google OAuth credentials for live Google Calendar connector (M0). */
+  googleOAuth: GoogleOAuthConfig;
+  /** 32-byte key material for AES-256-GCM encryption of local integration tokens. */
+  connectorEncryptionKey: string;
 };
 
 const DEFAULT_BASE_URL = 'https://api.deepseek.com';
@@ -269,6 +280,12 @@ export function readConfig(env: Env): ServerConfig {
     geminiApiKey: (env.GEMINI_API_KEY ?? '').trim(),
     avatarImageModel: (env.AVATAR_IMAGE_MODEL ?? '').trim(),
     avatarImageBaseUrl: (env.AVATAR_IMAGE_BASE_URL ?? '').trim(),
+    googleOAuth: {
+      clientId: (env.GOOGLE_OAUTH_CLIENT_ID ?? '').trim(),
+      clientSecret: (env.GOOGLE_OAUTH_CLIENT_SECRET ?? '').trim(),
+      redirectUri: safeBaseUrl(env.GOOGLE_OAUTH_REDIRECT_URI, ''),
+    },
+    connectorEncryptionKey: (env.CONNECTOR_ENCRYPTION_KEY ?? '').trim(),
   };
 }
 

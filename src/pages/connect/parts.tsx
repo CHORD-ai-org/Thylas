@@ -3,6 +3,8 @@ import { NavLink } from 'react-router-dom';
 import { routes } from '../../lib/routes';
 import { appOf, type CatalogApp, type Integration } from '../../data/connect';
 import { customIntegrations, integrationsView } from '../../state/connect';
+import { useLiveIntegrations } from '../../state/integrations';
+import type { LiveIntegrationStatus } from '../../lib/integrations';
 import { StatusDot } from '../../components/ui';
 import s from './connect.module.css';
 
@@ -32,12 +34,20 @@ export function ScopeBadge({ integration }: { integration: Integration }) {
   );
 }
 
-/** One status word. A connection is connected; nothing else is a connection. */
-export function IntegrationStatus() {
+const LIVE_STATUS_COPY: Record<LiveIntegrationStatus, { label: string; tone: 'ok' | 'warn' | 'error' }> = {
+  connected: { label: 'Connected', tone: 'ok' },
+  expired: { label: 'Expired', tone: 'warn' },
+  revoked: { label: 'Revoked', tone: 'error' },
+  error: { label: 'Error', tone: 'error' },
+};
+
+/** One status word. Live integrations reflect their real token state. */
+export function IntegrationStatus({ status = 'connected' }: { status?: LiveIntegrationStatus }) {
+  const meta = LIVE_STATUS_COPY[status];
   return (
-    <span className={s.tierWord} data-tier="connected" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-      <StatusDot tone="ok" />
-      Connected
+    <span className={s.tierWord} data-tier={status} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+      <StatusDot tone={meta.tone} />
+      {meta.label}
     </span>
   );
 }
@@ -63,7 +73,8 @@ const TABS = [
 ];
 
 export function ConnectTabs() {
-  const count = integrationsView().length;
+  const live = useLiveIntegrations();
+  const count = live.items.length + integrationsView().length;
   const customCount = customIntegrations().length;
 
   return (
@@ -109,7 +120,7 @@ export function ConnectShell({
           <h1 className={s.title}>{title ?? 'Connect'}</h1>
           <p className={s.sub}>
             {sub ??
-              'External applications and what Thylas may do through them. Connections shown here are authored samples; no authorization happens in this build.'}
+              'External applications and what Thylas may do through them. Google Calendar supports live read-only OAuth; other catalog entries remain authored samples.'}
           </p>
         </div>
         {actions ? <div className={s.headActions}>{actions}</div> : null}

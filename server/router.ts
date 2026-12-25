@@ -15,6 +15,7 @@ import { PROJECTS_PATH } from '../src/lib/projects.ts';
 import { SESSION_PATH } from '../src/lib/session.ts';
 import { PROFILE_PATH } from '../src/lib/profile.ts';
 import { USER_PATH } from '../src/lib/user.ts';
+import { INTEGRATIONS_PATH } from '../src/lib/integrations.ts';
 import { createAiHandlers } from './ai-handler.ts';
 import type { ServerConfig } from './config.ts';
 import { sendJson } from './http.ts';
@@ -28,6 +29,7 @@ import { createFilesRouter } from './routes/files.ts';
 import { createProjectsRouter } from './routes/projects.ts';
 import { createDefaultProfileRouter } from './routes/profile.ts';
 import { createDefaultUserRouter } from './routes/user.ts';
+import { createDefaultIntegrationsRouter } from './routes/integrations.ts';
 import { createSessionHandler } from './session/handler.ts';
 import { createSessionSource } from './session/source.ts';
 import { createLocalStorage } from './storage/local.ts';
@@ -52,6 +54,7 @@ export function createApiRouter(config: ServerConfig): ApiRouter {
   const chat = createChatRouter(db, sessionSource);
   const profile = createDefaultProfileRouter(config, sessionSource);
   const user = createDefaultUserRouter(config, sessionSource);
+  const integrations = createDefaultIntegrationsRouter(config, sessionSource);
 
   return (req, res, next) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
@@ -61,6 +64,9 @@ export function createApiRouter(config: ServerConfig): ApiRouter {
     if (path === AI_PATH) return ai.completion(req, res);
     if (path === SESSION_PATH) return session(req, res);
     if (path === USER_PATH) return user(req, res, path);
+    if (path === INTEGRATIONS_PATH || path.startsWith(`${INTEGRATIONS_PATH}/`)) {
+      return integrations(req, res, path);
+    }
     if (path === PROFILE_PATH || path.startsWith(`${PROFILE_PATH}/`)) {
       return profile(req, res, path);
     }
