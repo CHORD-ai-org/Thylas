@@ -8,6 +8,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { COWORKERS, type Coworker, type CoworkerStatus, type Membership, type Responsibilities } from '../data/coworkers';
+import { isAvatarConfig, type AvatarConfig } from '../lib/coworker-avatar';
 import { defaultMindFramework, isMindFramework, mindFrameworkOf } from '../lib/coworkers';
 import { createCoworkersClient } from '../services/coworkers/client';
 
@@ -81,6 +82,7 @@ if (typeof window !== 'undefined') {
 type State = {
   responsibilityOverrides: Record<string, Responsibilities>;
   statusOverrides: Record<string, CoworkerStatus>;
+  avatarOverrides: Record<string, AvatarConfig>;
   membershipsAdded: (Membership & { coworkerId: string })[];
   membershipsRemoved: (Membership & { coworkerId: string })[];
   added: Coworker[];
@@ -91,6 +93,7 @@ type State = {
 const EMPTY: State = {
   responsibilityOverrides: {},
   statusOverrides: {},
+  avatarOverrides: {},
   membershipsAdded: [],
   membershipsRemoved: [],
   added: [],
@@ -145,6 +148,12 @@ function read(): State {
         if (typeof st === 'string' && STATUSES.includes(st as CoworkerStatus)) statusOverrides[id] = st as CoworkerStatus;
       }
     }
+    const avatarOverrides: State['avatarOverrides'] = {};
+    if (p.avatarOverrides && typeof p.avatarOverrides === 'object') {
+      for (const [id, av] of Object.entries(p.avatarOverrides)) {
+        if (isAvatarConfig(av)) avatarOverrides[id] = av;
+      }
+    }
     const isMembership = (v: unknown): v is Membership & { coworkerId: string } =>
       typeof v === 'object' && v !== null &&
       typeof (v as { coworkerId?: unknown }).coworkerId === 'string' &&
@@ -153,6 +162,7 @@ function read(): State {
     return {
       responsibilityOverrides: responsibilities,
       statusOverrides,
+      avatarOverrides,
       membershipsAdded: Array.isArray(p.membershipsAdded) ? p.membershipsAdded.filter(isMembership) : [],
       membershipsRemoved: Array.isArray(p.membershipsRemoved) ? p.membershipsRemoved.filter(isMembership) : [],
       added: Array.isArray(p.added)
@@ -160,6 +170,7 @@ function read(): State {
             ...c,
             /* A hand-edited framework is dropped, never the Coworker record. */
             mindFramework: isMindFramework(c.mindFramework) ? c.mindFramework : undefined,
+            avatar: isAvatarConfig(c.avatar) ? c.avatar : undefined,
           }))
         : [],
       removed: Array.isArray(p.removed)
@@ -220,9 +231,15 @@ export function coworkersView(): Coworker[] {
         status: snapshot.statusOverrides[c.id] ?? c.status,
         memberships,
         mindFramework: mindFrameworkOf(c.mindFramework) ?? defaultMindFramework(),
+        avatar: snapshot.avatarOverrides[c.id] ?? c.avatar,
       };
     });
   return [...list].sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active')).slice(0, MAX_COWORKERS);
+}
+
+export function avatarConfigOf(id: string | undefined): AvatarConfig | undefined {
+  if (!id) return undefined;
+  return snapshot.avatarOverrides[id] ?? coworkersView().find((c) => c.id === id)?.avatar;
 }
 
 export function coworkerById(id: string | undefined): Coworker | undefined {
@@ -252,6 +269,7 @@ export function createCoworker(input: {
   notFor: string;
   output: string;
   membership?: { wsId: string; role: string };
+  avatar?: AvatarConfig;
 }): Coworker {
   const now = Date.now();
   const coworker: Coworker = {
@@ -268,6 +286,7 @@ export function createCoworker(input: {
     memberships: input.membership ? [input.membership] : [],
     pinnedArtifactIds: [],
     mindFramework: defaultMindFramework(),
+    ...(input.avatar && isAvatarConfig(input.avatar) ? { avatar: input.avatar } : {}),
   };
   commit({
     ...snapshot,
@@ -276,6 +295,29 @@ export function createCoworker(input: {
   });
   pushToServer(coworker);
   return coworker;
+}
+
+export function saveAvatarConfig(coworkerId: string, config: AvatarConfig | null): void {
+  const current = coworkerById(coworkerId);
+  if (!current) return;
+  const nextOverrides = { ...snapshot.avatarOverrides };
+  if (config === null) {
+    delete nextOverrides[coworkerId];
+  } else if (isAvatarConfig(config)) {
+    nextOverrides[coworkerId] = config;
+  } else {
+    return;
+  }
+  commit({
+    ...snapshot,
+    avatarOverrides: nextOverrides,
+    log: log(
+      config === null
+        ? `Reset ${current.name}'s portrait to default vector.`
+        : `Updated ${current.name}'s portrait (${config.mode}).`,
+    ),
+  });
+  pushEvent(coworkerId, 'avatar_updated');
 }
 
 export function saveResponsibilities(coworkerId: string, next: Responsibilities): void {

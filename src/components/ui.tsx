@@ -1,5 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { IconDisclosure, IconNote } from './icons';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { IconCheck, IconChevron, IconDisclosure, IconNote } from './icons';
 import type { FileKind } from '../lib/types';
 import type { Tone } from '../lib/tone';
 import s from './ui.module.css';
@@ -94,11 +94,220 @@ export function EmptyState({
 }) {
   return (
     <div className={s.empty}>
-      {icon ? <span className={s.emptyMark}>{icon}</span> : null}
+      <span className={s.emptyMark} aria-hidden>
+        {icon ?? <span className={s.emptyDot} />}
+      </span>
       <p className={s.emptyTitle}>{title}</p>
       <p className={s.emptyHint}>{hint}</p>
       {action ? <div className={s.emptyAction}>{action}</div> : null}
     </div>
+  );
+}
+
+export function Tooltip({
+  label,
+  shortcut,
+  side = 'top',
+  children,
+}: {
+  label: string;
+  shortcut?: string;
+  side?: 'top' | 'bottom' | 'right';
+  children: ReactNode;
+}) {
+  return (
+    <span className={s.tooltipWrap} data-side={side}>
+      {children}
+      <span className={s.tooltipBubble} role="tooltip">
+        <span>{label}</span>
+        {shortcut ? <kbd className={s.tooltipKbd}>{shortcut}</kbd> : null}
+      </span>
+    </span>
+  );
+}
+
+export type SelectOption<T extends string = string> = {
+  value: T;
+  label: string;
+  detail?: string;
+  disabled?: boolean;
+};
+
+export function SelectMenu<T extends string = string>({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  placeholder = 'Select…',
+  size = 'md',
+  placement = 'down',
+  className,
+}: {
+  value: T;
+  options: readonly SelectOption<T>[];
+  onChange: (next: T) => void;
+  ariaLabel: string;
+  placeholder?: string;
+  size?: 'sm' | 'md';
+  placement?: 'down' | 'up';
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [focusIdx, setFocusIdx] = useState(-1);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const current = options.find((o) => o.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const toggle = () => {
+    setOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        const idx = options.findIndex((o) => o.value === value && !o.disabled);
+        setFocusIdx(idx >= 0 ? idx : 0);
+      }
+      return next;
+    });
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      toggle();
+      return;
+    }
+    if (!open) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setFocusIdx((i) => Math.min(options.length - 1, i + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setFocusIdx((i) => Math.max(0, i - 1));
+    } else if (e.key === 'Enter' && focusIdx >= 0) {
+      e.preventDefault();
+      const opt = options[focusIdx];
+      if (opt && !opt.disabled) {
+        onChange(opt.value);
+        setOpen(false);
+      }
+    }
+  };
+
+  return (
+    <div ref={wrapRef} className={[s.selectWrap, className ?? ''].join(' ').trim()}>
+      <button
+        type="button"
+        className={[s.selectTrigger, size === 'sm' ? s.selectSm : ''].join(' ').trim()}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        onClick={toggle}
+        onKeyDown={handleKeyDown}
+      >
+        <span className={current ? s.selectLabel : s.selectPlaceholder}>
+          {current ? current.label : placeholder}
+        </span>
+        <span className={[s.selectChevron, open ? s.selectChevronOpen : ''].join(' ').trim()} aria-hidden>
+          <IconChevron size={11} />
+        </span>
+      </button>
+      {open ? (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={ariaLabel}
+          className={[s.selectMenu, placement === 'up' ? s.selectMenuUp : '', 'glass'].join(' ').trim()}
+        >
+          {options.map((opt, idx) => {
+            const selected = opt.value === value;
+            return (
+              <li key={opt.value} role="option" aria-selected={selected}>
+                <button
+                  type="button"
+                  disabled={opt.disabled}
+                  className={[
+                    s.selectOption,
+                    selected ? s.selectOptionOn : '',
+                    idx === focusIdx ? s.selectOptionFocus : '',
+                  ]
+                    .join(' ')
+                    .trim()}
+                  onMouseEnter={() => setFocusIdx(idx)}
+                  onClick={() => {
+                    if (opt.disabled) return;
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                >
+                  <span className={s.selectOptionText}>
+                    <span>{opt.label}</span>
+                    {opt.detail ? <span className={s.selectOptionDetail}>{opt.detail}</span> : null}
+                  </span>
+                  {selected ? (
+                    <span className={s.selectCheck} aria-hidden>
+                      <IconCheck size={12} />
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export function Skeleton({
+  width = '100%',
+  height = 14,
+  radius = 8,
+  lines = 1,
+}: {
+  width?: number | string;
+  height?: number;
+  radius?: number;
+  lines?: number;
+}) {
+  if (lines <= 1) {
+    return (
+      <span
+        className={s.skeleton}
+        style={{ width, height, borderRadius: radius }}
+        aria-hidden
+      />
+    );
+  }
+  return (
+    <span className={s.skeletonStack} aria-hidden>
+      {Array.from({ length: lines }).map((_, idx) => (
+        <span
+          key={idx}
+          className={s.skeleton}
+          style={{
+            width: idx === lines - 1 ? '72%' : width,
+            height,
+            borderRadius: radius,
+          }}
+        />
+      ))}
+    </span>
   );
 }
 

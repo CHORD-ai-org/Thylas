@@ -1,0 +1,246 @@
+/* GitHub-style Contribution Heatmap tuned for Thylas themes.css (dark / warm / light). */
+
+.card {
+  margin-top: var(--s5);
+  padding: 18px 20px 16px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: var(--card-rim);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  --hm-hue: var(--accent);
+}
+
+.card[data-palette='moss'] {
+  --hm-hue: var(--ok);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.headLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.title {
+  font: var(--t-ui-strong);
+  color: var(--ink);
+}
+
+.sub {
+  font: var(--t-caption);
+  color: var(--ink-3);
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font: var(--t-mono-s);
+  color: var(--ink-3);
+}
+
+.statValue {
+  font: var(--t-ui-strong);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.paletteToggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.paletteBtn {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font: var(--t-caption);
+  font-size: 11px;
+  color: var(--ink-3);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.paletteBtnOn {
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* ---- Calendar grid ------------------------------------------------------ */
+
+.scroller {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 748px;
+  width: 100%;
+}
+
+.monthRow {
+  position: relative;
+  height: 15px;
+  margin-left: 34px;
+}
+
+.monthLabel {
+  position: absolute;
+  top: 0;
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  user-select: none;
+}
+
+.gridRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 3px;
+  width: 26px;
+  align-self: stretch;
+  flex: 0 0 auto;
+}
+
+.weekday {
+  display: flex;
+  align-items: center;
+  font: var(--t-mono-s);
+  font-size: 9.5px;
+  color: var(--ink-3);
+  user-select: none;
+}
+
+.weeks {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(52, minmax(11px, 1fr));
+  gap: 3px;
+}
+
+.weekCol {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease);
+}
+
+.cell:hover:not(:disabled) {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 1.5px var(--ink-2);
+  z-index: 2;
+}
+
+.cellSelected {
+  box-shadow: 0 0 0 1.5px var(--ink) !important;
+}
+
+.cellFuture {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- Footer: live day readout + legend ---------------------------------- */
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.readout {
+  font: var(--t-caption);
+  color: var(--ink-2);
+  min-height: 18px;
+}
+
+.readoutStrong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.legendCell {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+/* Intensity levels declared AFTER .cell and .legendCell so they always win. */
+.lvl1 {
+  background: color-mix(in srgb, var(--hm-hue) 26%, var(--bg-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hm-hue) 20%, transparent);
+}
+
+.lvl2 {
+  background: color-mix(in srgb, var(--hm-hue) 48%, var(--bg-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hm-hue) 34%, transparent);
+}
+
+.lvl3 {
+  background: color-mix(in srgb, var(--hm-hue) 72%, var(--bg-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hm-hue) 50%, transparent);
+}
+
+.lvl4 {
+  background: var(--hm-hue);
+  box-shadow: none;
+}

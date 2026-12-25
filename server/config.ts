@@ -70,6 +70,10 @@ export type ServerConfig = {
   defaultProvider: ProviderId;
   /** The model that provider starts with. */
   defaultModel: string;
+  /** Optional image generation credentials for Layer 2 Coworker portraits. */
+  geminiApiKey?: string;
+  avatarImageModel?: string;
+  avatarImageBaseUrl?: string;
 };
 
 const DEFAULT_BASE_URL = 'https://api.deepseek.com';
@@ -262,6 +266,9 @@ export function readConfig(env: Env): ServerConfig {
     providers,
     defaultProvider,
     defaultModel,
+    geminiApiKey: (env.GEMINI_API_KEY ?? '').trim(),
+    avatarImageModel: (env.AVATAR_IMAGE_MODEL ?? '').trim(),
+    avatarImageBaseUrl: (env.AVATAR_IMAGE_BASE_URL ?? '').trim(),
   };
 }
 

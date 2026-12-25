@@ -172,7 +172,216 @@
   padding-top: var(--s4);
   flex: 0 1 auto;
   min-height: 0;
-  overflow: hidden auto;
+  overflow: visible;
+  position: relative;
+}
+
+.wsSwitcherWrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wsSwitcher {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: var(--card-rim);
+  color: var(--ink);
+  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.wsSwitcher:hover,
+.wsSwitcherOpen {
+  background: var(--bg-elevated);
+  box-shadow: var(--card-rim-hover);
+}
+
+.rail[data-collapsed] .wsSwitcher {
+  justify-content: center;
+  padding: 0;
+  height: 34px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.wsMonogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ws-hue, var(--accent)) 18%, var(--bg-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-hue, var(--accent)) 36%, transparent);
+  color: var(--ws-hue, var(--ink));
+  font: var(--t-mono-s);
+  font-weight: 600;
+  font-size: 11px;
+  flex: 0 0 auto;
+}
+
+.wsSwitcherMeta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+
+.wsPopover {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  right: 0;
+  z-index: var(--z-palette);
+  border-radius: 14px;
+  background: var(--bg-float);
+  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: popIn 130ms var(--ease);
+}
+
+.wsPopoverHead {
+  padding: 6px 8px 4px;
+  font: var(--t-mono-s);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.wsPopoverList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.wsPopoverRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 9px;
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.wsPopoverRow:hover {
+  background: var(--tint-hover);
+}
+
+.wsPopoverRowOn {
+  background: var(--tint-sel);
+}
+
+.wsPopoverCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wsPopoverName {
+  font: var(--t-ui-strong);
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wsPopoverSub {
+  font: var(--t-caption);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.wsCheck {
+  display: inline-flex;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.wsPopoverFoot {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wsPopoverAction {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font: var(--t-meta-strong);
+  color: var(--ink-2);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.wsPopoverAction:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.wsInlineForm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px;
+}
+
+.wsInlineInput {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  font: var(--t-ui);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.wsInlineInput:focus {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.wsInlineErr {
+  font: var(--t-caption);
+  color: var(--error);
+}
+
+.wsInlineActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.roomsScoped {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0 2px 4px;
 }
 
 .railRule {

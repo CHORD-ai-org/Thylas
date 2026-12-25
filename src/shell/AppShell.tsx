@@ -5,6 +5,7 @@ import { Rail } from './Rail';
 import { CommandPalette } from './CommandPalette';
 import { ScrollRestoration } from './ScrollRestoration';
 import { ChatDock } from '../pages/chat/ChatDock';
+import { ToastStack } from '../components/ToastStack';
 import s from './shell.module.css';
 
 export function AppShell() {
@@ -34,6 +35,7 @@ export function AppShell() {
         </div>
       </div>
       <CommandPalette />
+      <ToastStack />
     </div>
   );
 }

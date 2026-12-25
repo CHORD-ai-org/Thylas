@@ -1,13 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
+import { approximateRecentTimestamp, type ActivityEvent } from '../../lib/activity-heatmap';
 import { routes } from '../../lib/routes';
 import { THEME_LABEL } from '../../lib/theme';
 import { RECENT, USER } from '../../data/mock';
+import { recent } from '../../data/selectors';
 import type { Workspace } from '../../data/types';
+import { useChat } from '../../state/chat';
+import { coworkersLog, coworkersView, useCoworkers } from '../../state/coworkers';
+import { listNotes, useNotes } from '../../state/notes';
 import { useWorkspaces } from '../../state/workspaces';
 import { instancesView, useCompute } from '../../state/compute';
 import { displayNameOf, prefsOf, setDisplayName, setPref, useUser, type Landing } from '../../state/user';
 import { Button, EmptyState, Field } from '../../components/ui';
+import { ContributionHeatmap } from '../../components/ContributionHeatmap';
 import { PlainLayout } from '../../shell/layouts';
 import s from './user.module.css';
 
@@ -36,9 +42,42 @@ export function UserPage() {
   const { section = 'identity' } = useParams();
   const user = useUser();
   const workspaces = useWorkspaces();
+  const chat = useChat();
+  useNotes();
+  useCoworkers();
   useCompute();
   const resources = instancesView();
   const prefs = prefsOf(user);
+
+  const activityEvents = useMemo<ActivityEvent[]>(() => {
+    const now = Date.now();
+    const list: ActivityEvent[] = [];
+    for (const conv of chat.conversations) {
+      if (conv.messages.length === 0) {
+        list.push({ at: conv.createdAt, category: 'thread' });
+      } else {
+        for (const msg of conv.messages) {
+          list.push({ at: msg.at, category: 'thread' });
+        }
+      }
+    }
+    for (const note of listNotes()) {
+      list.push({ at: note.updatedAt, category: 'note' });
+    }
+    for (const cw of coworkersView()) {
+      list.push({ at: cw.createdAt, category: 'coworker' });
+    }
+    for (const item of coworkersLog()) {
+      list.push({ at: item.at, category: 'coworker' });
+    }
+    for (const item of recent()) {
+      const approx = approximateRecentTimestamp(item.when, now);
+      if (approx !== null) {
+        list.push({ at: approx, category: 'workspace' });
+      }
+    }
+    return list;
+  }, [chat.conversations]);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
@@ -101,6 +140,8 @@ export function UserPage() {
           </Link>
         </div>
       </header>
+
+      {current === 'identity' ? <ContributionHeatmap events={activityEvents} /> : null}
 
       <div className={s.sheet}>
         <nav className={s.nav} aria-label="User sections">

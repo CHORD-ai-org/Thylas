@@ -9,10 +9,14 @@ export type { FileKind, Id };
 
 export type WorkspaceScope = 'personal' | 'org';
 
+export type WorkspaceAccent = 'blue' | 'green' | 'clay' | 'violet' | 'teal' | 'amber';
+
 export type Workspace = {
   id: Id;
   name: string;
   scope: WorkspaceScope;
+  description?: string;
+  accent?: WorkspaceAccent;
   role?: 'owner' | 'admin' | 'member';
   members?: number;
   counts: { files: number; boards: number; processes: number; notes: number };

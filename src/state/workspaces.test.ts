@@ -231,3 +231,39 @@ describe('resetWorkspaces', () => {
     expect(store.listWorkspaces().map((w) => w.id)).toEqual(['ws-research', 'ws-onda']);
   });
 });
+
+describe('updateWorkspace', () => {
+  it('renames, updates description and accent, and persists across reload', async () => {
+    const { store } = await fresh();
+    const res = store.updateWorkspace('ws-onda', {
+      name: 'Onda Studio',
+      description: 'Core collaboration lab',
+      accent: 'teal',
+    });
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.workspace.name).toBe('Onda Studio');
+    expect(res.workspace.description).toBe('Core collaboration lab');
+    expect(res.workspace.accent).toBe('teal');
+
+    vi.resetModules();
+    const reloaded = await import('./workspaces');
+    const onda = reloaded.listWorkspaces().find((w) => w.id === 'ws-onda');
+    expect(onda?.name).toBe('Onda Studio');
+    expect(onda?.description).toBe('Core collaboration lab');
+    expect(onda?.accent).toBe('teal');
+  });
+
+  it('rejects duplicate or blank renames', async () => {
+    const { store } = await fresh();
+    expect(store.updateWorkspace('ws-onda', { name: 'research' })).toMatchObject({
+      ok: false,
+      reason: 'duplicate',
+    });
+    expect(store.updateWorkspace('ws-onda', { name: '   ' })).toMatchObject({
+      ok: false,
+      reason: 'empty',
+    });
+  });
+});

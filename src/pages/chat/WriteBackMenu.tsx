@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { applyL1WriteBack, restoreSpaceVersion, type L1Target } from '../../state/spaceOverview';
+import { pushToast } from '../../state/toast';
 import s from './chat.module.css';
 
 const OPTIONS: { target: L1Target; label: string }[] = [
@@ -61,6 +62,21 @@ export function WriteBackMenu({
         version: result.overview.version,
         previousVersion: result.previousVersion,
         label,
+      });
+      pushToast({
+        message: `Purpose Space updated (v${result.overview.version})`,
+        detail: label,
+        tone: 'ok',
+        action:
+          result.previousVersion > 0
+            ? {
+                label: 'Undo',
+                onClick: () => {
+                  restoreSpaceVersion(workspaceId, projectId, result.previousVersion);
+                  setSaved(null);
+                },
+              }
+            : undefined,
       });
     }
   };

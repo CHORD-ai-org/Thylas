@@ -22,7 +22,7 @@
   padding: var(--card-pad);
   border-radius: var(--r-md);
   background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  box-shadow: var(--card-rim);
   text-align: left;
   transition:
     background var(--dur-base) var(--ease),
@@ -31,7 +31,7 @@
 
 .cardOpen:hover {
   background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  box-shadow: var(--card-rim-hover);
 }
 
 .cardOpen:active {
@@ -64,11 +64,37 @@
 .cardTop {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
+  gap: 10px;
   /* A gutter for the delete control that appears in this corner on hover: a
      badge sliding under an icon would make both unreadable. */
   padding-right: 26px;
+}
+
+.cardMonogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--ws-hue, var(--accent)) 18%, var(--bg-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-hue, var(--accent)) 36%, transparent);
+  color: var(--ws-hue, var(--ink));
+  font: var(--t-mono-s);
+  font-weight: 600;
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.cardDesc {
+  font: var(--t-caption);
+  color: var(--ink-2);
+  margin-top: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
 }
 
 .cardName {

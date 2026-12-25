@@ -44,7 +44,7 @@
 .card {
   background: var(--bg-surface);
   border-radius: var(--r-md);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  box-shadow: var(--card-rim);
 }
 
 /* Interactive card: the rim brightens, the surface steps up one. No translate,
@@ -58,7 +58,7 @@
 
 .cardInteractive:hover {
   background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  box-shadow: var(--card-rim-hover);
 }
 
 /* Table header. The grid template stays local to each table. */
@@ -215,9 +215,10 @@
 .floatingMenu {
   background: var(--bg-float);
   border-radius: 16px;
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top);
   padding: 8px;
   z-index: var(--z-overlay);
+  animation: popIn 130ms var(--ease);
 }
 
 .slideSheet {
@@ -226,6 +227,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  animation: slideInRight 180ms var(--ease);
 }
 
 .tactileField {

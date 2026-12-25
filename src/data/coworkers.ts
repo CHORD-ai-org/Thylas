@@ -3,6 +3,7 @@
  * a single-workspace reviewer, a multi-workspace producer, and a paused one.
  * Content is prototype data, presented as such in the UI.
  */
+import type { AvatarConfig } from '../lib/coworker-avatar';
 import type { MindFramework } from '../lib/coworkers';
 
 export type CoworkerStatus = 'active' | 'paused' | 'archived';
@@ -31,6 +32,8 @@ export type Coworker = {
   /** Declared configuration record, not an executable mind (D-060). Optional:
       older envelopes and hand-written records may not have one. */
   mindFramework?: MindFramework;
+  /** Optional custom vector/AI avatar configuration (v3.0 hybrid pipeline). */
+  avatar?: AvatarConfig;
 };
 
 const DAY = 86_400_000;

@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '../lib/routes';
 import { setPref } from '../state/user';
 import { recent } from '../data/selectors';
 import { useWorkspaces } from '../state/workspaces';
 import { useApp } from '../state/app';
+import { newConversation, openConversation, setDock, useChat } from '../state/chat';
+import { coworkersView, useCoworkers } from '../state/coworkers';
+import { CoworkerAvatar } from '../components/CoworkerAvatar';
 import { Kbd } from '../components/ui';
 import s from './palette.module.css';
 
@@ -13,12 +16,15 @@ type Command = {
   label: string;
   group: string;
   hint?: string;
+  leading?: ReactNode;
   run: () => void;
 };
 
 export function CommandPalette() {
   const { paletteOpen, closePalette, togglePanel, toggleRail } = useApp();
   const spaces = useWorkspaces();
+  const chat = useChat();
+  useCoworkers();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
@@ -27,20 +33,66 @@ export function CommandPalette() {
 
   const commands = useMemo<Command[]>(() => {
     const list: Command[] = [
+      {
+        id: 'act-new-thread',
+        label: 'New Thread',
+        group: 'Actions',
+        hint: 'Chat',
+        run: () => {
+          const created = newConversation();
+          openConversation(created.id);
+          navigate(routes.chatConversation(created.id));
+        },
+      },
+      {
+        id: 'act-new-coworker',
+        label: 'Create Coworker',
+        group: 'Actions',
+        hint: 'Studio',
+        run: () => navigate(routes.coworkerNew()),
+      },
+      {
+        id: 'act-toggle-dock',
+        label: chat.dock.open ? 'Close ChatDock' : 'Open ChatDock',
+        group: 'Actions',
+        hint: '⌘J',
+        run: () => setDock(!chat.dock.open),
+      },
       { id: 'go-overview', label: 'Overview', group: 'Go', run: () => navigate(routes.overview()) },
-      { id: 'theme-warm', label: 'Theme: warm paper', group: 'Go', run: () => setPref('theme', 'warm') },
-      { id: 'theme-dark', label: 'Theme: black', group: 'Go', run: () => setPref('theme', 'dark') },
-      { id: 'theme-light', label: 'Theme: white', group: 'Go', run: () => setPref('theme', 'light') },
       { id: 'go-recently', label: 'Recently', group: 'Go', run: () => navigate(routes.recently()) },
+      { id: 'go-chat', label: 'Chat', group: 'Go', run: () => navigate(routes.chat()) },
+      { id: 'go-coworkers', label: 'Coworkers', group: 'Go', run: () => navigate(routes.coworkers()) },
       { id: 'go-notes', label: 'Notes', group: 'Go', run: () => navigate(routes.notes()) },
       { id: 'go-artifacts', label: 'Artifacts', group: 'Go', run: () => navigate(routes.artifacts()) },
-      { id: 'go-login', label: 'Sign in', group: 'Go', run: () => navigate(routes.login()) },
-      { id: 'go-coworkers', label: 'Coworkers', group: 'Go', run: () => navigate(routes.coworkers()) },
       { id: 'go-skills', label: 'Skills', group: 'Go', run: () => navigate(routes.skills()) },
       { id: 'go-connect', label: 'Connect', group: 'Go', run: () => navigate(routes.connect()) },
-      { id: 'go-chat', label: 'Chat', group: 'Go', run: () => navigate(routes.chat()) },
       { id: 'go-user', label: 'User', group: 'Go', run: () => navigate(routes.user()) },
+      { id: 'go-login', label: 'Sign in', group: 'Go', run: () => navigate(routes.login()) },
     ];
+
+    for (const cw of coworkersView().slice(0, 8)) {
+      list.push({
+        id: `cw-${cw.id}`,
+        label: cw.name,
+        group: 'Coworkers',
+        hint: cw.status,
+        leading: <CoworkerAvatar id={cw.id} size={20} />,
+        run: () => navigate(routes.coworker(cw.id)),
+      });
+    }
+
+    for (const conv of chat.conversations.filter((c) => !c.archivedAt).slice(0, 6)) {
+      list.push({
+        id: `thread-${conv.id}`,
+        label: conv.title || 'Untitled thread',
+        group: 'Threads',
+        hint: `${conv.messages.length} msgs`,
+        run: () => {
+          openConversation(conv.id);
+          navigate(routes.chatConversation(conv.id));
+        },
+      });
+    }
 
     list.push({
       id: 'new-workspace',
@@ -68,12 +120,15 @@ export function CommandPalette() {
     }
 
     list.push(
+      { id: 'theme-dark', label: 'Theme: black', group: 'Appearance', run: () => setPref('theme', 'dark') },
+      { id: 'theme-warm', label: 'Theme: warm paper', group: 'Appearance', run: () => setPref('theme', 'warm') },
+      { id: 'theme-light', label: 'Theme: white', group: 'Appearance', run: () => setPref('theme', 'light') },
       { id: 'view-panel', label: 'Toggle context panel', group: 'View', hint: '⌘\\', run: togglePanel },
       { id: 'view-rail', label: 'Toggle sidebar', group: 'View', run: toggleRail },
     );
 
     return list;
-  }, [navigate, togglePanel, toggleRail, spaces]);
+  }, [navigate, togglePanel, toggleRail, spaces, chat.conversations, chat.dock.open]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -191,7 +246,10 @@ export function CommandPalette() {
                   onMouseEnter={() => setIndex(i)}
                   onClick={() => runAt(i)}
                 >
-                  <span className={s.rowLabel}>{cmd.label}</span>
+                  <span className={s.rowLead}>
+                    {cmd.leading ? <span className={s.rowLeading}>{cmd.leading}</span> : null}
+                    <span className={s.rowLabel}>{cmd.label}</span>
+                  </span>
                   {cmd.hint ? <span className={s.rowHint}>{cmd.hint}</span> : null}
                 </button>
               </div>
@@ -203,7 +261,9 @@ export function CommandPalette() {
           <span>
             <Kbd>↑</Kbd> <Kbd>↓</Kbd> to move · <Kbd>↵</Kbd> to open
           </span>
-          <span>Sample data · no service connected</span>
+          <span>
+            <Kbd>⌘J</Kbd> Dock · <Kbd>⌘K</Kbd> Palette
+          </span>
         </div>
       </div>
     </div>

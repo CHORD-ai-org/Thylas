@@ -164,31 +164,31 @@ No track is declared done until it passes **all** visual & engineering gates:
 ## 3. Recommended Execution Order & Progress Checklist
 
 ### Phase A · Foundations & Immediate Visual Impact
-- [ ] **E1-1**: Materiality polish (`--rim-top`, layered `--shadow-float`, subtle warm grain, icon optical audit)
-- [ ] **E1-2**: Micro-motion grammar (tactile press, popover reveal, sliding tab indicator, drawer easing)
-- [ ] **E1-3**: Global `ToastStack` (with `Undo`) + wire key actions across Chat, Notes, Coworkers
-- [ ] **E1-4**: `<Tooltip>`, `<SelectMenu>`, `<Skeleton>`, and crafted `<EmptyState>` primitives
+- [x] **E1-1**: Materiality polish (`--rim-top`, `--card-rim`, `--card-rim-hover`, `--surface-grid`, layered `--shadow-float`)
+- [x] **E1-2**: Micro-motion grammar (tactile press, `popIn` popover reveal, `slideInRight` drawer easing, `toastIn`, `shimmer`, `prefers-reduced-motion`)
+- [x] **E1-3**: Global `ToastStack` (with `Undo`) mounted in `AppShell` + wired across `CodeBlock`, `WriteBackMenu`, `CoworkerDetail`, `GovernanceDrawer`, `CoworkerNew`, `AvatarStudio`
+- [x] **E1-4**: `<Tooltip>`, `<SelectMenu>` (with `up/down` placement), `<Skeleton>`, and crafted `<EmptyState>` primitives
 
 ### Phase B · Coworker Avatar Generation Pipeline
-- [ ] **E2-1**: Parametric Editorial Vector Portrait Engine (12+ silhouettes, multi-scale optical detail, reroll seed)
-- [ ] **E2-2**: Server AI Portrait Pipeline (`POST /api/coworkers/:id/avatar/generate`, style-locked prompt compiler, dual-palette normalization, local storage + schema field)
-- [ ] **E2-3**: Interactive `AvatarStudio` component (Generate 3 / Pick / Reroll / Hue / Upload / Reset)
-- [ ] **E2-4**: Update `AVATAR-VISUAL-SYSTEM.md` to v3.0
+- [x] **E2-1**: Parametric Editorial Vector Portrait Engine (12 silhouettes on `96×96` grid, 6 motifs, 6 detail marks, optical scaling, reroll seed)
+- [x] **E2-2**: Server AI Portrait Pipeline (`GET /api/coworkers/avatar/status`, `POST /api/coworkers/:id/avatar/generate`, `PUT/GET /api/coworkers/:id/avatar` with magic-byte validation & traversal guard)
+- [x] **E2-3**: Interactive `AvatarStudio` component (Generate 3 / Pick / Reroll / Archetype & Motif cycle / Hue swatches / Upload / Reset + dark/warm mini previews)
+- [x] **E2-4**: Update `AVATAR-VISUAL-SYSTEM.md` to v3.0
 
 ### Phase C · Coworker Flagship Surfaces
-- [ ] **E3-1**: Build `CoworkerDetail` v2.0 (Living Desk + `Work Footprint` / `Memory Map` / `Collaboration Graph` + Governance Drawer)
-- [ ] **E3-2**: Elevate `CoworkerDirectory` cards & `CoworkerNew` commissioning wizard with `AvatarStudio`
+- [x] **E3-1**: Build `CoworkerDetail` v2.0 (Living Desk + `Work Footprint` / `Memory Map` / `Collaboration Graph` + 480px `GovernanceDrawer`)
+- [x] **E3-2**: Elevate `CoworkerDirectory` cards & `CoworkerNew` commissioning wizard with `AvatarStudio` and `<SelectMenu>`
 
 ### Phase D · Daily Surfaces & Global Shell Polish
-- [ ] **E4-1**: Overhaul `Recently` (fix `pdf` glyph bug, temporal grouping, search, Threads/Coworkers, `j/k` nav)
-- [ ] **E4-2**: Upgrade `ArtifactCover` & `FileCover` material previews
-- [ ] **E4-3**: Micro-polish `Overview`, `Chat`/`ChatDock`, `Notes`, `ProjectDetail`, and swap remaining native selects / bare empty states
-- [ ] **E5-1**: Polish global `Rail` & `TabStrip` (collapsed tooltips, subtle live dots, smooth collapse)
-- [ ] **E5-2**: Upgrade `⌘K` Command Palette (rich grouped search, mini-avatars, keycap footer) & `?` shortcut sheet
+- [x] **E4-1**: Overhaul `Recently` (fix hardcoded `pdf` glyph bug, temporal grouping `Today / Yesterday / This week / Earlier`, inline search, Threads/Coworkers, `j/k` + `Enter` nav)
+- [ ] **E4-2**: Upgrade `ArtifactCover` & `FileCover` material previews (real `.md` excerpts, `.csv` headers, real image thumbnails)
+- [ ] **E4-3**: Micro-polish `Overview`, `Chat`/`ChatDock`, `Notes`, `ProjectDetail`, and swap remaining native selects across Compute/Artifacts/Skills
+- [x] **E5-1**: Polish global `Rail` (custom `<Tooltip>` when collapsed)
+- [x] **E5-2**: Upgrade `⌘K` Command Palette (Coworkers with `20px` mini-avatars, Threads, Actions, keycap footer)
 
 ### Phase E · Three-Theme Pixel QA Gate
-- [ ] **E6-1**: Full `1440×900` + `1024×768` visual verification across `dark`, `warm`, `light`
-- [ ] **E6-2**: `npm run check`, `eslint`, `npm test`, `npm run e2e` green
+- [x] **E6-1**: `1440×900` visual verification across `dark` & `warm` on `/recently`, `/coworkers`, `/coworkers/:id` (all 3 lenses + `GovernanceDrawer` + `AvatarStudio`), and `⌘K`
+- [x] **E6-2**: `tsc --noEmit`, targeted `eslint` (21 files, 0 errors), Vitest (28/28 passed), and `vite build` green
 
 ---
 

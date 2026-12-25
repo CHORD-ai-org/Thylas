@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '../../lib/routes';
 import { plural } from '../../data/selectors';
@@ -6,11 +6,13 @@ import type { Workspace } from '../../data/types';
 import { Button, IconButton } from '../../components/ui';
 import { IconPlus, IconTrash } from '../../components/icons';
 import { useApp } from '../../state/app';
+import { pushToast } from '../../state/toast';
 import {
   MAX_WORKSPACE_NAME,
   createWorkspace,
   deleteWorkspace,
   useWorkspaces,
+  workspaceAccentOf,
 } from '../../state/workspaces';
 import s from './workspaces.module.css';
 
@@ -60,9 +62,9 @@ export function WorkspaceGrid({ autoCreate = false }: { autoCreate?: boolean }) 
     setName('');
     setError(null);
     setFormOpen(false);
-    /* Straight into the new workspace: it starts empty, and "where is it" is
-       the only question a create can leave behind. */
-    navigate(routes.files(result.workspace.id));
+    pushToast({ message: `Created workspace “${result.workspace.name}”`, tone: 'ok' });
+    /* Straight into the new workspace home: consistent with the rail switcher. */
+    navigate(routes.workspace(result.workspace.id));
   };
 
   const remove = (ws: Workspace) => {
@@ -70,7 +72,8 @@ export function WorkspaceGrid({ autoCreate = false }: { autoCreate?: boolean }) 
     setConfirming(null);
     /* The tab strip is the only other place this workspace is on screen; its
        tabs go with it, or the strip keeps a row of rows that lead nowhere. */
-    closeTabsFor(`/w/${ws.id}/`);
+    closeTabsFor(`/w/${ws.id}`);
+    pushToast({ message: `Deleted workspace “${ws.name}”`, tone: 'warn' });
   };
 
   return (
@@ -107,19 +110,26 @@ export function WorkspaceGrid({ autoCreate = false }: { autoCreate?: boolean }) 
                 <button
                   type="button"
                   className={s.cardOpen}
-                  onClick={() => navigate(routes.files(ws.id))}
+                  onClick={() => navigate(routes.workspace(ws.id))}
                 >
                   <span className={s.cardTop}>
+                    <span
+                      className={s.cardMonogram}
+                      style={{ '--ws-hue': `var(--cover-${workspaceAccentOf(ws)})` } as CSSProperties}
+                    >
+                      {ws.name.slice(0, 1).toUpperCase()}
+                    </span>
                     <span className={s.cardName}>{ws.name}</span>
                   </span>
+                  {ws.description ? <span className={s.cardDesc}>{ws.description}</span> : null}
                   <span className={s.cardMeta}>
                     {plural(ws.counts.files, 'file')} · {plural(ws.counts.boards, 'board')} ·{' '}
                     {plural(ws.counts.processes, 'process', 'processes')}
                   </span>
                   <span className={s.cardFoot}>
                     {ws.scope === 'org'
-                      ? `${ws.members} members · you are a member`
-                      : 'only you'}
+                      ? `${ws.members} members · shared`
+                      : 'Personal'}
                   </span>
                 </button>
                 <IconButton

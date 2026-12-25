@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { routes } from '../../lib/routes';
+import type { AvatarConfig } from '../../lib/coworker-avatar';
 import { defaultMindFramework, mindFrameworkRows } from '../../lib/coworkers';
 import { createCoworker } from '../../state/coworkers';
+import { pushToast } from '../../state/toast';
 import { createCoworkersClient } from '../../services/coworkers/client';
 import { ask } from '../../services/ai/client';
 import { useWorkspaces } from '../../state/workspaces';
-import { Button } from '../../components/ui';
+import { AvatarStudio } from '../../components/AvatarStudio';
+import { Button, SelectMenu } from '../../components/ui';
 import { PlainLayout } from '../../shell/layouts';
 import a from '../artifacts/artifacts.module.css';
 
@@ -32,6 +35,7 @@ type Draft = {
   output: string;
   wsId: string;
   firstTask: string;
+  avatar?: AvatarConfig;
 };
 
 const EMPTY_DRAFT: Draft = {
@@ -66,6 +70,10 @@ export function CoworkerNew() {
   const [draft, setDraft] = useState<Draft>(loadDraft);
   const [notice, setNotice] = useState('');
   const [generating, setGenerating] = useState(false);
+  const previewId = useMemo(
+    () => `cw-draft-${(draft.name.trim() || 'new').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    [draft.name],
+  );
 
   useEffect(() => {
     try {
@@ -119,7 +127,9 @@ export function CoworkerNew() {
       notFor: draft.notFor,
       output: draft.output,
       membership: draft.wsId === 'none' ? undefined : { wsId: draft.wsId, role: draft.forWork.trim().slice(0, 60) },
+      avatar: draft.avatar,
     });
+    pushToast({ message: `Created ${created.name}`, detail: 'Ready in Coworkers studio', tone: 'ok' });
     if (draft.wsId !== 'none') {
       void client.upsertEmployment(created.id, draft.wsId, {
         role: draft.forWork.trim().slice(0, 60),
@@ -219,6 +229,17 @@ export function CoworkerNew() {
                 onChange={(e) => set({ description: e.target.value })}
               />
             </div>
+            <div className={a.formRow}>
+              <span className={a.formLabel}>Portrait</span>
+              <AvatarStudio
+                coworkerId={previewId}
+                name={draft.name || 'New Coworker'}
+                role={draft.forWork}
+                description={draft.description}
+                value={draft.avatar}
+                onChange={(next) => set({ avatar: next ?? undefined })}
+              />
+            </div>
           </>
         ) : null}
 
@@ -281,19 +302,15 @@ export function CoworkerNew() {
             <span className={a.formLabel}>
               Initial workspace<span className={a.optional}> · optional</span>
             </span>
-            <select
-              className={a.select}
-              aria-label="Initial workspace"
+            <SelectMenu
+              ariaLabel="Initial workspace"
               value={draft.wsId}
-              onChange={(e) => set({ wsId: e.target.value })}
-            >
-              <option value="none">None for now</option>
-              {workspaces.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'none', label: 'None for now' },
+                ...workspaces.map((w) => ({ value: w.id, label: w.name })),
+              ]}
+              onChange={(wsId) => set({ wsId })}
+            />
             <span className={a.formAside}>最小授权默认——入职即名册，工具授权随后按需给</span>
           </div>
         ) : null}
@@ -401,22 +418,29 @@ export function CoworkerNew() {
               />
             </div>
             <div className={a.formRow}>
+              <span className={a.formLabel}>Portrait</span>
+              <AvatarStudio
+                coworkerId={previewId}
+                name={draft.name || 'New Coworker'}
+                role={draft.forWork}
+                description={draft.description}
+                value={draft.avatar}
+                onChange={(next) => set({ avatar: next ?? undefined })}
+              />
+            </div>
+            <div className={a.formRow}>
               <span className={a.formLabel}>
                 Initial workspace<span className={a.optional}> · optional</span>
               </span>
-              <select
-                className={a.select}
-                aria-label="Initial workspace"
+              <SelectMenu
+                ariaLabel="Initial workspace"
                 value={draft.wsId}
-                onChange={(e) => set({ wsId: e.target.value })}
-              >
-                <option value="none">None for now</option>
-                {workspaces.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: 'none', label: 'None for now' },
+                  ...workspaces.map((w) => ({ value: w.id, label: w.name })),
+                ]}
+                onChange={(wsId) => set({ wsId })}
+              />
               <span className={a.formAside}>membership grants access — nothing is implied by creating</span>
             </div>
             <div className={a.formActions}>

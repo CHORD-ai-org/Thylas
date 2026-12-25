@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   deskItems,
   getWorkspace,
@@ -10,16 +11,29 @@ import {
   type DeskItem,
 } from '../data/selectors';
 import type { Process } from '../data/types';
+import type { ProjectDto } from '../lib/projects';
 import { routes } from '../lib/routes';
+import { createProjectsClient } from '../services/projects/client';
+import { addContextSource, newConversation, openConversation, setDock, useChat } from '../state/chat';
+import { coworkersView, useCoworkers } from '../state/coworkers';
 import { useNotes } from '../state/notes';
+import { useWorkspaces, workspaceAccentOf } from '../state/workspaces';
 import { ArtifactCover, type CoverKind } from '../components/ArtifactCover';
-import { Chip, EmptyState, PageHead, SectionLabel, StatusDot } from '../components/ui';
-import { IconArrow, IconChevron } from '../components/icons';
+import { CoworkerAvatar } from '../components/CoworkerAvatar';
+import { Button, Chip, EmptyState, SectionLabel, StatusDot } from '../components/ui';
+import {
+  IconArrow,
+  IconBoards,
+  IconCard,
+  IconChat,
+  IconFiles,
+  IconPlus,
+  IconProcesses,
+} from '../components/icons';
 import { WorkspaceLayout } from '../shell/layouts';
+import { WorkspaceSettingsDrawer } from './workspaces/WorkspaceSettingsDrawer';
 import s from './workspaceHome.module.css';
 
-/** A cover kind for a material row. Files ask the file table, everything else
-    is already the material it looks like. */
 function coverOf(item: DeskItem): CoverKind {
   if (item.kind === 'board') return 'board';
   if (item.kind === 'note') return 'note';
@@ -38,7 +52,6 @@ function itemLabel(item: DeskItem): string {
   return 'File';
 }
 
-/** The question a waiting run is asking, not its last tool line. */
 function question(run: Process): string {
   const state = [...run.events].reverse().find((e) => e.kind === 'state');
   const text = (state ?? run.events[run.events.length - 1])?.text ?? '';
@@ -46,194 +59,327 @@ function question(run: Process): string {
 }
 
 /**
- * A workspace's front page.
+ * Workspace Studio Home (`/w/:wsId`).
  *
- * Four bands, in the order a person needs them: where am I (threshold), what is
- * happening here (live), what changed (ledger), what is on the desk (material),
- * and — only when it exists — what is waiting on me. It is read-only: it opens
- * things, it does not create, rename, run or delete.
- *
- * Deliberately slimmer than Overview: three events instead of seven, no stack
- * sheet, no glow. Overview is the front page of the product; this is one room,
- * and two screens may not show the same object at the same size.
+ * Brings together everything that actually lives inside a Workspace:
+ * 1. Workspace Identity Hero (Monogram + Name + Purpose + Quick Actions + Settings Drawer)
+ * 2. Spatial Room Doorways (Projects · Files · Whiteboard · Processes)
+ * 3. Conditional Live / Waiting Run strip (hidden when idle — no dead WAM box)
+ * 4. Projects + Enrolled Coworkers band
+ * 5. Recent Threads, On the Desk materials, and compact Changed ledger
  */
 export function WorkspaceHomePage() {
   const { wsId = '' } = useParams();
-  const ws = getWorkspace(wsId);
-  /* Subscribed so a note saved in another tab repaints the desk and the ledger;
-     the selectors themselves read the store synchronously. */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  useWorkspaces();
   useNotes();
+  useCoworkers();
+  const chat = useChat();
+
+  const ws = getWorkspace(wsId);
+  const [settingsOpen, setSettingsOpen] = useState(searchParams.get('settings') === '1');
+  const [projects, setProjects] = useState<ProjectDto[]>([]);
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('settings') === '1') {
+      setSettingsOpen(true);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!wsId) return;
+    let alive = true;
+    setProjectsLoaded(false);
+    const client = createProjectsClient();
+    void client
+      .list(wsId)
+      .then((body) => {
+        if (!alive) return;
+        if (body.ok && 'items' in body) {
+          setProjects(body.items.filter((p) => p.state !== 'deleted'));
+        } else {
+          setProjects([]);
+        }
+        setProjectsLoaded(true);
+      })
+      .catch(() => {
+        if (alive) {
+          setProjects([]);
+          setProjectsLoaded(true);
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [wsId]);
+
+  const enrolledCoworkers = useMemo(
+    () => coworkersView().filter((cw) => cw.memberships.some((m) => m.wsId === wsId)),
+    [wsId],
+  );
+
+  const wsThreads = useMemo(() => {
+    if (!ws) return [];
+    return chat.conversations
+      .filter(
+        (c) =>
+          !c.archivedAt &&
+          c.context.some(
+            (ctx) =>
+              ctx.kind === 'workspace' &&
+              (ctx.sourceId === ws.id || ctx.id === ws.id || ctx.name.toLowerCase() === ws.name.toLowerCase()),
+          ),
+      )
+      .slice(0, 4);
+  }, [chat.conversations, ws]);
 
   if (!ws) {
     return (
       <EmptyState
         title="Workspace not found"
-        hint="It may have been deleted. Recently lists what you can still reach."
+        hint="It may have been deleted. Pick another workspace from the sidebar or Overview."
+        action={
+          <Button size="sm" onClick={() => navigate(routes.overview())}>
+            Back to Overview
+          </Button>
+        }
       />
     );
   }
 
+  const accent = workspaceAccentOf(ws);
   const desk = deskItems(wsId, 6);
-  const events = workspaceEvents(wsId, 8);
+  const events = workspaceEvents(wsId, 6);
   const primary = primaryRun(wsId);
-  /* The last band is for decisions the console is *not* already showing: with
-     one waiting run, repeating it two bands apart is the page arguing with
-     itself. */
+  const isLiveOrWaiting = primary && (primary.why === 'running' || primary.why === 'needs_input');
   const waiting = waitingHere(wsId).filter((run) => run.id !== primary?.run.id);
   const touched = lastTouched(wsId);
+  const pendingCount = waitingHere(wsId).length;
 
-  const counts = [
-    plural(ws.counts.files, 'file'),
-    plural(ws.counts.boards, 'board'),
-    plural(ws.counts.processes, 'process', 'processes'),
-    ws.counts.notes > 0 ? plural(ws.counts.notes, 'note') : null,
-  ].filter((part): part is string => part !== null);
+  const startWorkspaceThread = () => {
+    const created = newConversation();
+    addContextSource(created.id, {
+      sourceId: ws.id,
+      kind: 'workspace',
+      name: ws.name,
+      detail: `${ws.scope === 'org' ? 'shared' : 'personal'} workspace`,
+    });
+    openConversation(created.id);
+    setDock(true);
+  };
+
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    if (searchParams.get('settings') === '1') {
+      const next = new URLSearchParams(searchParams);
+      next.delete('settings');
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   return (
     <WorkspaceLayout wsId={wsId}>
-      <div className={s.page}>
-        <PageHead
-          eyebrow={`${ws.scope === 'org' ? 'Shared' : 'Personal'} · ${
-            ws.scope === 'org' ? `${ws.members} members` : 'only you'
-          }`}
-          title={ws.name}
-          lede={`${counts.join(' · ')}${touched ? ` · last touched ${touched}` : ''}`}
-        />
-
-        <div className={s.split}>
-          <section className={s.col} aria-label="Live run">
-            <SectionLabel aside={primary ? primary.run.activity : undefined}>
-              {primary?.why === 'needs_input' ? 'Waiting' : 'Live'}
-            </SectionLabel>
-
-            {primary ? (
-              <article className={s.console} data-home-run={primary.run.id}>
-                <header className={s.consoleHead}>
-                  <span
-                    className={s.state}
-                    data-state={primary.why === 'running' ? 'live' : primary.why}
-                  >
-                    <StatusDot
-                      tone={primary.why === 'running' ? 'live' : primary.why === 'needs_input' ? 'warn' : 'ok'}
-                      pulse={primary.why === 'running'}
-                    />
-                    {primary.why === 'running'
-                      ? 'running'
-                      : primary.why === 'needs_input'
-                        ? 'needs you'
-                        : primary.run.state}
-                  </span>
-                  <span className={s.runName}>{primary.run.name}</span>
-                  <span className={s.runType}>{primary.run.type}</span>
-                  <span className={s.runElapsed}>{primary.run.activity}</span>
-                </header>
-
-                {primary.why === 'needs_input' ? (
-                  <div className={s.question}>
-                    <p className={s.questionText}>{question(primary.run)}</p>
-                    <p className={s.questionMeta}>
-                      {primary.run.name} has been waiting {primary.run.activity}
-                    </p>
-                  </div>
-                ) : null}
-
-                <ol className={s.timeline}>
-                  {(primary.why === 'needs_input'
-                    ? primary.run.events.slice(0, -1).slice(-3)
-                    : primary.run.events.slice(-3)
-                  ).map((event) => (
-                    <li key={`${event.t}-${event.text}`} className={s.tlRow} data-kind={event.kind}>
-                      <span className={s.tlTime}>{event.t}</span>
-                      <span className={s.tlMark} aria-hidden="true" />
-                      <span className={s.tlText} title={event.text}>
-                        {event.text}
-                      </span>
-                      <span className={s.tlMeta}>{event.meta}</span>
-                    </li>
-                  ))}
-                </ol>
-
-                {primary.run.artifacts.length > 0 ? (
-                  <footer className={s.outputs}>
-                    <span className={s.outputsLabel}>
-                      Output · {primary.run.artifacts.length}
-                    </span>
-                    <span className={s.outputCovers}>
-                      {primary.run.artifacts.slice(0, 3).map((artifact) => (
-                        <span key={artifact.label} className={s.output}>
-                          <ArtifactCover
-                            kind={
-                              artifact.kind === 'board'
-                                ? 'board'
-                                : artifact.kind === 'note'
-                                  ? 'note'
-                                  : 'txt'
-                            }
-                            size="sm"
-                          />
-                          <span className={s.outputName}>{artifact.label}</span>
-                        </span>
-                      ))}
-                    </span>
-                    <Link className={s.openRun} to={routes.run(wsId, primary.run.id)}>
-                      {primary.why === 'needs_input' ? 'Answer' : 'Open run'}
-                      <IconArrow size={13} />
-                    </Link>
-                  </footer>
-                ) : null}
-              </article>
-            ) : (
-              <div className={s.quietPad} data-home-no-run>
-                <p className={s.quietTitle}>Nothing has run in this workspace.</p>
-                <p className={s.quietHint}>
-                  Runs are started from the Overview, through WAM. When one lands here, its plan,
-                  events and outputs appear in this box.
-                </p>
+      <div className={s.page} data-workspace-studio={ws.id}>
+        {/* 1. Workspace Identity Hero */}
+        <header className={s.hero}>
+          <div className={s.heroLeft}>
+            <span
+              className={s.monogram}
+              style={{ '--ws-hue': `var(--cover-${accent})` } as CSSProperties}
+              aria-hidden
+            >
+              {ws.name.slice(0, 1).toUpperCase()}
+            </span>
+            <div className={s.heroInfo}>
+              <div className={s.heroTitleRow}>
+                <h1 className={s.heroTitle}>{ws.name}</h1>
+                <span className={s.scopePill}>
+                  {ws.scope === 'org' ? `Shared · ${ws.members} members` : 'Personal'}
+                </span>
               </div>
+              {ws.description ? <p className={s.heroDesc}>{ws.description}</p> : null}
+              <span className={s.heroMeta}>
+                {plural(projects.length, 'project')} · {plural(ws.counts.files, 'file')} ·{' '}
+                {plural(enrolledCoworkers.length, 'coworker')}
+                {touched ? ` · touched ${touched}` : ''}
+              </span>
+            </div>
+          </div>
+
+          <div className={s.heroActions}>
+            <Button size="sm" variant="primary" onClick={startWorkspaceThread} data-ws-new-thread>
+              <IconChat size={12} />
+              New Thread
+            </Button>
+            <Button size="sm" onClick={() => navigate(routes.projects(wsId))}>
+              <IconPlus size={12} />
+              Project
+            </Button>
+            <Button size="sm" onClick={() => setSettingsOpen(true)} data-ws-settings-btn>
+              Settings
+            </Button>
+          </div>
+        </header>
+
+        {/* 2. Spatial Room Doorways */}
+        <section className={s.doors} aria-label="Workspace rooms">
+          <Link to={routes.projects(wsId)} className={s.doorCard}>
+            <span className={s.doorIcon}><IconCard size={15} /></span>
+            <span className={s.doorTitle}>Projects</span>
+            <span className={s.doorCount}>
+              {projectsLoaded ? plural(projects.length, 'project') : 'Open room'}
+            </span>
+          </Link>
+          <Link to={routes.files(wsId)} className={s.doorCard}>
+            <span className={s.doorIcon}><IconFiles size={15} /></span>
+            <span className={s.doorTitle}>Files</span>
+            <span className={s.doorCount}>{plural(ws.counts.files, 'file')}</span>
+          </Link>
+          <Link to={routes.boards(wsId)} className={s.doorCard}>
+            <span className={s.doorIcon}><IconBoards size={15} /></span>
+            <span className={s.doorTitle}>Whiteboard</span>
+            <span className={s.doorCount}>{plural(ws.counts.boards, 'board')}</span>
+          </Link>
+          <Link to={routes.processes(wsId)} className={s.doorCard}>
+            <span className={s.doorHeadRow}>
+              <span className={s.doorIcon}><IconProcesses size={15} /></span>
+              {pendingCount > 0 ? (
+                <Chip tone="warn">
+                  <StatusDot tone="warn" /> {pendingCount} needs you
+                </Chip>
+              ) : null}
+            </span>
+            <span className={s.doorTitle}>Processes</span>
+            <span className={s.doorCount}>{plural(ws.counts.processes, 'run')}</span>
+          </Link>
+        </section>
+
+        {/* 3. Conditional Live / Waiting Run Banner (only shown when actually live/waiting) */}
+        {isLiveOrWaiting && primary ? (
+          <section className={s.liveStrip} data-home-run={primary.run.id} aria-label="Active run">
+            <div className={s.liveHead}>
+              <span className={s.state} data-state={primary.why === 'running' ? 'live' : 'needs_input'}>
+                <StatusDot
+                  tone={primary.why === 'running' ? 'live' : 'warn'}
+                  pulse={primary.why === 'running'}
+                />
+                {primary.why === 'running' ? 'Running' : 'Needs your input'}
+              </span>
+              <span className={s.runName}>{primary.run.name}</span>
+              <span className={s.runElapsed}>{primary.run.activity}</span>
+              <Link className={s.openRun} to={routes.run(wsId, primary.run.id)}>
+                {primary.why === 'needs_input' ? 'Answer' : 'Inspect run'}
+                <IconArrow size={12} />
+              </Link>
+            </div>
+            {primary.why === 'needs_input' ? (
+              <p className={s.liveQuestion}>{question(primary.run)}</p>
+            ) : (
+              <p className={s.liveLastEvent}>
+                {primary.run.events[primary.run.events.length - 1]?.text ?? 'Executing in background…'}
+              </p>
             )}
           </section>
+        ) : null}
 
-          <section className={s.col} aria-label="What changed">
-            <SectionLabel aside={String(events.length)}>Changed</SectionLabel>
-            {events.length === 0 ? (
-              <div className={s.quietPad}>
-                <p className={s.quietHint}>Nothing has changed here yet.</p>
-              </div>
-            ) : (
-              <ul className={s.ledger}>
-                {events.map((event) => (
-                  <li key={event.key}>
-                    <Link className={s.ledgerRow} to={event.route} data-event-kind={event.kind}>
-                      <span className={s.ledgerWhen}>{event.when}</span>
-                      <span className={s.ledgerMark} data-kind={event.kind} aria-hidden="true" />
-                      <span className={s.ledgerLabel}>
-                        {/* Two objects can share a name (a board and a run both
-                            called lit-review). The kind is not optional. */}
-                        <span className={s.ledgerKind}>{event.kind}</span>
-                        {event.label}
+        {/* 4. Projects + Enrolled Coworkers Band */}
+        <div className={s.twoCol}>
+          <section className={s.panel} aria-label="Projects">
+            <SectionLabel
+              aside={
+                <Link to={routes.projects(wsId)} className={s.sectionLink}>
+                  All projects ↗
+                </Link>
+              }
+            >
+              Projects
+            </SectionLabel>
+            {projects.length > 0 ? (
+              <ul className={s.compactList}>
+                {projects.slice(0, 4).map((p) => (
+                  <li key={p.id}>
+                    <Link to={routes.projectDetail(wsId, p.id)} className={s.compactRow}>
+                      <span className={s.compactMain}>
+                        <span className={s.compactTitle}>{p.name}</span>
+                        {p.summary ? <span className={s.compactSub}>{p.summary}</span> : null}
                       </span>
+                      <span className={s.compactMeta}>{p.state}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
+            ) : (
+              <div className={s.quietBox}>
+                <p className={s.quietCopy}>
+                  No active projects here yet. Projects group shared Threads, files, and Coworkers under one scope.
+                </p>
+                <Button size="sm" onClick={() => navigate(routes.projects(wsId))}>
+                  Open Projects
+                </Button>
+              </div>
+            )}
+          </section>
+
+          <section className={s.panel} aria-label="Enrolled Coworkers">
+            <SectionLabel
+              aside={
+                <button type="button" className={s.sectionLink} onClick={() => setSettingsOpen(true)}>
+                  Manage roster
+                </button>
+              }
+            >
+              Enrolled Coworkers
+            </SectionLabel>
+            {enrolledCoworkers.length > 0 ? (
+              <ul className={s.compactList}>
+                {enrolledCoworkers.map((cw) => {
+                  const role = cw.memberships.find((m) => m.wsId === wsId)?.role ?? 'member';
+                  return (
+                    <li key={cw.id}>
+                      <Link to={routes.coworker(cw.id)} className={s.compactRow}>
+                        <CoworkerAvatar id={cw.id} size={32} />
+                        <span className={s.compactMain}>
+                          <span className={s.compactTitle}>{cw.name}</span>
+                          <span className={s.compactSub}>{role}</span>
+                        </span>
+                        <span className={s.compactMeta} data-status={cw.status}>
+                          {cw.status}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className={s.quietBox}>
+                <p className={s.quietCopy}>No coworkers are employed in {ws.name} yet.</p>
+                <Button size="sm" onClick={() => setSettingsOpen(true)}>
+                  Enroll a Coworker
+                </Button>
+              </div>
             )}
           </section>
         </div>
 
+        {/* 5. On the Desk (Materials Grid) */}
         <section className={s.block} aria-label="On the desk">
           <SectionLabel
             aside={
-              desk.length > 0 ? `${desk.length} of ${ws.counts.files + ws.counts.boards + ws.counts.notes} materials` : undefined
+              <Link to={routes.files(wsId)} className={s.sectionLink}>
+                All materials ({ws.counts.files + ws.counts.boards + ws.counts.notes}) ↗
+              </Link>
             }
           >
             On the desk
           </SectionLabel>
 
           {desk.length === 0 ? (
-            <div className={s.quietPad}>
-              <p className={s.quietTitle}>This workspace has no material yet.</p>
-              <p className={s.quietHint}>
-                Files can be added from Files. Boards in this build are samples.
+            <div className={s.quietBox}>
+              <p className={s.quietCopy}>
+                This workspace has no materials yet. Upload files in Files or create a Note.
               </p>
             </div>
           ) : (
@@ -253,9 +399,67 @@ export function WorkspaceHomePage() {
           )}
         </section>
 
+        {/* 6. Recent Threads + Activity Ledger */}
+        <div className={s.twoCol} style={{ marginTop: 32 }}>
+          <section className={s.panel} aria-label="Workspace Threads">
+            <SectionLabel aside={String(wsThreads.length)}>Workspace Threads</SectionLabel>
+            {wsThreads.length > 0 ? (
+              <ul className={s.compactList}>
+                {wsThreads.map((t) => (
+                  <li key={t.id}>
+                    <Link to={routes.chatConversation(t.id)} className={s.compactRow}>
+                      <span className={s.compactMain}>
+                        <span className={s.compactTitle}>{t.title}</span>
+                        <span className={s.compactSub}>
+                          {t.messages.length} message{t.messages.length === 1 ? '' : 's'}
+                        </span>
+                      </span>
+                      <span className={s.compactMeta}>Open ↗</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className={s.quietBox}>
+                <p className={s.quietCopy}>
+                  Start a Thread bound to {ws.name} to keep decisions scoped to this workspace.
+                </p>
+                <Button size="sm" onClick={startWorkspaceThread}>
+                  Start Thread
+                </Button>
+              </div>
+            )}
+          </section>
+
+          <section className={s.panel} aria-label="Recent changes">
+            <SectionLabel aside={String(events.length)}>Recent changes</SectionLabel>
+            {events.length === 0 ? (
+              <div className={s.quietBox}>
+                <p className={s.quietCopy}>No recent changes recorded in this workspace.</p>
+              </div>
+            ) : (
+              <ul className={s.ledger}>
+                {events.map((event) => (
+                  <li key={event.key}>
+                    <Link className={s.ledgerRow} to={event.route} data-event-kind={event.kind}>
+                      <span className={s.ledgerWhen}>{event.when}</span>
+                      <span className={s.ledgerMark} data-kind={event.kind} aria-hidden />
+                      <span className={s.ledgerLabel}>
+                        <span className={s.ledgerKind}>{event.kind}</span>
+                        {event.label}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* Additional waiting runs (if > 1) */}
         {waiting.length > 0 ? (
           <section className={s.block} aria-label="Waiting on you">
-            <SectionLabel aside={String(waiting.length)}>Waiting on you</SectionLabel>
+            <SectionLabel aside={String(waiting.length)}>Also waiting on you</SectionLabel>
             <ul className={s.waiting}>
               {waiting.map((run) => (
                 <li key={run.id}>
@@ -273,14 +477,9 @@ export function WorkspaceHomePage() {
             </ul>
           </section>
         ) : null}
-
-        <footer className={s.foot}>
-          <Link className={s.allFiles} to={routes.files(wsId)}>
-            All files
-            <IconChevron size={12} />
-          </Link>
-        </footer>
       </div>
+
+      <WorkspaceSettingsDrawer workspace={ws} open={settingsOpen} onClose={closeSettings} />
     </WorkspaceLayout>
   );
 }

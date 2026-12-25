@@ -22,6 +22,7 @@ import { createDb } from './persistence/client.ts';
 import { createBoardsRouter } from './routes/boards.ts';
 import { createChatRouter } from './routes/chat.ts';
 import { createCoworkersRouter } from './routes/coworkers.ts';
+import { createCoworkerAvatarRouter } from './routes/coworkerAvatar.ts';
 import { createConversationRouter } from './routes/conversations.ts';
 import { createFilesRouter } from './routes/files.ts';
 import { createProjectsRouter } from './routes/projects.ts';
@@ -47,6 +48,7 @@ export function createApiRouter(config: ServerConfig): ApiRouter {
   const boards = createBoardsRouter(db, sessionSource);
   const projects = createProjectsRouter(db, sessionSource);
   const coworkers = createCoworkersRouter(db, sessionSource);
+  const coworkerAvatar = createCoworkerAvatarRouter(config, sessionSource);
   const chat = createChatRouter(db, sessionSource);
   const profile = createDefaultProfileRouter(config, sessionSource);
   const user = createDefaultUserRouter(config, sessionSource);
@@ -76,6 +78,7 @@ export function createApiRouter(config: ServerConfig): ApiRouter {
       return projects(req, res, path);
     }
     if (path === COWORKERS_PATH || path.startsWith(`${COWORKERS_PATH}/`)) {
+      if (coworkerAvatar(req, res, path)) return;
       return coworkers(req, res, path);
     }
     if (path.startsWith('/api/')) {

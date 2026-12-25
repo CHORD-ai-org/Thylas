@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createNote, saveNote } from '../../state/notes';
+import { pushToast } from '../../state/toast';
 import { IconButton } from '../../components/ui';
 import { IconCheck, IconCopy, IconPlus } from '../../components/icons';
 import s from './chat.module.css';
@@ -16,6 +17,7 @@ export function CodeBlock({ lang, content }: { lang: string; content: string }) 
   const copy = () => {
     void navigator.clipboard?.writeText(content).then(() => {
       setCopied(true);
+      pushToast({ message: 'Code copied to clipboard', tone: 'ok', durationMs: 2200 });
       window.setTimeout(() => setCopied(false), 1200);
     });
   };
@@ -26,6 +28,7 @@ export function CodeBlock({ lang, content }: { lang: string; content: string }) 
     const note = createNote({ scope: 'personal', title });
     saveNote(note.id, content, 1);
     setSavedAs(note.title);
+    pushToast({ message: `Saved to Notes`, detail: note.title, tone: 'ok' });
   };
 
   return (

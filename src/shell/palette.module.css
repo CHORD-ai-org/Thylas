@@ -15,8 +15,9 @@
   max-width: calc(100vw - 48px);
   background: var(--bg-float);
   border-radius: var(--r-lg);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top);
   overflow: hidden;
+  animation: popIn 130ms var(--ease);
 }
 
 .inputRow {
@@ -73,6 +74,22 @@
 .rowActive {
   background: var(--tint-live);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.rowLead {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.rowLeading {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 
 .rowLabel {

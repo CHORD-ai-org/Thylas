@@ -1,5 +1,9 @@
 .head {
-  max-width: var(--w-sheet);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
 }
 
 .title {
@@ -11,14 +15,41 @@
   margin-top: 6px;
   font: var(--t-ui);
   color: var(--ink-2);
-  max-width: 52ch;
+  max-width: 56ch;
+}
+
+.headRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  width: 220px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: var(--card-rim);
+  font: var(--t-ui);
+  color: var(--ink);
+  transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+
+.search::placeholder {
+  color: var(--ink-3);
+}
+
+.search:focus {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 0 var(--rim-top);
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: var(--s6) 0 var(--s4);
+  margin: var(--s6) 0 var(--s5);
 }
 
 .filter {
@@ -30,7 +61,10 @@
   border-radius: 999px;
   font: var(--t-ui);
   color: var(--ink-2);
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
 }
 
 .filter:hover {
@@ -40,13 +74,30 @@
 
 .filterOn {
   background: var(--bg-elevated);
+  box-shadow: var(--card-rim-hover);
   color: var(--ink);
   font-weight: 500;
+}
+
+.filter:active {
+  background: var(--tint-sel);
+  color: var(--ink);
 }
 
 .filterCount {
   font: var(--t-mono-s);
   color: var(--ink-3);
+}
+
+.buckets {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.bucket {
+  display: flex;
+  flex-direction: column;
 }
 
 .rows li {
@@ -57,9 +108,6 @@
   border-top: 1px solid var(--line);
 }
 
-/* The row answers with a tint, like every other row in the product. It used to
-   answer by turning its label accent — colour used for hover, which the palette
-   reserves for state. */
 .row {
   composes: focusInside from '../styles/grammar.module.css';
   composes: rowState from '../styles/grammar.module.css';
@@ -67,27 +115,33 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 44px;
-  padding: 0 10px;
+  height: 46px;
+  padding: 0 12px;
   border-radius: 10px;
+}
+
+.rowCursor {
+  background: var(--tint-hover);
 }
 
 .glyph {
   display: inline-flex;
-  width: 18px;
+  width: 22px;
   justify-content: center;
+  align-items: center;
   color: var(--ink-3);
+  flex: 0 0 auto;
 }
 
 .boardGlyph {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-chip);
-  background: var(--bg-surface);
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--ink-2);
 }
 
@@ -112,20 +166,23 @@
   white-space: nowrap;
 }
 
-.empty {
-  padding: var(--s4) 2px;
-  font: var(--t-ui);
-  color: var(--ink-2);
+.openCue {
+  font: var(--t-mono-s);
+  color: var(--ink-3);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.row:hover .openCue,
+.rowCursor .openCue {
+  opacity: 0.9;
 }
 
 .foot {
   margin-top: var(--s6);
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font: var(--t-caption);
   color: var(--ink-3);
 }
-
-.filter:active {
-  background: var(--tint-sel);
-  color: var(--ink);
-}
-

@@ -16,7 +16,6 @@ import { ArtifactLibrary } from '../pages/artifacts/ArtifactLibrary';
 import { CoworkerDirectory } from '../pages/coworkers/CoworkerDirectory';
 import { CoworkerNew } from '../pages/coworkers/CoworkerNew';
 import { CoworkerDetail } from '../pages/coworkers/CoworkerDetail';
-import { CoworkerConfig } from '../pages/coworkers/CoworkerConfig';
 import { ArtifactNew } from '../pages/artifacts/ArtifactNew';
 import { ArtifactDetail } from '../pages/artifacts/ArtifactDetail';
 import { UserPage } from '../pages/user/UserPage';
@@ -67,7 +66,7 @@ export const routerChildren = [
   { path: 'coworkers', element: <CoworkerDirectory /> },
   { path: 'coworkers/new', element: <CoworkerNew /> },
   { path: 'coworkers/:coworkerId', element: <CoworkerDetail /> },
-  { path: 'coworkers/:coworkerId/config', element: <CoworkerConfig /> },
+  { path: 'coworkers/:coworkerId/:lens', element: <CoworkerDetail /> },
   { path: 'skills', element: <SkillsPage /> },
   { path: 'artifacts', element: <ArtifactLibrary /> },
   { path: 'artifacts/new', element: <ArtifactNew /> },
