@@ -338,3 +338,23 @@ export const IconCopy = ({ size = 16 }: Props) => (
     <path d="M10.4 5.6V2.6H2.6v7.8h3" />
   </svg>
 );
+
+export const IconFolderPlus = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <path d="M2.2 4.2h4l1.2 1.5h6.4v6.7H2.2z" />
+    <path d="M8 7.5v3.2M6.4 9.1h3.2" />
+  </svg>
+);
+
+export const IconPencil = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <path d="M10.8 2.8 13.2 5.2 6 12.4H3.6V10z" />
+  </svg>
+);
+
+export const IconSettings = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <circle cx="8" cy="8" r="2.2" />
+    <path d="M8 2.4v1.4M8 12.2v1.4M2.4 8h1.4M12.2 8h1.4M4 4l1 1M11 11l1 1M12 4l-1 1M5 11l-1 1" />
+  </svg>
+);

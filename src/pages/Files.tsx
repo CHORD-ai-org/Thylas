@@ -13,18 +13,21 @@ import {
   useUploads,
   whenUploadsHydrated,
 } from '../state/uploads';
-import { Badge, Button, EmptyState, Field, TypeGlyph } from '../components/ui';
+import { Badge, Button, EmptyState, Field, Tooltip, TypeGlyph } from '../components/ui';
 import {
   IconBoards,
   IconCheck,
   IconChevron,
   IconDisclosure,
+  IconFolder,
   IconNote,
   IconSearch,
   IconUpload,
 } from '../components/icons';
+import { createNote } from '../state/notes';
+import { pushToast } from '../state/toast';
 import { WorkspaceLayout } from '../shell/layouts';
-import { FileCover } from './files/FileCover';
+import { FileCover, FolderCover } from './files/FileCover';
 import { PreviewPane } from './files/PreviewPane';
 import s from './files.module.css';
 
@@ -191,8 +194,27 @@ export function FilesPage() {
     setUploadStatus(
       `${saved} saved locally.${firstFailure && !firstFailure.ok ? ` ${firstFailure.message}` : ''}`,
     );
+    if (saved > 0) {
+      pushToast({ message: `Uploaded ${saved} file${saved === 1 ? '' : 's'}`, tone: 'ok' });
+    }
     if (uploadInput.current) uploadInput.current.value = '';
   };
+
+  const createWorkspaceNote = () => {
+    const note = createNote({ scope: 'workspace', wsId, title: 'Untitled note' });
+    pushToast({ message: 'Created workspace note', tone: 'ok' });
+    navigate(routes.note(note.id));
+  };
+
+  const showFolderCards =
+    !activeFolderId &&
+    query.trim() === '' &&
+    kindFilter === 'all' &&
+    sourceFilter === 'all' &&
+    (activeChip === 'recommended' || activeChip === 'all' || activeChip === 'folders');
+
+  const visibleFolders = view === 'grid' && showFolderCards ? folders : [];
+  const totalCount = visibleFolders.length + items.length;
 
   const open = (file: FileItem) => navigate(routes.file(wsId, file.id));
 
@@ -225,22 +247,20 @@ export function FilesPage() {
   return (
     <WorkspaceLayout wsId={wsId}>
       <div className={s.libraryPage} data-files-library>
-        <input
-          ref={uploadInput}
-          type="file"
-          multiple
-          accept=".pdf,.csv,.md,.parquet,.json,.png,.txt"
-          className={s.hiddenInput}
-          aria-label="Upload files to this browser"
-          data-file-upload-input
-          onChange={(e) => void upload(e.currentTarget.files)}
-        />
+        <div className={s.libraryInner}>
+          <input
+            ref={uploadInput}
+            type="file"
+            multiple
+            accept=".pdf,.csv,.md,.parquet,.json,.png,.txt"
+            className={s.hiddenInput}
+            aria-label="Upload files to this browser"
+            data-file-upload-input
+            onChange={(e) => void upload(e.currentTarget.files)}
+          />
 
-        <header className={s.toolbar}>
-          <h1 className={s.title}>Library</h1>
-
-          <div className={s.toolbarControls}>
-            {/* Filter menu */}
+          {/* Top search & view utility bar matching airy reference */}
+          <div className={s.topBar}>
             <div className={s.menuAnchor}>
               <button
                 type="button"
@@ -294,7 +314,6 @@ export function FilesPage() {
               ) : null}
             </div>
 
-            {/* Grid / List switch */}
             <span className={s.viewGroup} role="group" aria-label="View">
               <button
                 type="button"
@@ -325,70 +344,6 @@ export function FilesPage() {
               </button>
             </span>
 
-            {/* Search pill */}
-            <label className={s.searchPill}>
-              <IconSearch size={14} />
-              <input
-                type="search"
-                className={s.searchInput}
-                placeholder="Search library…"
-                aria-label="Search files"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                data-file-search
-              />
-            </label>
-
-            {/* Primary New split pill */}
-            <div className={s.menuAnchor}>
-              <span className={s.newSplit}>
-                <button
-                  type="button"
-                  className={s.newMain}
-                  onClick={() => uploadInput.current?.click()}
-                  data-file-upload
-                >
-                  New
-                </button>
-                <button
-                  type="button"
-                  className={s.newCaret}
-                  aria-label="More create options"
-                  aria-expanded={menu === 'new'}
-                  onClick={() => setMenu((m) => (m === 'new' ? null : 'new'))}
-                >
-                  <IconChevron size={11} dir="down" />
-                </button>
-              </span>
-              {menu === 'new' ? (
-                <div className={s.popover} role="menu">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={s.menuRow}
-                    onClick={() => {
-                      setMenu(null);
-                      uploadInput.current?.click();
-                    }}
-                  >
-                    <IconUpload size={13} />
-                    <span>Upload files</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={s.menuRow}
-                    disabled
-                    title="Folder creation is not wired yet"
-                  >
-                    <span>New folder</span>
-                    <span className={s.menuHint}>not wired</span>
-                  </button>
-                </div>
-              ) : null}
-            </div>
-
-            {/* Display parameters menu */}
             <div className={s.menuAnchor}>
               <button
                 type="button"
@@ -431,8 +386,78 @@ export function FilesPage() {
                 </div>
               ) : null}
             </div>
+
+            <label className={s.searchPill}>
+              <IconSearch size={14} />
+              <input
+                type="search"
+                className={s.searchInput}
+                placeholder="Search"
+                aria-label="Search files"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                data-file-search
+              />
+            </label>
           </div>
-        </header>
+
+          {/* Main gallery header: Folder/Workspace breadcrumb + count & grouped 3-icon capsule */}
+          <header className={s.toolbar}>
+            <div className={s.titleGroup}>
+              {activeFolderId ? (
+                <>
+                  <button
+                    type="button"
+                    className={s.titleCrumb}
+                    onClick={() => updateQuery({ filter: 'all', folder: null })}
+                  >
+                    {ws.name}
+                  </button>
+                  <span className={s.titleSlash}>/</span>
+                  <h1 className={s.title}>{folderNameById.get(activeFolderId) ?? 'Folder'}</h1>
+                </>
+              ) : (
+                <h1 className={s.title}>{ws.name}</h1>
+              )}
+              <span className={s.itemTotal}>
+                {totalCount} item{totalCount === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            <div className={s.actionCapsule} role="group" aria-label="Library actions">
+              <Tooltip label="New note" side="bottom">
+                <button
+                  type="button"
+                  className={s.capsuleBtn}
+                  aria-label="New note"
+                  onClick={createWorkspaceNote}
+                >
+                  <IconNote size={15} />
+                </button>
+              </Tooltip>
+              <Tooltip label="Browse folders" side="bottom">
+                <button
+                  type="button"
+                  className={s.capsuleBtn}
+                  aria-label="Browse folders"
+                  onClick={() => updateQuery({ filter: 'folders', folder: null })}
+                >
+                  <IconFolder size={15} />
+                </button>
+              </Tooltip>
+              <Tooltip label="Upload files" side="bottom">
+                <button
+                  type="button"
+                  className={s.capsuleBtn}
+                  aria-label="Upload files"
+                  onClick={() => uploadInput.current?.click()}
+                  data-file-upload
+                >
+                  <IconUpload size={15} />
+                </button>
+              </Tooltip>
+            </div>
+          </header>
 
         {/* Five filter chips */}
         <div className={s.chipRow} role="tablist" aria-label="Library filters">
@@ -523,7 +548,7 @@ export function FilesPage() {
         </div>
 
         {/* Main content: full-width square grid or clean table */}
-        {items.length === 0 ? (
+        {visibleFolders.length === 0 && items.length === 0 ? (
           <div className={s.emptyWrap}>
             {query.trim() ? (
               <EmptyState
@@ -576,6 +601,18 @@ export function FilesPage() {
             tabIndex={0}
             onKeyDown={onGridKey}
           >
+            {visibleFolders.map((folder) => {
+              const count = allFiles.filter((f) => f.folderId === folder.id).length;
+              return (
+                <li key={`folder-${folder.id}`}>
+                  <FolderCover
+                    folder={folder}
+                    itemCount={count}
+                    onOpen={() => updateQuery({ filter: 'folders', folder: folder.id })}
+                  />
+                </li>
+              );
+            })}
             {items.map((file, idx) => (
               <li key={file.id}>
                 <FileCover
@@ -633,6 +670,7 @@ export function FilesPage() {
             </div>
           </div>
         )}
+        </div>
       </div>
     </WorkspaceLayout>
   );

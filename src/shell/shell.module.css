@@ -170,218 +170,320 @@
 
 .railSection {
   padding-top: var(--s4);
+  padding-bottom: var(--s2);
   flex: 0 1 auto;
   min-height: 0;
-  overflow: visible;
-  position: relative;
-}
-
-.wsSwitcherWrap {
-  position: relative;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
-.wsSwitcher {
+/* ---- ChatGPT Projects-style Workspaces sidebar section ------------------ */
+
+.wsSectionHead {
   composes: focusInside from '../styles/grammar.module.css';
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 5px;
   width: 100%;
-  height: 36px;
-  padding: 0 8px;
-  border-radius: 10px;
-  background: var(--bg-surface);
-  box-shadow: var(--card-rim);
-  color: var(--ink);
-  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
-}
-
-.wsSwitcher:hover,
-.wsSwitcherOpen {
-  background: var(--bg-elevated);
-  box-shadow: var(--card-rim-hover);
-}
-
-.rail[data-collapsed] .wsSwitcher {
-  justify-content: center;
-  padding: 0;
-  height: 34px;
-  background: transparent;
-  box-shadow: none;
-}
-
-.wsMonogram {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--ws-hue, var(--accent)) 18%, var(--bg-elevated));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-hue, var(--accent)) 36%, transparent);
-  color: var(--ws-hue, var(--ink));
-  font: var(--t-mono-s);
-  font-weight: 600;
-  font-size: 11px;
-  flex: 0 0 auto;
-}
-
-.wsSwitcherMeta {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  flex: 1;
-}
-
-.wsPopover {
-  position: absolute;
-  top: 42px;
-  left: 0;
-  right: 0;
-  z-index: var(--z-palette);
-  border-radius: 14px;
-  background: var(--bg-float);
-  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top);
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  animation: popIn 130ms var(--ease);
-}
-
-.wsPopoverHead {
-  padding: 6px 8px 4px;
-  font: var(--t-mono-s);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  height: 26px;
+  padding: 0 10px;
+  margin-bottom: 2px;
+  border-radius: var(--r-sm);
+  font: var(--t-caption);
+  font-weight: 500;
   color: var(--ink-3);
-}
-
-.wsPopoverList {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.wsPopoverRow {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 7px 8px;
-  border-radius: 9px;
   text-align: left;
-  transition: background var(--dur-fast) var(--ease);
+  transition: color var(--dur-fast) var(--ease);
 }
 
-.wsPopoverRow:hover {
-  background: var(--tint-hover);
+.wsSectionHead:hover {
+  color: var(--ink-2);
 }
 
-.wsPopoverRowOn {
-  background: var(--tint-sel);
+.wsSectionChevron {
+  display: inline-flex;
+  opacity: 0.7;
+  transition: transform var(--dur-fast) var(--ease);
 }
 
-.wsPopoverCopy {
+.wsSectionChevron[data-open] {
+  transform: rotate(90deg);
+}
+
+.wsList {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  min-width: 0;
-  flex: 1;
 }
 
-.wsPopoverName {
-  font: var(--t-ui-strong);
-  font-size: 13px;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wsPopoverSub {
-  font: var(--t-caption);
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
-.wsCheck {
-  display: inline-flex;
-  color: var(--accent);
-  flex: 0 0 auto;
-}
-
-.wsPopoverFoot {
-  margin-top: 2px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
+.wsCollapsedList {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.wsPopoverAction {
+.wsNewRow,
+.wsSeeMore {
+  composes: focusInside from '../styles/grammar.module.css';
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 10px;
   width: 100%;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 8px;
-  font: var(--t-meta-strong);
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font: var(--t-ui);
   color: var(--ink-2);
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
-.wsPopoverAction:hover {
+.wsNewRow:hover,
+.wsSeeMore:hover {
   background: var(--tint-hover);
   color: var(--ink);
 }
 
-.wsInlineForm {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px;
+.wsSeeMore {
+  color: var(--ink-3);
+  font-size: 13px;
 }
 
-.wsInlineInput {
+.wsItemWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.wsItemWrap:hover,
+.wsItemWrapMenuOpen {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.wsItemWrapActive {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.wsItemWrapActive:hover {
+  background: var(--bg-elevated);
+}
+
+.wsItemMain {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 10px;
+  border-radius: var(--r-sm);
+  text-align: left;
+  color: inherit;
+  font: var(--t-ui);
+}
+
+.wsItemWrapActive .wsItemMain {
+  font: var(--t-ui-strong);
+}
+
+.wsFolderIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ws-hue, var(--ink-2));
+  flex: 0 0 auto;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.wsItemLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.wsPendingDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--warn);
+  flex: 0 0 auto;
+  margin-right: 10px;
+}
+
+.wsItemWrap:hover .wsPendingDot,
+.wsItemWrap:focus-within .wsPendingDot,
+.wsItemWrapMenuOpen .wsPendingDot {
+  display: none;
+}
+
+.wsMoreBtn {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 5px;
+  border-radius: 6px;
+  color: var(--ink-3);
+  opacity: 0;
+  pointer-events: none;
+  flex: 0 0 auto;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.wsItemWrap:hover .wsMoreBtn,
+.wsItemWrap:focus-within .wsMoreBtn,
+.wsItemWrapMenuOpen .wsMoreBtn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.wsMoreBtn:hover {
+  background: var(--tint-sel);
+  color: var(--ink);
+}
+
+.wsCreateInline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 4px;
+}
+
+.wsCreateInputRow,
+.wsRenameForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-  height: 30px;
-  padding: 0 9px;
-  border-radius: 8px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
   background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.wsInlineInput,
+.wsRenameInput {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
   font: var(--t-ui);
   font-size: 13px;
   color: var(--ink);
 }
 
-.wsInlineInput:focus {
-  box-shadow: inset 0 0 0 1px var(--accent);
+.wsInlineInput:focus,
+.wsRenameInput:focus {
+  outline: none;
 }
 
 .wsInlineErr {
+  padding: 0 6px;
   font: var(--t-caption);
   color: var(--error);
 }
 
-.wsInlineActions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.roomsScoped {
+/* Floating fixed context menu (never clipped by .rail overflow) */
+.wsContextMenu {
+  position: fixed;
+  z-index: var(--z-palette);
+  width: 200px;
+  padding: 6px;
+  border-radius: 13px;
+  background: var(--bg-float);
+  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top);
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 2px 0 2px 4px;
+  gap: 2px;
+  animation: popIn 120ms var(--ease);
+}
+
+.wsMenuSectionLabel {
+  padding: 4px 8px 3px;
+  font: var(--t-caption);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.wsSwatchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 6px;
+}
+
+.wsSwatch {
+  composes: focusInside from '../styles/grammar.module.css';
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--swatch);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 110ms var(--ease), box-shadow 110ms var(--ease);
+}
+
+.wsSwatch:hover {
+  transform: scale(1.12);
+}
+
+.wsSwatchOn {
+  box-shadow: 0 0 0 2px var(--bg-float), 0 0 0 3.5px var(--swatch);
+}
+
+.wsMenuDivider {
+  height: 1px;
+  margin: 4px 4px;
+  background: var(--line);
+}
+
+.wsMenuRow {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 31px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font: var(--t-ui);
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.wsMenuRow:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.wsMenuDanger {
+  color: var(--error);
+}
+
+.wsMenuDanger:hover {
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  color: var(--error);
 }
 
 .railRule {

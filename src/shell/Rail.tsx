@@ -1,40 +1,56 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { routes, switchWorkspace } from '../lib/routes';
+import { routes } from '../lib/routes';
 import { processesIn } from '../data/selectors';
 import { USER } from '../data/mock';
 import {
   MAX_WORKSPACE_NAME,
+  WORKSPACE_ACCENTS,
   createWorkspace,
+  deleteWorkspace,
+  updateWorkspace,
   useWorkspaces,
   workspaceAccentOf,
 } from '../state/workspaces';
 import { pushToast } from '../state/toast';
 import { useCompute } from '../state/compute';
 import { displayNameOf, useUser } from '../state/user';
-import type { Workspace } from '../data/types';
+import type { Workspace, WorkspaceAccent } from '../data/types';
 import { useApp } from '../state/app';
-import { Button, IconButton, Tooltip } from '../components/ui';
+import { IconButton, Tooltip } from '../components/ui';
 import {
-  IconBoards,
-  IconCard,
   IconChat,
   IconCheck,
   IconChevron,
   IconCompute,
   IconConnect,
-  IconFiles,
-  IconLayers,
   IconCoworker,
+  IconFiles,
+  IconFolder,
+  IconFolderPlus,
+  IconLayers,
+  IconMore,
   IconNotes,
   IconOverview,
-  IconProcesses,
-  IconPlus,
+  IconPencil,
   IconRecently,
   IconSearch,
+  IconSettings,
   IconSkill,
+  IconTrash,
 } from '../components/icons';
 import s from './shell.module.css';
+
+const VISIBLE_WS_LIMIT = 5;
+
+const ACCENT_LABEL: Record<WorkspaceAccent, string> = {
+  blue: 'Blue',
+  green: 'Green',
+  clay: 'Clay',
+  violet: 'Violet',
+  teal: 'Teal',
+  amber: 'Amber',
+};
 
 function RailItem({
   label,
@@ -149,6 +165,12 @@ function needsYou(ws: Workspace): number {
   return processesIn(ws.id).filter((p) => p.state === 'needs_input').length;
 }
 
+type MenuAnchor = {
+  wsId: string;
+  top: number;
+  left: number;
+};
+
 export function Rail() {
   const { railCollapsed, toggleRail, openPalette } = useApp();
   const workspaces = useWorkspaces();
@@ -160,36 +182,49 @@ export function Rail() {
   const materialsWs = workspaces.find((w) => pathname.startsWith(`/w/${w.id}`)) ?? workspaces[0];
   const materialsPath = materialsWs ? routes.files(materialsWs.id) : null;
   const navigate = useNavigate();
-  const [lastWsId, setLastWsId] = useState<string | null>(null);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
+
+  // ChatGPT-style Projects sidebar state for Workspaces
+  const [wsSectionOpen, setWsSectionOpen] = useState(true);
+  const [showAllWs, setShowAllWs] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [createErr, setCreateErr] = useState<string | null>(null);
-  const switcherRef = useRef<HTMLDivElement>(null);
+
+  const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+
   const createInputRef = useRef<HTMLInputElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  const routeWs = workspaces.find((w) => pathname.startsWith(`/w/${w.id}`)) ?? null;
-  const activeWsObj =
-    routeWs ?? workspaces.find((w) => w.id === lastWsId) ?? workspaces[0] ?? null;
-
-  useEffect(() => {
-    if (routeWs) setLastWsId(routeWs.id);
-  }, [routeWs]);
+  const menuWs = menuAnchor ? workspaces.find((w) => w.id === menuAnchor.wsId) ?? null : null;
 
   useEffect(() => {
-    if (!switcherOpen) return;
+    if (creating) createInputRef.current?.focus();
+  }, [creating]);
+
+  useEffect(() => {
+    if (renamingId) {
+      renameInputRef.current?.focus();
+      renameInputRef.current?.select();
+    }
+  }, [renamingId]);
+
+  useEffect(() => {
+    if (!menuAnchor) return;
     const onPointer = (e: MouseEvent) => {
-      if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
-        setSwitcherOpen(false);
-        setCreating(false);
-        setCreateErr(null);
-      }
+      const target = e.target as HTMLElement | null;
+      if (menuRef.current?.contains(target)) return;
+      if (target?.closest('[data-ws-menu-btn]')) return;
+      setMenuAnchor(null);
+      setConfirmDeleteId(null);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSwitcherOpen(false);
-        setCreating(false);
-        setCreateErr(null);
+        setMenuAnchor(null);
+        setConfirmDeleteId(null);
       }
     };
     document.addEventListener('mousedown', onPointer);
@@ -198,11 +233,7 @@ export function Rail() {
       document.removeEventListener('mousedown', onPointer);
       document.removeEventListener('keydown', onKey);
     };
-  }, [switcherOpen]);
-
-  useEffect(() => {
-    if (creating) createInputRef.current?.focus();
-  }, [creating]);
+  }, [menuAnchor]);
 
   const submitNewWorkspace = (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,18 +245,64 @@ export function Rail() {
     setNewName('');
     setCreateErr(null);
     setCreating(false);
-    setSwitcherOpen(false);
-    setLastWsId(res.workspace.id);
     pushToast({ message: `Created workspace “${res.workspace.name}”`, tone: 'ok' });
     navigate(routes.workspace(res.workspace.id));
   };
 
-  /* One arrow-key model for the whole rail: ↓↑ between siblings, → expands a
-     workspace, ← collapses it, Home/End jump. Buttons keep their native
-     Enter/Space activation, so nothing here invents a keyboard protocol. */
+  const commitRename = (ws: Workspace) => {
+    const trimmed = renameValue.trim();
+    if (!trimmed || trimmed === ws.name) {
+      setRenamingId(null);
+      return;
+    }
+    const res = updateWorkspace(ws.id, { name: trimmed });
+    if (!res.ok) {
+      pushToast({ message: res.message, tone: 'error' });
+      return;
+    }
+    setRenamingId(null);
+    pushToast({ message: `Renamed to “${res.workspace.name}”`, tone: 'ok' });
+  };
+
+  const openWsMenu = (wsId: string, buttonEl: HTMLButtonElement) => {
+    if (menuAnchor?.wsId === wsId) {
+      setMenuAnchor(null);
+      setConfirmDeleteId(null);
+      return;
+    }
+    const rect = buttonEl.getBoundingClientRect();
+    const menuWidth = 200;
+    const menuHeight = 205;
+    const left = Math.min(rect.right + 6, window.innerWidth - menuWidth - 12);
+    const top = Math.min(rect.top - 4, window.innerHeight - menuHeight - 12);
+    setConfirmDeleteId(null);
+    setMenuAnchor({ wsId, top: Math.max(12, top), left: Math.max(12, left) });
+  };
+
+  const handleDeleteWorkspace = (ws: Workspace) => {
+    if (confirmDeleteId !== ws.id) {
+      setConfirmDeleteId(ws.id);
+      return;
+    }
+    const viewingThis = pathname.startsWith(`/w/${ws.id}`);
+    const summary = deleteWorkspace(ws.id);
+    setMenuAnchor(null);
+    setConfirmDeleteId(null);
+    if (summary) {
+      pushToast({ message: `Deleted workspace “${summary.name}”`, tone: 'plain' });
+      if (viewingThis) navigate(routes.overview());
+    }
+  };
+
+  const visibleWorkspaces = showAllWs ? workspaces : workspaces.slice(0, VISIBLE_WS_LIMIT);
+  const hiddenCount = Math.max(0, workspaces.length - VISIBLE_WS_LIMIT);
+
+  /* One arrow-key model for the whole rail: ↓↑ between siblings, Home/End jump. */
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    const active = document.activeElement as HTMLElement | null;
+    if (active?.tagName === 'INPUT') return;
     const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[data-rail-item]'));
-    const here = items.indexOf(document.activeElement as HTMLElement);
+    const here = items.indexOf(active as HTMLElement);
     if (here === -1) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -234,14 +311,6 @@ export function Rail() {
     } else if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
       (e.key === 'Home' ? items[0] : items[items.length - 1])?.focus();
-    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      const row = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-ws-row]');
-      if (!row) return;
-      const expanded = row.getAttribute('aria-expanded') === 'true';
-      if ((e.key === 'ArrowRight' && !expanded) || (e.key === 'ArrowLeft' && expanded)) {
-        e.preventDefault();
-        row.click();
-      }
     }
   };
 
@@ -285,8 +354,6 @@ export function Rail() {
           active={pathname === routes.recently()}
           collapsed={railCollapsed}
         />
-        {/* Compute is not a workspace room: a machine is where work runs, and a
-            machine does not belong to one workspace. */}
         <RailItem
           label="Compute"
           path={routes.compute()}
@@ -303,230 +370,318 @@ export function Rail() {
         />
       </nav>
 
-      <div className={s.railSection} ref={switcherRef}>
+      {/* ChatGPT Projects-style Workspaces section */}
+      <div className={s.railSection} data-ws-section>
         {railCollapsed ? (
           <>
             <div className={s.railRule} />
-            {activeWsObj ? (
-              <Tooltip label={`Workspace: ${activeWsObj.name}`} side="right">
+            <div className={s.wsCollapsedList}>
+              <Tooltip label="New workspace" side="right">
                 <button
                   type="button"
-                  className={[s.wsSwitcher, routeWs ? s.wsActive : ''].join(' ').trim()}
-                  data-ws-switcher
-                  onClick={() => navigate(routes.workspace(activeWsObj.id))}
-                  aria-label={`Workspace ${activeWsObj.name}`}
+                  className={s.railItem}
+                  data-rail-item="ws:new"
+                  aria-label="New workspace"
+                  onClick={() => {
+                    toggleRail();
+                    setWsSectionOpen(true);
+                    setCreating(true);
+                  }}
                 >
-                  <span
-                    className={s.wsMonogram}
-                    style={{ '--ws-hue': `var(--cover-${workspaceAccentOf(activeWsObj)})` } as React.CSSProperties}
-                  >
-                    {activeWsObj.name.slice(0, 1).toUpperCase()}
+                  <span className={s.railIcon}>
+                    <IconFolderPlus size={15} />
                   </span>
                 </button>
               </Tooltip>
-            ) : null}
+              {visibleWorkspaces.map((ws) => {
+                const active = pathname.startsWith(`/w/${ws.id}`);
+                const accent = workspaceAccentOf(ws);
+                return (
+                  <Tooltip key={ws.id} label={ws.name} side="right">
+                    <button
+                      type="button"
+                      className={[s.railItem, active ? s.railActive : ''].join(' ').trim()}
+                      data-rail-item={routes.workspace(ws.id)}
+                      data-ws-row={ws.id}
+                      aria-label={ws.name}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => navigate(routes.workspace(ws.id))}
+                    >
+                      <span
+                        className={s.wsFolderIcon}
+                        style={{ '--ws-hue': `var(--cover-${accent})` } as React.CSSProperties}
+                      >
+                        <IconFolder size={15} />
+                      </span>
+                    </button>
+                  </Tooltip>
+                );
+              })}
+            </div>
           </>
         ) : (
           <>
-            <div className={s.railLabelLine}>
-              <span>Workspace</span>
-              <span className={s.railCount}>{workspaces.length}</span>
-            </div>
+            <button
+              type="button"
+              className={s.wsSectionHead}
+              aria-expanded={wsSectionOpen}
+              onClick={() => setWsSectionOpen((v) => !v)}
+              data-ws-section-toggle
+            >
+              <span>Workspaces</span>
+              <span className={s.wsSectionChevron} data-open={wsSectionOpen || undefined}>
+                <IconChevron size={11} dir="right" />
+              </span>
+            </button>
 
-            {activeWsObj ? (
-              <div className={s.wsSwitcherWrap}>
-                <button
-                  type="button"
-                  className={[s.wsSwitcher, switcherOpen ? s.wsSwitcherOpen : ''].join(' ').trim()}
-                  data-ws-switcher
-                  aria-haspopup="menu"
-                  aria-expanded={switcherOpen}
-                  onClick={() => setSwitcherOpen((v) => !v)}
-                >
-                  <span
-                    className={s.wsMonogram}
-                    style={{ '--ws-hue': `var(--cover-${workspaceAccentOf(activeWsObj)})` } as React.CSSProperties}
-                  >
-                    {activeWsObj.name.slice(0, 1).toUpperCase()}
-                  </span>
-                  <span className={s.wsSwitcherMeta}>
-                    <span className={s.wsName}>{activeWsObj.name}</span>
-                  </span>
-                  {needsYou(activeWsObj) > 0 ? (
-                    <span className={s.wsPending} title={`${needsYou(activeWsObj)} need you`} />
-                  ) : null}
-                  <span className={s.wsChevron} data-open={switcherOpen || undefined}>
-                    <IconChevron dir="down" size={11} />
-                  </span>
-                </button>
-
-                {switcherOpen ? (
-                  <div className={[s.wsPopover, 'glass'].join(' ')} role="menu" data-ws-popover>
-                    <div className={s.wsPopoverHead}>Switch workspace</div>
-                    <div className={s.wsPopoverList}>
-                      {workspaces.map((ws) => {
-                        const isCurrent = ws.id === activeWsObj.id;
-                        const pending = needsYou(ws);
-                        return (
-                          <button
-                            key={ws.id}
-                            type="button"
-                            role="menuitem"
-                            className={[s.wsPopoverRow, isCurrent ? s.wsPopoverRowOn : ''].join(' ').trim()}
-                            data-ws-row={ws.id}
-                            onClick={() => {
-                              setSwitcherOpen(false);
-                              setLastWsId(ws.id);
-                              navigate(switchWorkspace(pathname, ws.id));
-                            }}
-                          >
-                            <span
-                              className={s.wsMonogram}
-                              style={{ '--ws-hue': `var(--cover-${workspaceAccentOf(ws)})` } as React.CSSProperties}
-                            >
-                              {ws.name.slice(0, 1).toUpperCase()}
-                            </span>
-                            <span className={s.wsPopoverCopy}>
-                              <span className={s.wsPopoverName}>{ws.name}</span>
-                              <span className={s.wsPopoverSub}>
-                                {ws.scope === 'org' ? `Shared · ${ws.members} members` : 'Personal'}
-                              </span>
-                            </span>
-                            {pending > 0 ? <span className={s.wsPending} /> : null}
-                            {isCurrent ? (
-                              <span className={s.wsCheck} aria-hidden>
-                                <IconCheck size={12} />
-                              </span>
-                            ) : null}
-                          </button>
-                        );
-                      })}
+            {wsSectionOpen ? (
+              <div className={s.wsList}>
+                {creating ? (
+                  <form className={s.wsCreateInline} onSubmit={submitNewWorkspace}>
+                    <div className={s.wsCreateInputRow}>
+                      <span className={s.wsFolderIcon} style={{ '--ws-hue': 'var(--ink-3)' } as React.CSSProperties}>
+                        <IconFolderPlus size={15} />
+                      </span>
+                      <input
+                        ref={createInputRef}
+                        className={s.wsInlineInput}
+                        value={newName}
+                        maxLength={MAX_WORKSPACE_NAME}
+                        placeholder="Workspace name…"
+                        aria-label="New workspace name"
+                        data-ws-create-input
+                        onChange={(e) => {
+                          setNewName(e.target.value);
+                          if (createErr) setCreateErr(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            setCreating(false);
+                            setNewName('');
+                            setCreateErr(null);
+                          }
+                        }}
+                        onBlur={() => {
+                          if (!newName.trim()) {
+                            setCreating(false);
+                            setCreateErr(null);
+                          }
+                        }}
+                      />
                     </div>
+                    {createErr ? <span className={s.wsInlineErr}>{createErr}</span> : null}
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className={s.wsNewRow}
+                    data-rail-item="ws:new"
+                    data-ws-create-inline
+                    onClick={() => {
+                      setCreateErr(null);
+                      setCreating(true);
+                    }}
+                  >
+                    <span className={s.railIcon}>
+                      <IconFolderPlus size={15} />
+                    </span>
+                    <span className={s.railLabel}>New workspace</span>
+                  </button>
+                )}
 
-                    <div className={s.wsPopoverFoot}>
-                      {creating ? (
-                        <form className={s.wsInlineForm} onSubmit={submitNewWorkspace}>
+                {visibleWorkspaces.map((ws) => {
+                  const active = pathname.startsWith(`/w/${ws.id}`);
+                  const accent = workspaceAccentOf(ws);
+                  const pending = needsYou(ws);
+                  const menuOpen = menuAnchor?.wsId === ws.id;
+                  const isRenaming = renamingId === ws.id;
+
+                  return (
+                    <div
+                      key={ws.id}
+                      className={[
+                        s.wsItemWrap,
+                        active ? s.wsItemWrapActive : '',
+                        menuOpen ? s.wsItemWrapMenuOpen : '',
+                      ]
+                        .join(' ')
+                        .trim()}
+                    >
+                      {isRenaming ? (
+                        <form
+                          className={s.wsRenameForm}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            commitRename(ws);
+                          }}
+                        >
+                          <span
+                            className={s.wsFolderIcon}
+                            style={{ '--ws-hue': `var(--cover-${accent})` } as React.CSSProperties}
+                          >
+                            <IconFolder size={15} />
+                          </span>
                           <input
-                            ref={createInputRef}
-                            className={s.wsInlineInput}
-                            value={newName}
+                            ref={renameInputRef}
+                            className={s.wsRenameInput}
+                            value={renameValue}
                             maxLength={MAX_WORKSPACE_NAME}
-                            placeholder="Workspace name…"
-                            aria-label="New workspace name"
-                            onChange={(e) => {
-                              setNewName(e.target.value);
-                              if (createErr) setCreateErr(null);
+                            aria-label={`Rename ${ws.name}`}
+                            data-ws-rename-input
+                            onChange={(e) => setRenameValue(e.target.value)}
+                            onBlur={() => commitRename(ws)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                setRenamingId(null);
+                              }
                             }}
                           />
-                          {createErr ? <span className={s.wsInlineErr}>{createErr}</span> : null}
-                          <div className={s.wsInlineActions}>
-                            <Button type="submit" size="sm" variant="primary">
-                              Create
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                setCreating(false);
-                                setNewName('');
-                                setCreateErr(null);
-                              }}
-                            >
-                              Cancel
-                            </Button>
-                          </div>
                         </form>
                       ) : (
                         <>
                           <button
                             type="button"
-                            role="menuitem"
-                            className={s.wsPopoverAction}
-                            data-ws-create-inline
-                            onClick={() => setCreating(true)}
+                            className={s.wsItemMain}
+                            data-rail-item={routes.workspace(ws.id)}
+                            data-ws-row={ws.id}
+                            aria-current={active ? 'page' : undefined}
+                            onClick={() => navigate(routes.workspace(ws.id))}
+                            title={ws.description ? `${ws.name} — ${ws.description}` : ws.name}
                           >
-                            <IconPlus size={12} />
-                            <span>New workspace</span>
+                            <span
+                              className={s.wsFolderIcon}
+                              style={{ '--ws-hue': `var(--cover-${accent})` } as React.CSSProperties}
+                            >
+                              <IconFolder size={15} />
+                            </span>
+                            <span className={s.wsItemLabel}>{ws.name}</span>
                           </button>
+
+                          {pending > 0 ? (
+                            <span className={s.wsPendingDot} title={`${pending} need you`} />
+                          ) : null}
+
                           <button
                             type="button"
-                            role="menuitem"
-                            className={s.wsPopoverAction}
-                            onClick={() => {
-                              setSwitcherOpen(false);
-                              navigate(`${routes.workspace(activeWsObj.id)}?settings=1`);
+                            className={s.wsMoreBtn}
+                            aria-label={`Options for ${ws.name}`}
+                            aria-haspopup="menu"
+                            aria-expanded={menuOpen}
+                            data-ws-menu-btn={ws.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openWsMenu(ws.id, e.currentTarget);
                             }}
                           >
-                            <span>Workspace settings</span>
+                            <IconMore size={14} />
                           </button>
                         </>
                       )}
                     </div>
-                  </div>
-                ) : null}
+                  );
+                })}
 
-                <div className={s.roomsScoped} aria-label={`${activeWsObj.name} rooms`}>
-                  <RailItem
-                    label="Home"
-                    path={routes.workspace(activeWsObj.id)}
-                    icon={<IconOverview />}
-                    active={
-                      pathname === routes.workspace(activeWsObj.id) ||
-                      pathname === `${routes.workspace(activeWsObj.id)}/`
-                    }
-                    collapsed={false}
-                  />
-                  <RailItem
-                    label="Projects"
-                    path={routes.projects(activeWsObj.id)}
-                    icon={<IconCard />}
-                    active={
-                      pathname.startsWith(routes.projects(activeWsObj.id)) ||
-                      pathname.startsWith(`/w/${activeWsObj.id}/p/`)
-                    }
-                    collapsed={false}
-                  />
-                  <RailItem
-                    label="Files"
-                    path={routes.files(activeWsObj.id)}
-                    icon={<IconFiles />}
-                    active={pathname.startsWith(routes.files(activeWsObj.id))}
-                    collapsed={false}
-                  />
-                  <RailItem
-                    label="Whiteboard"
-                    path={routes.boards(activeWsObj.id)}
-                    icon={<IconBoards />}
-                    active={pathname.startsWith(routes.boards(activeWsObj.id))}
-                    collapsed={false}
-                  />
-                  <RailItem
-                    label="Processes"
-                    path={routes.processes(activeWsObj.id)}
-                    icon={<IconProcesses />}
-                    active={pathname.startsWith(routes.processes(activeWsObj.id))}
-                    collapsed={false}
-                    trailing={
-                      needsYou(activeWsObj) > 0 ? (
-                        <span className={s.railDot} title={`${needsYou(activeWsObj)} need you`} />
-                      ) : undefined
-                    }
-                  />
-                </div>
+                {hiddenCount > 0 ? (
+                  <button
+                    type="button"
+                    className={s.wsSeeMore}
+                    onClick={() => setShowAllWs((v) => !v)}
+                    data-ws-see-more
+                  >
+                    <span className={s.railIcon}>
+                      <IconMore size={14} />
+                    </span>
+                    <span className={s.railLabel}>
+                      {showAllWs ? 'Show less' : `See more (${hiddenCount})`}
+                    </span>
+                  </button>
+                ) : null}
               </div>
-            ) : (
-              <button
-                type="button"
-                className={s.wsPopoverAction}
-                onClick={() => navigate(`${routes.overview()}?new=1`)}
-              >
-                <IconPlus size={12} />
-                <span>Create workspace</span>
-              </button>
-            )}
+            ) : null}
           </>
         )}
       </div>
+
+      {/* Floating fixed context menu so .rail overflow never clips it */}
+      {menuAnchor && menuWs ? (
+        <div
+          ref={menuRef}
+          className={[s.wsContextMenu, 'glass'].join(' ')}
+          role="menu"
+          aria-label={`${menuWs.name} options`}
+          data-ws-menu={menuWs.id}
+          style={{ top: menuAnchor.top, left: menuAnchor.left }}
+        >
+          <div className={s.wsMenuSectionLabel}>Folder color</div>
+          <div className={s.wsSwatchRow} role="group" aria-label="Workspace color">
+            {WORKSPACE_ACCENTS.map((accent) => {
+              const selected = workspaceAccentOf(menuWs) === accent;
+              return (
+                <button
+                  key={accent}
+                  type="button"
+                  className={[s.wsSwatch, selected ? s.wsSwatchOn : ''].join(' ').trim()}
+                  style={{ '--swatch': `var(--cover-${accent})` } as React.CSSProperties}
+                  aria-label={ACCENT_LABEL[accent]}
+                  aria-pressed={selected}
+                  data-ws-swatch={accent}
+                  onClick={() => {
+                    updateWorkspace(menuWs.id, { accent });
+                  }}
+                >
+                  {selected ? <IconCheck size={10} /> : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={s.wsMenuDivider} />
+
+          <button
+            type="button"
+            role="menuitem"
+            className={s.wsMenuRow}
+            data-ws-action="rename"
+            onClick={() => {
+              setMenuAnchor(null);
+              setConfirmDeleteId(null);
+              setRenameValue(menuWs.name);
+              setRenamingId(menuWs.id);
+            }}
+          >
+            <IconPencil size={13} />
+            <span>Rename</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            className={s.wsMenuRow}
+            data-ws-action="settings"
+            onClick={() => {
+              setMenuAnchor(null);
+              setConfirmDeleteId(null);
+              navigate(`${routes.workspace(menuWs.id)}?settings=1`);
+            }}
+          >
+            <IconSettings size={13} />
+            <span>Settings</span>
+          </button>
+
+          <div className={s.wsMenuDivider} />
+
+          <button
+            type="button"
+            role="menuitem"
+            className={[s.wsMenuRow, s.wsMenuDanger].join(' ')}
+            data-ws-action="delete"
+            onClick={() => handleDeleteWorkspace(menuWs)}
+          >
+            <IconTrash size={13} />
+            <span>{confirmDeleteId === menuWs.id ? 'Confirm delete' : 'Delete workspace'}</span>
+          </button>
+        </div>
+      ) : null}
 
       <nav className={s.railNav} aria-label="Library">
         <RailItem
