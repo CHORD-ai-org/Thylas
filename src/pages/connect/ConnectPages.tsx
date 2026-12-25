@@ -474,7 +474,9 @@ export function ConnectAppDetail() {
         <div className={s.section}>
           <div className={s.sectionHead}>
             <h2 className={s.sectionTitle}>What a connection would grant</h2>
-            <span className={s.sectionAside}>{app.scopes.length} scopes</span>
+            <span className={s.sectionAside}>
+              {app.scopes.length} scope{app.scopes.length === 1 ? '' : 's'}
+            </span>
           </div>
           {app.scopes.length === 0 ? (
             <p className={s.sectionNote}>
