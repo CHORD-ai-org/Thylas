@@ -7,7 +7,7 @@ per fact, so a future reader does not have to rediscover them from the code.
 > **2026-12-26 update:** The reusable server-side OAuth 2.0 connector foundation
 > (`server/integrations/{crypto,store,oauth}.ts`, `server/routes/integrations.ts`)
 > and the first live read-only connector (**Google Calendar**, `app-gcal`) have
-> landed. See [`CONNECTOR-FOUNDATION.md`](CONNECTOR-FOUNDATION.md) for the full
+> landed. See [`../../new-era/connectors/CONNECTOR-FOUNDATION.md`](../../new-era/connectors/CONNECTOR-FOUNDATION.md) for the full
 > architecture, security invariants, and generalization playbook for future
 > providers.
 
@@ -35,7 +35,7 @@ per fact, so a future reader does not have to rediscover them from the code.
 
 ## What a backend must provide (future integration points)
 
-1. **Additional OAuth provider adapters** — the OAuth PKCE + AES-256-GCM token store foundation is shipped (see [`CONNECTOR-FOUNDATION.md`](CONNECTOR-FOUNDATION.md)); remaining catalog apps (GitHub, Google Drive, Notion, Linear, Slack, Figma) can now generalize directly on top of it, and Postgres storage can swap in behind `IntegrationStore`.
+1. **Additional OAuth provider adapters** — the OAuth PKCE + AES-256-GCM token store foundation is shipped (see [`../../new-era/connectors/CONNECTOR-FOUNDATION.md`](../../new-era/connectors/CONNECTOR-FOUNDATION.md)); remaining catalog apps (GitHub, Google Drive, Notion, Linear, Slack, Figma) can now generalize directly on top of it, and Postgres storage can swap in behind `IntegrationStore`.
 2. **Identity service** — sign-out, avatar, sessions/devices replace the disabled rows.
 3. **Integration runtime** — real connection state, real activity, sync scheduling;
    `lastAccessed` stops being sample data.

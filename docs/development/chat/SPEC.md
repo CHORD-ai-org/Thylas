@@ -1,7 +1,7 @@
 # Chat — product & UI specification
 
 Status: **current implementation baseline** (D-051). Companion to [AUDIT.md](AUDIT.md).
-**Target MVP boundary:** for the upcoming Thread / explicit binding / ContextSnapshot / L1 SpaceOverview MVP (no extra pipelines), see [MVP-BOUNDARY-SPEC.md](MVP-BOUNDARY-SPEC.md). Where this file says "retrieval is not implemented" or "context is declared, not read", that describes **today's shipped build (`[I]`)** — it will be updated in place as M1–M3 land.
+**Target MVP boundary:** for the upcoming Thread / explicit binding / ContextSnapshot / L1 SpaceOverview MVP (no extra pipelines), see [MVP-BOUNDARY-SPEC.md](../../new-era/chat-mvp/MVP-BOUNDARY-SPEC.md). Where this file says "retrieval is not implemented" or "context is declared, not read", that describes **today's shipped build (`[I]`)** — it will be updated in place as M1–M3 land.
 
 ## 1. Product definition
 
@@ -97,13 +97,13 @@ confirm; rename and delete in the sidebar.
 
 > **Update (2026-12-22):** For the next phase (explicit context reading, `ContextSnapshot`,
 > budget gate, `Thread` = `conversations` + `projectId`, and L1 manual `SpaceOverview`
-> write-back), [MVP-BOUNDARY-SPEC.md](MVP-BOUNDARY-SPEC.md) is the governing contract.
+> write-back), [MVP-BOUNDARY-SPEC.md](../../new-era/chat-mvp/MVP-BOUNDARY-SPEC.md) is the governing contract.
 
 ## 7. Known limitations of the shipped build (`[I]`)
 
 In the **current build on disk**: no context reading yet (context chips are declared, not
 resolved into the upstream payload — **scheduled to be replaced by M1** in
-[MVP-BOUNDARY-SPEC.md](MVP-BOUNDARY-SPEC.md) §4.2 / §5); no memory beyond the trimmed
+[MVP-BOUNDARY-SPEC.md](../../new-era/chat-mvp/MVP-BOUNDARY-SPEC.md) §4.2 / §5); no memory beyond the trimmed
 history window; no streaming on the Ask panel (unchanged, single-turn); markdown math
 unsupported; attachments are workspace references, not uploads; the dock is one shared
 conversation — opening it mid-conversation shows exactly what `/chat` shows.

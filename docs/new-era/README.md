@@ -1,0 +1,53 @@
+# Thylas · New Era 规划总目录（2026-12-22 ~ 12-26+）
+
+> **定位**：统一收纳 Thylas 进入 **Agent Work System（新一代工作系统）** 阶段以来制定的全部新架构蓝图、设计收敛稿、执行计划与底座完成报告，作为当前唯一权威入口（Single Source of Truth）。
+
+---
+
+## 1. 当前总进度看板（截至 2026-12-26）
+
+| 轨道 | 核心文档 | 当前状态 | 关键产出 / 下一步 |
+| --- | --- | --- | --- |
+| **0 · 总纲与 Move UP** | [`00-work-agent-system-and-move-up.md`](00-work-agent-system-and-move-up.md) | 🟡 **收敛中（v0.1）** | 六元素 Work Agent System + Purpose 内化 + `Work Persistence × Work Openness` + **Move UP 五级升维机制**；下一步用 2 个难样本做逆向推导 |
+| **1 · 对话系统 MVP** | [`chat-mvp/MVP-BOUNDARY-SPEC.md`](chat-mvp/MVP-BOUNDARY-SPEC.md)<br>[`chat-mvp/MVP-DESIGN.md`](chat-mvp/MVP-DESIGN.md)<br>[`chat-mvp/plans/INDEX.md`](chat-mvp/plans/INDEX.md) | 🟠 **M1 界面完成，M2 待编码** | M1 视觉已达标；M2-1 ~ M2-4（契约/字节级上下文组装/SpaceOverview/三组消融与 G1 检查点）与 M3 已拆成可执行子计划 |
+| **2 · Coworker 系统 v2.0** | [`coworkers/SYSTEM-DESIGN.md`](coworkers/SYSTEM-DESIGN.md)<br>[`coworkers/DETAIL-UI-DESIGN.md`](coworkers/DETAIL-UI-DESIGN.md)<br>[`coworkers/AVATAR-VISUAL-SYSTEM.md`](coworkers/AVATAR-VISUAL-SYSTEM.md) | 🟢 **设计 100% · UI/头像已落地 · 运行时待建** | Living Desk + 3 镜头 UI、双层头像生成管线（v3.0）已上线验收；v2.0 后台运行时 / 记忆 / 真实组件操作层待排期 |
+| **3 · 真实连接器底座** | [`connectors/CONNECTOR-FOUNDATION.md`](connectors/CONNECTOR-FOUNDATION.md) | ✅ **M0–M2 已交付** | 通用 AES-256-GCM 加密存储 + OAuth 2.0 PKCE 底座 + Google Calendar 只读连接器已上线并通过 19 个单测与实机验收；可直接泛化接入 GitHub / Drive / Notion / Linear |
+| **4 · UI/UX 质感跃升** | [`ui-ux/claude-craft-generalization-plan.md`](ui-ux/claude-craft-generalization-plan.md)<br>[`ui-ux/ui-ux-elevation-plan.md`](ui-ux/ui-ux-elevation-plan.md) | ✅ **主体已完成** | 已交付全局材质/原语、Coworker Living Desk、Recently/⌘K、ChatGPT 风格侧栏 Workspaces、悬浮实体质感 Library、GitHub 风格 52 周贡献热力图、双栏 Settings Studio |
+
+---
+
+## 2. 目录结构与推荐阅读顺序
+
+```text
+docs/new-era/
+├── README.md                                 ← 本文件：总索引与进度看板
+├── 00-work-agent-system-and-move-up.md       ← 新一代总纲（六元素 + Move UP + 研究收敛路径）
+├── chat-mvp/                                 ← 对话系统 MVP 边界、架构与 M1–M3 执行计划
+│   ├── MVP-BOUNDARY-SPEC.md
+│   ├── MVP-DESIGN.md
+│   └── plans/
+│       ├── INDEX.md
+│       ├── M1-ui-ux-plan.md
+│       ├── M2-runtime-ablation-plan.md
+│       ├── M2-1-contracts-and-persistence-plan.md
+│       ├── M2-2-context-assembly-and-stream-plan.md
+│       ├── M2-3-space-overview-and-project-threads-plan.md
+│       ├── M2-4-ablation-and-g1-plan.md
+│       └── M3-persistence-closeout-plan.md
+├── coworkers/                                ← Coworker v2.0 长期蓝图、Living Desk UI 与双层头像
+│   ├── SYSTEM-DESIGN.md
+│   ├── DETAIL-UI-DESIGN.md
+│   └── AVATAR-VISUAL-SYSTEM.md
+├── connectors/                               ← 通用 OAuth 2.0 连接器底座与泛化指南
+│   └── CONNECTOR-FOUNDATION.md
+└── ui-ux/                                    ← 跨应用视觉质感与交互升级计划
+    ├── claude-craft-generalization-plan.md
+    └── ui-ux-elevation-plan.md
+```
+
+---
+
+## 3. 与旧目录的关系
+
+- `docs/product/`（`definition.md`、`artifacts/`、`coworkers/`、`gsc/MANIFESTO.md`）仍是**产品基石宪章**，不动。
+- `docs/development/` 保留历史阶段（Phase 1/2 后端、早期 UI MVP、Compute、Profile、Connect 审计等）记录；本轮新规划统一收口到 `docs/new-era/`，并在旧目录索引中指向此处，避免双份漂移。

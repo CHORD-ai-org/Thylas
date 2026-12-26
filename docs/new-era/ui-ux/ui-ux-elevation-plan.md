@@ -3,7 +3,7 @@
 **Date:** 2026-12-25
 **Status:** `[P]` Master Elevation Plan *(规划文档，确认优先级与 2 个开放决策后按阶段落地)*
 **Baseline Achieved:** Waves 0–5 Claude.ai Single-Canvas Generalization (`e1c67580`) + Overview Redesign
-**Companion Specs:** [claude-craft-generalization-plan.md](claude-craft-generalization-plan.md) · [Coworker Detail UI v2.0](../development/coworkers/DETAIL-UI-DESIGN.md) · [Avatar Visual System](../development/coworkers/AVATAR-VISUAL-SYSTEM.md) · [themes.css](../../src/styles/themes.css)
+**Companion Specs:** [claude-craft-generalization-plan.md](claude-craft-generalization-plan.md) · [Coworker Detail UI v2.0](../coworkers/DETAIL-UI-DESIGN.md) · [Avatar Visual System](../coworkers/AVATAR-VISUAL-SYSTEM.md) · [themes.css](../../../src/styles/themes.css)
 
 ---
 
@@ -95,13 +95,13 @@ flowchart TB
   - Embedded cleanly inside both `CoworkerNew` (commissioning step) and `CoworkerDetail` Governance Drawer:
     - Live preview plate (`96×96` + `28×28` mini check in both dark & light preview chips)
     - **`Reroll Vector`** (instant, free) · **Hue Swatches** · **`Generate AI Portraits (3)`** (disabled honestly with setup hint if no image provider key is configured!) · **`Upload Image`** · **`Reset`**
-- **E2-4 · Update [AVATAR-VISUAL-SYSTEM.md](../development/coworkers/AVATAR-VISUAL-SYSTEM.md) to v3.0**: Record the formal amendment superseding the 11-16 "no generated portraits" freeze with this explicit Two-Layer Hybrid Pipeline.
+- **E2-4 · Update [AVATAR-VISUAL-SYSTEM.md](../coworkers/AVATAR-VISUAL-SYSTEM.md) to v3.0**: Record the formal amendment superseding the 11-16 "no generated portraits" freeze with this explicit Two-Layer Hybrid Pipeline.
 
 ---
 
 ### Track 3 · Coworker Flagship Surfaces *(Implementing Living Desk v2.0)*
 
-Brings our newly approved [DETAIL-UI-DESIGN.md](../development/coworkers/DETAIL-UI-DESIGN.md) and surrounding Coworker pages to full visual splendor:
+Brings our newly approved [DETAIL-UI-DESIGN.md](../coworkers/DETAIL-UI-DESIGN.md) and surrounding Coworker pages to full visual splendor:
 
 - **E3-1 · `CoworkerDetail` Living Desk + 3 Interactive Visual Lenses**:
   - `72×72` Hero Avatar Plate + live presence status + floating Quick-Engage / Delegate bar (`ChatDock` `⌘J` / Thread) + conditional `Needs You` ribbon.
