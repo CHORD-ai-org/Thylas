@@ -32,8 +32,20 @@ export const routes = {
   /* User is the person's own surface. Account was renamed, and the old path
      is a redirect — no page keeps the old name. */
   profileInit: () => '/user/profile',
-  user: (section: 'identity' | 'preferences' | 'environment' | 'security' = 'identity') =>
-    `/user/${section}`,
+  user: (
+    section:
+      | 'general'
+      | 'appearance'
+      | 'shortcuts'
+      | 'notifications'
+      | 'models'
+      | 'usage'
+      | 'permissions'
+      | 'identity'
+      | 'preferences'
+      | 'environment'
+      | 'security' = 'general',
+  ) => `/user/${section}`,
   /* Connect is the integration center: two detail shapes, one per noun. */
   connect: () => '/connect',
   connectDiscover: () => '/connect/discover',

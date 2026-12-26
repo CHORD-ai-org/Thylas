@@ -305,8 +305,8 @@ describe('Google Calendar integrations HTTP router', () => {
     });
     expect(okCb.statusCode).toBe(302);
     const dest = String(okCb.headers.location);
-    expect(dest).toMatch(/^\/connect\/integrations\/live-gcal-/);
-    const id = dest.replace('/connect/integrations/', '').split('?')[0]!;
+    expect(dest).toMatch(/^\/connect\/i\/live-gcal-/);
+    const id = dest.replace('/connect/i/', '').split('?')[0]!;
 
     // 4. Advance clock past expiry to verify automatic refresh on events read
     nowMs += 180_000;

@@ -389,7 +389,7 @@ export function createIntegrationsRouter(deps: IntegrationsDeps): IntegrationsRo
           };
 
           deps.store.upsert(ownerId, record);
-          redirect(res, `/connect/integrations/${encodeURIComponent(id)}?connected=1`, clearCookie);
+          redirect(res, `/connect/i/${encodeURIComponent(id)}?connected=1`, clearCookie);
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'Google authorization failed.';
           redirect(
