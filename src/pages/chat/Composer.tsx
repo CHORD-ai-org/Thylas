@@ -14,6 +14,7 @@ import { listNotes } from '../../state/notes';
 import { useWorkspaces } from '../../state/workspaces';
 import { integrationsView, useConnect } from '../../state/connect';
 import { chooseAiModel, useAiSelection, useAiStatus } from '../../state/ai';
+import { useAppSettings } from '../../state/settings';
 import {
   addContextSource,
   removeContextSource,
@@ -89,6 +90,7 @@ export function Composer({
   landing?: boolean;
 }) {
   useConnect();
+  const { sendKey } = useAppSettings();
 
   const [text, setText] = useState('');
   const status: AiStatusBody | null = useAiStatus();
@@ -306,9 +308,16 @@ export function Composer({
       setInvoke(null);
       return;
     }
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      submit();
+    if (e.key === 'Enter') {
+      if (sendKey === 'ctrl-enter') {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          submit();
+        }
+      } else if (!e.shiftKey) {
+        e.preventDefault();
+        submit();
+      }
     }
   };
 

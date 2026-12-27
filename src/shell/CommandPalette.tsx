@@ -66,7 +66,8 @@ export function CommandPalette() {
       { id: 'go-artifacts', label: 'Artifacts', group: 'Go', run: () => navigate(routes.artifacts()) },
       { id: 'go-skills', label: 'Skills', group: 'Go', run: () => navigate(routes.skills()) },
       { id: 'go-connect', label: 'Connect', group: 'Go', run: () => navigate(routes.connect()) },
-      { id: 'go-user', label: 'User', group: 'Go', run: () => navigate(routes.user()) },
+      { id: 'go-user', label: 'User Profile', group: 'Go', run: () => navigate(routes.user()) },
+      { id: 'go-settings', label: 'Settings', group: 'Go', hint: 'Ctrl ,', run: () => navigate(routes.settings()) },
       { id: 'go-login', label: 'Sign in', group: 'Go', run: () => navigate(routes.login()) },
     ];
 

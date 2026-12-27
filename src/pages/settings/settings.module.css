@@ -1,0 +1,928 @@
+/* Settings Studio v2 — refined two-pane desktop settings architecture.
+   Crisp geometric sans hierarchy, directional specular rims, miniature visual
+   theme previews, keyboard-navigable search, smooth switches, and balanced
+   contrast across dark, warm, and light themes. */
+
+.studio {
+  --settings-blue: #3b82f6;
+  --settings-blue-soft: color-mix(in srgb, #3b82f6 12%, transparent);
+  --settings-blue-rim: color-mix(in srgb, #3b82f6 80%, transparent);
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: var(--bg-paper);
+  overflow: hidden;
+}
+
+/* ---- left settings rail -------------------------------------------------- */
+
+.sidebar {
+  width: 248px;
+  flex: 0 0 248px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--line);
+}
+
+.searchWrap {
+  padding: 14px 12px 10px;
+  flex: 0 0 auto;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  color: var(--ink-3);
+  transition: box-shadow var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.searchBox:focus-within {
+  box-shadow: inset 0 0 0 1.25px var(--settings-blue-rim);
+  color: var(--ink-2);
+}
+
+.searchInput {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  font: var(--t-ui);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.searchInput:focus {
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--ink-3);
+}
+
+.searchHintKey {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-mono-s);
+  font-size: 10px;
+  color: var(--ink-3);
+  flex: 0 0 auto;
+}
+
+.searchClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--ink-3);
+  flex: 0 0 auto;
+}
+
+.searchClear:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.navScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navGroupLabel {
+  margin: 0;
+  padding: 4px 10px 5px;
+  font: var(--t-mono-s);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.navItem {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font: var(--t-ui);
+  font-size: 13.5px;
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.navItem:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.navItemOn {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 var(--rim-top);
+}
+
+.navIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+  opacity: 0.78;
+  flex: 0 0 auto;
+}
+
+.navItemOn .navIcon {
+  opacity: 1;
+}
+
+.navLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.navBadge {
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.navSubLink {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font: var(--t-caption);
+  color: var(--ink-3);
+  text-align: left;
+}
+
+.navSubLink:hover {
+  color: var(--ink-2);
+  background: var(--tint-hover);
+}
+
+/* Bottom pinned user identity bar */
+.sidebarFoot {
+  flex: 0 0 auto;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.userFootBtn {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.userFootBtn:hover {
+  background: var(--tint-hover);
+}
+
+.userFootBtnOn {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.userFootAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--settings-blue) 30%, var(--bg-elevated)), var(--bg-elevated));
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  font: var(--t-ui-strong);
+  font-size: 12px;
+  color: var(--ink);
+  flex: 0 0 auto;
+}
+
+.userFootMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.userFootName {
+  font: var(--t-ui-strong);
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userFootEmail {
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- right settings content pane ----------------------------------------- */
+
+.main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg-paper);
+}
+
+.closeBar {
+  position: sticky;
+  top: 0;
+  height: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 20px 0 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.closeBtn {
+  composes: focusInside from '../../styles/grammar.module.css';
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--ink-3);
+  background: color-mix(in srgb, var(--bg-paper) 75%, transparent);
+  backdrop-filter: blur(8px);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.closeBtn:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.mainInner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 36px 40px 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.pageHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Geometric sans heading matching modern desktop Settings Studio craft */
+.pageTitle {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.022em;
+  color: var(--ink);
+}
+
+.pageSub {
+  margin: 0;
+  font: var(--t-ui);
+  font-size: 13.5px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  font: var(--t-caption);
+  color: var(--ink-2);
+}
+
+/* ---- section blocks & grouped containers --------------------------------- */
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.blockTitle {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.groupCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 var(--rim-top);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 15px 18px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.rowLabel {
+  margin: 0;
+  font: var(--t-ui-strong);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.rowHint {
+  margin: 0;
+  font: var(--t-caption);
+  font-size: 12.5px;
+  color: var(--ink-3);
+  line-height: 1.45;
+}
+
+.rowInlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font: var(--t-caption);
+  font-size: 12px;
+  color: var(--ink-3);
+  width: fit-content;
+}
+
+.rowInlineLink:hover {
+  color: var(--ink);
+}
+
+.rowControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.monoVal {
+  font: var(--t-mono);
+  font-size: 13px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 2-up selectable layout cards (Knowledge Work / Software Eng) -------- */
+
+.layoutGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.layoutCard {
+  composes: focusInside from '../../styles/grammar.module.css';
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 var(--rim-top);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    transform 100ms var(--ease);
+}
+
+.layoutCard:hover {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong), inset 0 1px 0 var(--rim-top);
+}
+
+.layoutCard:active {
+  transform: scale(0.992);
+}
+
+.layoutCardOn {
+  background: color-mix(in srgb, var(--settings-blue) 11%, var(--bg-surface));
+  box-shadow:
+    inset 0 0 0 1.5px var(--settings-blue-rim),
+    0 0 0 1px color-mix(in srgb, var(--settings-blue) 18%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
+}
+
+.layoutCardOn:hover {
+  background: color-mix(in srgb, var(--settings-blue) 14%, var(--bg-surface));
+  box-shadow: inset 0 0 0 1.5px var(--settings-blue);
+}
+
+.layoutIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--ink-2);
+}
+
+.layoutCardOn .layoutIcon {
+  color: var(--ink);
+}
+
+.layoutCardTitle {
+  font: var(--t-ui-strong);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.layoutCardDesc {
+  font: var(--t-caption);
+  font-size: 12.5px;
+  color: var(--ink-3);
+  line-height: 1.48;
+}
+
+/* ---- 3-up miniature visual theme cards (Appearance) ---------------------- */
+
+.themeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.themeCard {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 var(--rim-top);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    transform 100ms var(--ease);
+}
+
+.themeCard:hover {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+
+.themeCardOn {
+  background: color-mix(in srgb, var(--settings-blue) 10%, var(--bg-surface));
+  box-shadow: inset 0 0 0 1.5px var(--settings-blue-rim);
+}
+
+.themePreview {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  height: 68px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+}
+
+.themePreview[data-preview='dark'] {
+  background: #0d0d10;
+}
+
+.themePreview[data-preview='warm'] {
+  background: #f3ede2;
+}
+
+.themePreview[data-preview='light'] {
+  background: #ffffff;
+}
+
+.themePreviewRail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 6px;
+}
+
+.themePreview[data-preview='dark'] .themePreviewRail {
+  background: #141418;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.themePreview[data-preview='warm'] .themePreviewRail {
+  background: #ebe3d5;
+  border-right: 1px solid rgba(73, 54, 38, 0.1);
+}
+
+.themePreview[data-preview='light'] .themePreviewRail {
+  background: #f5f5f7;
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.themePreviewBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 10px;
+}
+
+.themeLine {
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.22;
+}
+
+.themePreview[data-preview='dark'] {
+  color: #e4e4e7;
+}
+
+.themePreview[data-preview='warm'] {
+  color: #493626;
+}
+
+.themePreview[data-preview='light'] {
+  color: #18181b;
+}
+
+.themeAccentBar {
+  width: 36%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--settings-blue);
+  opacity: 0.9;
+}
+
+.themeCardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.themeCardName {
+  font: var(--t-ui-strong);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.themeCardCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--settings-blue);
+  color: #ffffff;
+}
+
+/* ---- segmented control pill (Queue | Send Immediately) ------------------- */
+
+.segPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.segBtn {
+  composes: focusInside from '../../styles/grammar.module.css';
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font: var(--t-caption);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.segBtn:hover {
+  color: var(--ink);
+}
+
+.segBtnOn {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--rim-strong), 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+/* ---- macOS / iOS tactile toggle switch ----------------------------------- */
+
+.switch {
+  composes: focusInside from '../../styles/grammar.module.css';
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 42px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 20%, var(--bg-paper));
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: background-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+
+.switchOn {
+  background: var(--settings-blue);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--settings-blue) 85%, #ffffff);
+}
+
+.switchThumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.34);
+  transform: translateX(1px);
+  transition: transform 160ms var(--ease);
+}
+
+.switchOn .switchThumb {
+  transform: translateX(19px);
+}
+
+/* ---- selects, forms, badges, shortcuts & meters -------------------------- */
+
+.selectWrap {
+  min-width: 176px;
+}
+
+.kbdGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  font: var(--t-mono-s);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.modelList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.modelChip {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-mono-s);
+  font-size: 12px;
+  color: var(--ink-2);
+  transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.modelChip:hover:not(:disabled) {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+
+.modelChip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.modelChipOn {
+  background: var(--settings-blue-soft);
+  box-shadow: inset 0 0 0 1px var(--settings-blue-rim);
+  color: var(--ink);
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  background: var(--bg-elevated);
+  white-space: nowrap;
+}
+
+.statusPillOk {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, var(--bg-elevated));
+}
+
+.meterTrack {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--settings-blue);
+}
+
+.nameForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nameInput {
+  height: 32px;
+  width: 220px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  font: var(--t-ui);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.nameInput:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--settings-blue);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.linkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-caption);
+  color: var(--ink);
+  white-space: nowrap;
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.linkBtn:hover {
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+
+.searchResultRow {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 13px 18px;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.searchResultRow + .searchResultRow {
+  border-top: 1px solid var(--line);
+}
+
+.searchResultRow:hover,
+.searchResultRowActive {
+  background: var(--tint-hover);
+}
+
+@media (max-width: 900px) {
+  .studio {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    flex: 0 0 auto;
+    max-height: 220px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mainInner {
+    padding: 24px 20px 60px;
+  }
+
+  .layoutGrid,
+  .themeGrid,
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

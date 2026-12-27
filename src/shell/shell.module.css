@@ -662,16 +662,77 @@
   align-items: center;
   gap: var(--s2);
   width: 100%;
-  padding: 6px 4px 0;
+  padding: 7px 6px;
   border: 0;
   border-top: 1px solid var(--line);
+  border-radius: 8px;
   background: transparent;
   color: var(--ink);
   text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
 }
 
-.profile:hover .profileName {
-  color: var(--ink-2);
+.profile:hover,
+.profileOpen {
+  background: var(--tint-hover);
+}
+
+.profileMore {
+  margin-left: auto;
+  color: var(--ink-3);
+  display: inline-flex;
+  align-items: center;
+}
+
+.userMenu {
+  position: fixed;
+  z-index: var(--z-palette);
+  width: 224px;
+  padding: 6px;
+  border-radius: 13px;
+  background: var(--bg-float);
+  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: popIn 120ms var(--ease);
+}
+
+.userMenuHead {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px 4px;
+}
+
+.userMenuName {
+  font: var(--t-ui-strong);
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userMenuEmail {
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userMenuShortcut {
+  margin-left: auto;
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.wsMenuRow:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .avatar {

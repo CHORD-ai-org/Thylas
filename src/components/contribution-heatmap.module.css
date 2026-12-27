@@ -104,14 +104,14 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 748px;
+  min-width: 540px;
   width: 100%;
 }
 
 .monthRow {
   position: relative;
   height: 15px;
-  margin-left: 34px;
+  margin-left: 30px;
 }
 
 .monthLabel {
@@ -125,24 +125,25 @@
 
 .gridRow {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 8px;
 }
 
 .weekdays {
   display: grid;
-  grid-template-rows: repeat(7, 1fr);
-  gap: 3px;
-  width: 26px;
-  align-self: stretch;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 2.5px;
+  width: 24px;
   flex: 0 0 auto;
 }
 
 .weekday {
   display: flex;
   align-items: center;
+  height: 100%;
+  line-height: 1;
   font: var(--t-mono-s);
-  font-size: 9.5px;
+  font-size: 9px;
   color: var(--ink-3);
   user-select: none;
 }
@@ -150,14 +151,14 @@
 .weeks {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(52, minmax(11px, 1fr));
-  gap: 3px;
+  grid-template-columns: repeat(52, minmax(7px, 1fr));
+  gap: 2.5px;
 }
 
 .weekCol {
   display: grid;
   grid-template-rows: repeat(7, 1fr);
-  gap: 3px;
+  gap: 2.5px;
 }
 
 .cell {

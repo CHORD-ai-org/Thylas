@@ -19,6 +19,7 @@ import type { Workspace, WorkspaceAccent } from '../data/types';
 import { useApp } from '../state/app';
 import { IconButton, Tooltip } from '../components/ui';
 import {
+  IconAccount,
   IconChat,
   IconCheck,
   IconChevron,
@@ -194,10 +195,12 @@ export function Rail() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const [userMenuPos, setUserMenuPos] = useState<{ bottom: number; left: number } | null>(null);
 
   const createInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   const menuWs = menuAnchor ? workspaces.find((w) => w.id === menuAnchor.wsId) ?? null : null;
 
@@ -234,6 +237,38 @@ export function Rail() {
       document.removeEventListener('keydown', onKey);
     };
   }, [menuAnchor]);
+
+  useEffect(() => {
+    if (!userMenuPos) return;
+    const onPointer = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (userMenuRef.current?.contains(target)) return;
+      if (target?.closest('[data-rail-user]')) return;
+      setUserMenuPos(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setUserMenuPos(null);
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [userMenuPos]);
+
+  /* Standard desktop shortcut: Ctrl+, / Cmd+, opens Settings Studio. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        e.preventDefault();
+        setUserMenuPos(null);
+        navigate(routes.settings());
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate]);
 
   const submitNewWorkspace = (e: React.FormEvent) => {
     e.preventDefault();
@@ -725,9 +760,21 @@ export function Rail() {
         />
         <button
           type="button"
-          className={s.profile}
-          onClick={() => navigate(routes.user())}
-          aria-label="User profile"
+          className={[s.profile, userMenuPos ? s.profileOpen : ''].join(' ').trim()}
+          onClick={(e) => {
+            if (userMenuPos) {
+              setUserMenuPos(null);
+              return;
+            }
+            const rect = e.currentTarget.getBoundingClientRect();
+            setUserMenuPos({
+              bottom: Math.max(12, window.innerHeight - rect.top + 8),
+              left: Math.max(8, rect.left),
+            });
+          }}
+          aria-label="Account and settings menu"
+          aria-haspopup="menu"
+          aria-expanded={Boolean(userMenuPos)}
           data-rail-user
           title={`${displayNameOf(user, USER.name)} · ${USER.plan} plan`}
         >
@@ -738,8 +785,73 @@ export function Rail() {
               <span className={s.profileMeta}>Personal · {USER.plan}</span>
             </span>
           )}
+          {railCollapsed ? null : (
+            <span className={s.profileMore} aria-hidden>
+              <IconMore size={14} />
+            </span>
+          )}
         </button>
       </div>
+
+      {/* Floating account menu above bottom-left User Block: User Profile vs Settings */}
+      {userMenuPos ? (
+        <div
+          ref={userMenuRef}
+          className={[s.userMenu, 'glass'].join(' ')}
+          role="menu"
+          aria-label="Account menu"
+          data-user-menu
+          style={{ bottom: userMenuPos.bottom, left: userMenuPos.left }}
+        >
+          <div className={s.userMenuHead}>
+            <span className={s.userMenuName}>{displayNameOf(user, USER.name)}</span>
+            <span className={s.userMenuEmail}>{USER.email}</span>
+          </div>
+
+          <div className={s.wsMenuDivider} />
+
+          <button
+            type="button"
+            role="menuitem"
+            className={s.wsMenuRow}
+            data-user-menu-profile
+            onClick={() => {
+              setUserMenuPos(null);
+              navigate(routes.user('identity'));
+            }}
+          >
+            <IconAccount size={14} />
+            <span>User profile</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            className={s.wsMenuRow}
+            data-user-menu-settings
+            onClick={() => {
+              setUserMenuPos(null);
+              navigate(routes.settings('general'));
+            }}
+          >
+            <IconSettings size={14} />
+            <span>Settings</span>
+            <span className={s.userMenuShortcut}>Ctrl ,</span>
+          </button>
+
+          <div className={s.wsMenuDivider} />
+
+          <button
+            type="button"
+            role="menuitem"
+            className={s.wsMenuRow}
+            disabled
+            title="No auth service is connected in local dev mode."
+          >
+            <span>Sign out</span>
+          </button>
+        </div>
+      ) : null}
     </aside>
   );
 }

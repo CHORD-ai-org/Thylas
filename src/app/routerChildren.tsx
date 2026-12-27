@@ -20,6 +20,7 @@ import { ArtifactNew } from '../pages/artifacts/ArtifactNew';
 import { ArtifactDetail } from '../pages/artifacts/ArtifactDetail';
 import { UserPage } from '../pages/user/UserPage';
 import { ProfileInit } from '../pages/user/ProfileInit';
+import { SettingsPage } from '../pages/settings/SettingsPage';
 import { ComputeOverview } from '../pages/compute/ComputeOverview';
 import { ComputeBackends } from '../pages/compute/ComputeBackends';
 import { ComputeAddBackend } from '../pages/compute/ComputeAddBackend';
@@ -89,6 +90,8 @@ export const routerChildren = [
   { path: 'user', element: <Navigate to={routes.user()} replace /> },
   { path: 'user/profile', element: <ProfileInit /> },
   { path: 'user/:section', element: <UserPage /> },
+  { path: 'settings', element: <Navigate to={routes.settings()} replace /> },
+  { path: 'settings/:section', element: <SettingsPage /> },
   { path: 'connect', element: <ConnectConnected /> },
   { path: 'connect/discover', element: <ConnectDiscover /> },
   { path: 'connect/custom', element: <ConnectCustom /> },
