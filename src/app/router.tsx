@@ -5,6 +5,7 @@ import { OnboardingPage } from '../pages/onboarding/OnboardingPage';
 import { PreviewLayout } from '../pages/preview/PreviewLayout';
 import { PreviewIndex } from '../pages/preview/PreviewIndex';
 import { CoworkerCotPreview } from '../pages/preview/coworkercot/CoworkerCotPreview';
+import { MoveUpPreview } from '../pages/preview/moveup/MoveUpPreview';
 import { RouteError } from './RouteError';
 import { routerChildren } from './routerChildren';
 
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <PreviewIndex /> },
       { path: 'coworkercot', element: <CoworkerCotPreview /> },
+      { path: 'moveup', element: <MoveUpPreview /> },
     ],
   },
   {
