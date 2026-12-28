@@ -1,0 +1,111 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-paper);
+}
+
+.controlRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.groupLabel {
+  margin-right: 4px;
+  font: var(--t-caption);
+  color: var(--ink-3);
+}
+
+.segBtn,
+.actionBtn,
+.filterBtn {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-xs);
+  font: var(--t-caption);
+  color: var(--ink-3);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.segBtn:hover,
+.actionBtn:hover,
+.filterBtn:hover {
+  color: var(--ink);
+  background: var(--tint-hover);
+}
+
+.segOn {
+  background: var(--tint-sel);
+  color: var(--ink);
+}
+
+.actionBtn {
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+
+.filterBtn {
+  border: 1px solid transparent;
+}
+
+.filterOn {
+  color: var(--ink-2);
+  border-color: var(--line);
+}
+
+.protoBadge {
+  font: var(--t-mono-s);
+  color: var(--ink-3);
+}
+
+/* Focal prototype canvas — intentionally calm and unboxed. */
+
+.stageOuter {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 24px 96px;
+}
+
+.stage {
+  width: 100%;
+  padding: 20px 24px 28px;
+  border-radius: var(--r-md);
+  background: var(--bg-paper);
+  transition:
+    max-width var(--dur-base) var(--ease),
+    background-color var(--dur-base) var(--ease);
+}
+
+.stageSurface {
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.stageHint {
+  margin-bottom: 18px;
+  font: var(--t-caption);
+  color: var(--ink-3);
+}

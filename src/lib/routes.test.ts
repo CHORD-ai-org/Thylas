@@ -29,6 +29,8 @@ describe('routes', () => {
     expect(routes.connectCustom()).toBe('/connect/custom');
     expect(routes.connectIntegration('int-1')).toBe('/connect/i/int-1');
     expect(routes.connectApp('app-1')).toBe('/connect/apps/app-1');
+    expect(routes.preview()).toBe('/preview');
+    expect(routes.previewItem('coworkercot')).toBe('/preview/coworkercot');
   });
 
   it('names the room behind a path, including object details', () => {
@@ -67,6 +69,8 @@ describe('routes', () => {
       routes.user('preferences'),
       routes.connectIntegration('int-1'),
       routes.connectApp('app-1'),
+      routes.preview(),
+      routes.previewItem('coworkercot'),
     ];
     for (const path of all) expect(path).not.toMatch(/\/\//);
   });

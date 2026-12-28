@@ -2,6 +2,9 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AppShell } from '../shell/AppShell';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage';
+import { PreviewLayout } from '../pages/preview/PreviewLayout';
+import { PreviewIndex } from '../pages/preview/PreviewIndex';
+import { CoworkerCotPreview } from '../pages/preview/coworkercot/CoworkerCotPreview';
 import { RouteError } from './RouteError';
 import { routerChildren } from './routerChildren';
 
@@ -19,6 +22,16 @@ export const router = createBrowserRouter([
     path: '/onboarding',
     element: <OnboardingPage />,
     errorElement: <RouteError />,
+  },
+  /* Standalone visual prototype workbench: no rail, no dock, isolated theme. */
+  {
+    path: '/preview',
+    element: <PreviewLayout />,
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: <PreviewIndex /> },
+      { path: 'coworkercot', element: <CoworkerCotPreview /> },
+    ],
   },
   {
     path: '/',

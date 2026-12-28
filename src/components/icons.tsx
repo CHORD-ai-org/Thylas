@@ -358,3 +358,60 @@ export const IconSettings = ({ size = 16 }: Props) => (
     <path d="M8 2.4v1.4M8 12.2v1.4M2.4 8h1.4M12.2 8h1.4M4 4l1 1M11 11l1 1M12 4l-1 1M5 11l-1 1" />
   </svg>
 );
+
+/* ---- Coworker CoT timeline icons. Same 16px box, 1.2px stroke, no fills. ---- */
+
+export const IconSparkle = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <path d="M8 2.2 9.45 6.55 13.8 8 9.45 9.45 8 13.8 6.55 9.45 2.2 8 6.55 6.55Z" />
+  </svg>
+);
+
+export const IconTerminal = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <path d="M3 4.8 6.6 8 3 11.2" />
+    <path d="M8 11.4h5" />
+  </svg>
+);
+
+export const IconChecklist = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <path d="M2.6 4.4 3.8 5.6 5.6 3.4" />
+    <path d="M7.6 4.6h5.8" />
+    <path d="M2.8 8.4h2.4" />
+    <path d="M7.6 8.4h5.8" />
+    <path d="M2.8 12.2h2.4" />
+    <path d="M7.6 12.2h5.8" />
+  </svg>
+);
+
+export const IconBranch = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <circle cx="4.6" cy="3.8" r="1.5" />
+    <circle cx="4.6" cy="12.2" r="1.5" />
+    <circle cx="11.6" cy="6.2" r="1.5" />
+    <path d="M4.6 5.3v5.4" />
+    <path d="M11.6 7.7c0 2.1-1.9 3.2-7 3.2" />
+  </svg>
+);
+
+export const IconShield = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <path d="M8 2.4 12.8 4.2v3.6c0 2.9-2 5-4.8 5.9-2.8-.9-4.8-3-4.8-5.9V4.2Z" />
+  </svg>
+);
+
+export const IconSwap = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <path d="M3 5.6h9.6M10.2 3.4 12.6 5.6l-2.4 2.2" />
+    <path d="M13 10.4H3.4M5.8 8.2 3.4 10.4l2.4 2.2" />
+  </svg>
+);
+
+export const IconFileWrite = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <path d="M3.6 2.6h5l3 3v2.2" />
+    <path d="M3.6 2.6v10.8h4.2" />
+    <path d="M11.8 8.8 13.4 10.4 9.8 14H8.2v-1.6Z" />
+  </svg>
+);

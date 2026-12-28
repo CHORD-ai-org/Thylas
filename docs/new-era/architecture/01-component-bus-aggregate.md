@@ -122,8 +122,8 @@ flowchart TB
 - **`riskTier`**：沿用四级风险分级：
   - `L0 · Read-Only`：无副作用查询，三层权限通过即放行；
   - `L1 · Reversible Local`：局部可逆写操作，必返回 `undoHandle`；
-  - `L2 · Shared / Structural Mutation`：修改共享状态或装配 Aggregate，默认触发 Confirmation Gate；
-  - `L3 · Destructive / External Side-Effect`：删除核心对象或对外写入，**强制人工 Hard Approval Gate**。
+  - `L2 · Shared / Structural Mutation`：修改共享状态或装配 Aggregate（治理策略 `[Q · 待单列讨论]`：可按策略采用 Optimistic + Undo、规则放行或人工确认，**不在 Component 内写死人工审批**）；
+  - `L3 · Destructive / External Side-Effect`：删除核心对象或不可逆外部写入（治理策略 `[Q · 待单列讨论]`，详见 [`02-component-spec.md`](02-component-spec.md) §4.2）。
 - **`idempotency`**：写命令必须声明幂等策略（消费 `idempotencyKey`），确保重试绝不重复创建或重复修改。
 - **`preconditions` & `failureModes`**：显式声明前置条件（如 OAuth Token 有效、目标处于 `active` 态）与结构化错误码，便于调用方恢复。
 

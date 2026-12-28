@@ -51,6 +51,9 @@ export const routes = {
   connectCustom: () => '/connect/custom',
   connectIntegration: (integrationId: Id) => `/connect/i/${integrationId}`,
   connectApp: (appId: Id) => `/connect/apps/${appId}`,
+  /* Visual prototype sandbox (outside AppShell, never part of primary nav). */
+  preview: () => '/preview',
+  previewItem: (slug: string) => `/preview/${slug}`,
   /* Compute v2 (D-050): execution environments first. One pool of backends,
      the Run selection in the middle, machines and history as support. */
   compute: () => '/compute',
