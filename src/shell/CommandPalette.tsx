@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '../lib/routes';
+import { buildModelCatalog, modelSelectionKey } from '../lib/models';
 import { setPref } from '../state/user';
 import { recent } from '../data/selectors';
+import { chooseAiModel, useAiSelection, useAiStatus, usePinnedModels } from '../state/ai';
 import { useWorkspaces } from '../state/workspaces';
 import { useApp } from '../state/app';
 import { newConversation, openConversation, setDock, useChat } from '../state/chat';
 import { coworkersView, useCoworkers } from '../state/coworkers';
 import { allInboxItems, statusOfItem, unreadInboxCount, useInbox } from '../state/inbox';
+import { pushToast } from '../state/toast';
 import { CoworkerAvatar } from '../components/CoworkerAvatar';
+import { ProviderBrandIcon } from '../components/ProviderBrandIcon';
 import { Kbd } from '../components/ui';
 import s from './palette.module.css';
 
@@ -17,12 +21,24 @@ type Command = {
   label: string;
   group: string;
   hint?: string;
+  keywords?: string;
   leading?: ReactNode;
   run: () => void;
 };
 
 export function CommandPalette() {
-  const { paletteOpen, closePalette, togglePanel, toggleRail, railAutoCollapse, toggleRailAutoCollapse } = useApp();
+  const {
+    paletteOpen,
+    paletteMode,
+    closePalette,
+    togglePanel,
+    toggleRail,
+    railAutoCollapse,
+    toggleRailAutoCollapse,
+  } = useApp();
+  const aiStatus = useAiStatus();
+  const aiSelection = useAiSelection();
+  const pinnedModels = usePinnedModels();
   const spaces = useWorkspaces();
   const chat = useChat();
   const inbox = useInbox();
@@ -34,6 +50,45 @@ export function CommandPalette() {
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const commands = useMemo<Command[]>(() => {
+    const activeModelKey = aiSelection ? modelSelectionKey(aiSelection) : null;
+    const modelCatalog = buildModelCatalog(aiStatus?.providers ?? [], pinnedModels);
+    const modelCommands: Command[] = modelCatalog.flatSelectable.map((entry) => {
+      const isCurrent = activeModelKey === entry.meta.key;
+      const hintParts = [entry.providerLabel];
+      if (entry.meta.tier !== 'balanced') hintParts.push(entry.meta.tierLabel);
+      if (isCurrent) hintParts.push('Active');
+      return {
+        id: `model-${entry.meta.key}`,
+        label: paletteMode === 'models' ? entry.meta.displayName : `Model: ${entry.meta.displayName}`,
+        group: entry.pinned && paletteMode === 'models' ? 'Pinned Models' : 'Models',
+        hint: hintParts.join(' · '),
+        keywords: `${entry.meta.model} ${entry.meta.provider} ${entry.meta.tagline} ${entry.meta.tierLabel}`,
+        leading: <ProviderBrandIcon provider={entry.selection.provider} size={15} />,
+        run: () => {
+          chooseAiModel(entry.selection);
+          pushToast({
+            message: `Switched to ${entry.meta.displayName}`,
+            detail: entry.meta.key,
+            tone: 'plain',
+          });
+        },
+      };
+    });
+
+    modelCommands.push({
+      id: 'model-settings',
+      label: 'Manage models & API keys',
+      group: 'Models',
+      hint: 'Settings',
+      keywords: 'provider key env models configure',
+      leading: <ProviderBrandIcon provider={aiSelection?.provider ?? null} size={15} tone="mono" />,
+      run: () => navigate(routes.settings('models')),
+    });
+
+    if (paletteMode === 'models') {
+      return modelCommands;
+    }
+
     const list: Command[] = [
       {
         id: 'act-new-thread',
@@ -142,6 +197,8 @@ export function CommandPalette() {
       });
     }
 
+    list.push(...modelCommands);
+
     list.push(
       { id: 'theme-dark', label: 'Theme: black', group: 'Appearance', run: () => setPref('theme', 'dark') },
       { id: 'theme-warm', label: 'Theme: warm paper', group: 'Appearance', run: () => setPref('theme', 'warm') },
@@ -158,12 +215,32 @@ export function CommandPalette() {
     );
 
     return list;
-  }, [navigate, togglePanel, toggleRail, railAutoCollapse, toggleRailAutoCollapse, spaces, chat.conversations, chat.dock.open, inbox]);
+  }, [
+    navigate,
+    togglePanel,
+    toggleRail,
+    railAutoCollapse,
+    toggleRailAutoCollapse,
+    spaces,
+    chat.conversations,
+    chat.dock.open,
+    inbox,
+    aiStatus,
+    aiSelection,
+    pinnedModels,
+    paletteMode,
+  ]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return commands;
-    return commands.filter((c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q));
+    return commands.filter(
+      (c) =>
+        c.label.toLowerCase().includes(q) ||
+        c.group.toLowerCase().includes(q) ||
+        (c.hint?.toLowerCase().includes(q) ?? false) ||
+        (c.keywords?.toLowerCase().includes(q) ?? false),
+    );
   }, [commands, query]);
 
   useEffect(() => {
@@ -236,7 +313,7 @@ export function CommandPalette() {
             aria-expanded
             aria-autocomplete="list"
             aria-activedescendant={filtered[index] ? `palette-${filtered[index].id}` : undefined}
-            placeholder="Go to, open, or run…"
+            placeholder={paletteMode === 'models' ? 'Switch AI model…' : 'Go to, open, or run…'}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -292,7 +369,7 @@ export function CommandPalette() {
             <Kbd>↑</Kbd> <Kbd>↓</Kbd> to move · <Kbd>↵</Kbd> to open
           </span>
           <span>
-            <Kbd>⌘J</Kbd> Dock · <Kbd>⌘K</Kbd> Palette
+            <Kbd>⌘⇧M</Kbd> Model · <Kbd>⌘J</Kbd> Dock · <Kbd>⌘K</Kbd> Palette
           </span>
         </div>
       </div>

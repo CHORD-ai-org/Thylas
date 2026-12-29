@@ -28,6 +28,7 @@ import {
   TypeGlyph,
 } from '../components/ui';
 import { IconArrow, IconBoards, IconChevron, IconClose, IconStop } from '../components/icons';
+import { ModelSwitcher } from '../shell/ModelSwitcher';
 import { PlainLayout } from '../shell/layouts';
 import g from '../styles/grammar.module.css';
 import s from './overview.module.css';
@@ -426,6 +427,8 @@ export function Overview() {
                 </span>
 
                 <span className={s.intentActions}>
+                  <ModelSwitcher size="sm" align="right" placement="auto" />
+
                   {intent.length > 0 && !sending ? (
                     <button
                       type="button"

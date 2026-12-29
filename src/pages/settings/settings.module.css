@@ -766,6 +766,340 @@
   margin-top: 8px;
 }
 
+/* ---- Model Studio (Settings → Models) ------------------------------------ */
+
+.modelHero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim-strong), inset 0 1px 0 var(--rim-top);
+}
+
+.modelHeroMain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.modelHeroCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.modelHeroTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.modelHeroName {
+  font: var(--t-ui-strong);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.modelHeroSub {
+  font: var(--t-caption);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.modelHeroId {
+  font: var(--t-mono-s);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.modelHeroSide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.modelSecHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.modelShortcutHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.providerStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.providerCard {
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 var(--rim-top);
+  overflow: hidden;
+}
+
+.providerCardMuted {
+  opacity: 0.72;
+}
+
+.providerCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.providerIdentity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.providerHeadText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.providerName {
+  font: var(--t-ui-strong);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.providerTagline {
+  font: var(--t-caption);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.providerHeadRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.envCode {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.modelCardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px 18px 16px;
+}
+
+.modelOptionCard {
+  position: relative;
+  display: flex;
+  border-radius: 11px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.modelOptionCard:hover:not(.modelOptionCardDisabled) {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+
+.modelOptionCardOn {
+  background: color-mix(in srgb, var(--settings-blue) 9%, var(--bg-paper));
+  box-shadow: inset 0 0 0 1.5px var(--settings-blue-rim);
+}
+
+.modelOptionCardOn:hover:not(.modelOptionCardDisabled) {
+  background: color-mix(in srgb, var(--settings-blue) 12%, var(--bg-paper));
+  box-shadow: inset 0 0 0 1.5px var(--settings-blue);
+}
+
+.modelOptionCardDisabled {
+  opacity: 0.58;
+}
+
+.modelOptionMain {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 34px 12px 13px;
+  border-radius: 11px;
+  text-align: left;
+  color: var(--ink);
+}
+
+.modelOptionMain:disabled {
+  cursor: not-allowed;
+}
+
+.modelOptionTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.modelOptionName {
+  font: var(--t-ui-strong);
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modelOptionCheck {
+  display: inline-flex;
+  align-items: center;
+  color: var(--settings-blue);
+  flex: 0 0 auto;
+}
+
+.modelOptionTagline {
+  font: var(--t-caption);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.modelOptionFoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.modelOptionRaw {
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modelTierPill {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font: var(--t-caption);
+  font-size: 10.5px;
+  font-weight: 500;
+  background: var(--tint-hover);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.modelTierPill[data-tier='reasoning'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.modelTierPill[data-tier='fast'] {
+  background: color-mix(in srgb, var(--ok) 13%, transparent);
+  color: var(--ok);
+}
+
+.modelTierPill[data-tier='router'] {
+  background: color-mix(in srgb, #7c6ef6 14%, transparent);
+  color: #9b90ff;
+}
+
+.modelCtxBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: var(--t-mono-s);
+  font-size: 10px;
+  color: var(--ink-3);
+  flex: 0 0 auto;
+}
+
+.modelPinBtn {
+  composes: focusInside from '../../styles/grammar.module.css';
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--ink-3);
+  opacity: 0.4;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.modelOptionCard:hover .modelPinBtn,
+.modelPinBtn:focus-visible,
+.modelPinBtnOn {
+  opacity: 1;
+}
+
+.modelPinBtn:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.modelPinBtnOn {
+  color: var(--warn);
+}
+
+@media (max-width: 720px) {
+  .modelHero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .modelCardGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .modelChip {
   composes: focusInside from '../../styles/grammar.module.css';
   display: inline-flex;

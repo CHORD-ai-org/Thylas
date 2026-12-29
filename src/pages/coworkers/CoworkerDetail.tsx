@@ -24,6 +24,7 @@ import {
 import { pushToast } from '../../state/toast';
 import { CoworkerAvatar } from '../../components/CoworkerAvatar';
 import { Button, EmptyState } from '../../components/ui';
+import { ModelSwitcher } from '../../shell/ModelSwitcher';
 import { PlainLayout } from '../../shell/layouts';
 import { WorkFootprintLens } from './WorkFootprintLens';
 import { MemoryMapLens } from './MemoryMapLens';
@@ -262,6 +263,7 @@ export function CoworkerDetail() {
               </span>
             </div>
             <div className={s.engageRight}>
+              <ModelSwitcher size="sm" align="right" placement="auto" />
               <div className={s.targetToggle} role="group" aria-label="Open conversation target">
                 <button
                   type="button"

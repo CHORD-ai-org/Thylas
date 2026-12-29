@@ -2951,7 +2951,9 @@ async function main() {
       empty: document.body.innerText.includes('Ask about this workspace.'),
       rows: document.querySelectorAll('[data-conversation-row]').length,
       adds: document.querySelectorAll('[data-context-add]').length,
-      model: document.querySelector('[data-model-btn]')?.textContent.trim(),
+      model:
+        document.querySelector('[data-model-btn]')?.getAttribute('data-model-id') ??
+        document.querySelector('[data-model-btn]')?.textContent.trim(),
     };
   `), (v) => v.rail === true && v.composer === true && v.empty === true && v.rows === 0
     && v.adds === 1 && v.model === 'deepseek/deepseek-chat');

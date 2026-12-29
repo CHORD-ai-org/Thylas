@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { historyFor, streamChat } from '../../services/ai/stream';
 import { captureSnapshot, detectSnapshotDrift, formatLatency } from '../../services/chat/snapshot';
 import type { AiErr } from '../../lib/ai';
+import { formatMessageModel } from '../../lib/models';
 import { useAiSelection } from '../../state/ai';
 import { useNotes } from '../../state/notes';
 import { useWorkspaces } from '../../state/workspaces';
@@ -26,6 +27,7 @@ import {
   type Conversation,
 } from '../../state/chat';
 import { Button, IconButton } from '../../components/ui';
+import { ProviderBrandIcon } from '../../components/ProviderBrandIcon';
 import { IconCheck, IconChevron, IconCopy, IconPlus, IconUndo } from '../../components/icons';
 import { Composer } from './Composer';
 import { MarkdownBody } from './Markdown';
@@ -504,9 +506,19 @@ function Turn({
         ))}
         {message.meta ? (
           <div className={s.footRow}>
-            <span className={s.foot}>
-              {message.meta.model} · {formatLatency(message.meta.ms)}
-            </span>
+            {(() => {
+              const badge = formatMessageModel(message.meta.model);
+              return (
+                <span className={s.foot} title={badge.raw}>
+                  {badge.provider ? (
+                    <ProviderBrandIcon provider={badge.provider} size={12} />
+                  ) : null}
+                  <span>{badge.label}</span>
+                  <span>·</span>
+                  <span>{formatLatency(message.meta.ms)}</span>
+                </span>
+              );
+            })()}
             <button
               type="button"
               className={s.footBtn}

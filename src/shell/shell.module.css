@@ -1300,3 +1300,166 @@
 .railPopRow:disabled {
   opacity: 0.5;
 }
+
+/* ----「More」extensible secondary navigation popover ---------------------- */
+
+@keyframes railMorePop {
+  from {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.railMoreTrail {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.railMoreCurrent {
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--tint-hover);
+  color: var(--ink-2);
+  font: var(--t-caption);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.railActive .railMoreCurrent {
+  background: var(--tint-sel);
+  color: var(--ink);
+}
+
+.railMoreChevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-3);
+  transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.railMoreChevron[data-open] {
+  color: var(--ink);
+  transform: translateX(1.5px);
+}
+
+.railMoreMenu {
+  position: fixed;
+  z-index: var(--z-palette);
+  width: 236px;
+  padding: 6px;
+  border-radius: 13px;
+  background: var(--bg-float);
+  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top), inset 0 0 0 1px var(--rim);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: railMorePop 120ms var(--ease);
+}
+
+.railMoreHead {
+  padding: 4px 8px 4px;
+  font: var(--t-caption);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+  letter-spacing: 0.01em;
+}
+
+.railMoreList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.railMoreRow {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 9px;
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.railMoreRow:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.railMoreRowActive {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.railMoreIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--tint-hover);
+  color: var(--ink-2);
+  flex: 0 0 auto;
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.railMoreRow:hover .railMoreIcon {
+  color: var(--ink);
+}
+
+.railMoreRowActive .railMoreIcon {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.railMoreCopy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.railMoreTitle {
+  font: var(--t-ui);
+  font-size: 13px;
+  line-height: 17px;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.railMoreRowActive .railMoreTitle {
+  font: var(--t-ui-strong);
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.railMoreDesc {
+  font: var(--t-caption);
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.railMoreCheck {
+  display: inline-flex;
+  color: var(--accent);
+  flex: 0 0 auto;
+}

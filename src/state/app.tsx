@@ -53,12 +53,15 @@ export const PANEL_MAX = 480;
 const DEFAULT_WIDTH: Record<PanelContext, number> = { workspace: 340, notes: 300, ask: 360 };
 const clampWidth = (n: number): number => Math.min(PANEL_MAX, Math.max(PANEL_MIN, Math.round(n)));
 
+export type PaletteMode = 'all' | 'models';
+
 type AppState = {
   railCollapsed: boolean;
   railAutoCollapse: boolean;
   railPeeking: boolean;
   panelOpen: boolean;
   paletteOpen: boolean;
+  paletteMode: PaletteMode;
   tabs: TabsState;
   toggleRail: () => void;
   toggleRailAutoCollapse: () => void;
@@ -70,6 +73,7 @@ type AppState = {
   panelWidthFor: (ctx: PanelContext) => number;
   setPanelWidthFor: (ctx: PanelContext, w: number) => void;
   openPalette: () => void;
+  openModelPalette: () => void;
   closePalette: () => void;
   openObjectTab: (ctx: string, seed: ObjectTabSeed) => void;
   closeObjectTab: (ctx: string, id: string) => void;
@@ -201,6 +205,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [railPeeking, setRailPeekingState] = useState<boolean>(false);
   const [panelOpen, setPanelOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteMode, setPaletteMode] = useState<PaletteMode>('all');
   const [tabs, setTabs] = useState<TabsState>(loadTabs);
 
   /* Responsive auto-collapse: below 1120px the rail collapses automatically
@@ -307,10 +312,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const openPalette = useCallback(() => {
     paletteOpener.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPaletteMode('all');
+    setPaletteOpen(true);
+  }, []);
+  const openModelPalette = useCallback(() => {
+    paletteOpener.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPaletteMode('models');
     setPaletteOpen(true);
   }, []);
   const closePalette = useCallback(() => {
     setPaletteOpen(false);
+    setPaletteMode('all');
     const opener = paletteOpener.current;
     paletteOpener.current = null;
     if (!opener?.isConnected) return;
@@ -324,16 +337,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const meta = e.metaKey || e.ctrlKey;
-      if (meta && e.key.toLowerCase() === 'k') {
+      if (meta && e.shiftKey && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        setPaletteOpen((v) => {
+          if (v && paletteMode === 'models') {
+            const opener = paletteOpener.current;
+            paletteOpener.current = null;
+            setPaletteMode('all');
+            if (opener?.isConnected) window.setTimeout(() => opener.focus(), 0);
+            return false;
+          }
+          if (!v) {
+            paletteOpener.current =
+              document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }
+          setPaletteMode('models');
+          return true;
+        });
+      } else if (meta && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((v) => {
           if (v) {
             const opener = paletteOpener.current;
             paletteOpener.current = null;
+            setPaletteMode('all');
             if (opener?.isConnected) window.setTimeout(() => opener.focus(), 0);
           } else {
             paletteOpener.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            setPaletteMode('all');
           }
           return !v;
         });
@@ -347,7 +379,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggleRail]);
+  }, [toggleRail, paletteMode]);
 
   const value = useMemo<AppState>(
     () => ({
@@ -356,6 +388,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       railPeeking,
       panelOpen,
       paletteOpen,
+      paletteMode,
       tabs,
       toggleRail,
       toggleRailAutoCollapse,
@@ -366,6 +399,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       panelWidthFor,
       setPanelWidthFor,
       openPalette,
+      openModelPalette,
       closePalette,
       openObjectTab,
       closeObjectTab,
@@ -377,6 +411,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       railPeeking,
       panelOpen,
       paletteOpen,
+      paletteMode,
       tabs,
       dirty,
       toggleRail,
@@ -391,6 +426,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       closeObjectTab,
       closeTabsFor,
       openPalette,
+      openModelPalette,
       closePalette,
     ],
   );

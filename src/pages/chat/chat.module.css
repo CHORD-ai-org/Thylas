@@ -497,6 +497,9 @@
 }
 
 .foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font: var(--t-mono-s);
   color: var(--ink-3);
 }

@@ -1,42 +1,89 @@
 /**
- * The AI endpoint status, and the model this person picked.
+ * The AI endpoint status, the model this person picked, and local pinned models.
  *
  * Since D-061 the server serves several providers, so "which model is this" is
- * a real answer with more than one possible value. Three surfaces need it —
- * the Composer picker, the Overview Ask panel and the chat stream — and they
- * must not disagree, so the probe and the resolution live here instead of in
- * each surface.
- *
- * The probe runs once per session: the server's configuration does not change
- * while it runs, and a second probe would only add a second chance to be
- * wrong.
+ * a real answer with more than one possible value. All surfaces — Composer,
+ * ChatDock, Overview, Coworker quick-engage, CommandPalette, and Settings —
+ * subscribe here so they never disagree.
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { selectionInCatalog, type AiSelection, type AiStatusBody } from '../lib/ai';
+import { modelSelectionKey } from '../lib/models';
 import { probe } from '../services/ai/client';
 import { prefsOf, setPref, useUser } from './user';
 
+const PINS_KEY = 'thylas:model-pins:v1';
+
 let status: AiStatusBody | null = null;
 let probed = false;
+let probing = false;
+let inflight: Promise<AiStatusBody | null> | null = null;
 const listeners = new Set<() => void>();
 
-function subscribe(listener: () => void): () => void {
+function loadPinned(): string[] {
+  try {
+    const raw = localStorage.getItem(PINS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((x): x is string => typeof x === 'string' && x.includes('/'));
+  } catch {
+    return [];
+  }
+}
+
+let pinned: readonly string[] = loadPinned();
+const pinListeners = new Set<() => void>();
+
+function emitStatus(): void {
+  for (const listener of listeners) listener();
+}
+
+function emitPins(): void {
+  for (const listener of pinListeners) listener();
+}
+
+function subscribeStatus(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 }
 
-const getSnapshot = (): AiStatusBody | null => status;
+function subscribePins(listener: () => void): () => void {
+  pinListeners.add(listener);
+  return () => {
+    pinListeners.delete(listener);
+  };
+}
 
-/** One probe per session. A failed probe leaves the controls enabled. */
+const getStatusSnapshot = (): AiStatusBody | null => status;
+const getProbingSnapshot = (): boolean => probing;
+const getPinsSnapshot = (): readonly string[] => pinned;
+
+/** Re-probe `/api/ai/status` on demand (e.g. after updating `.env.local`). */
+export function refreshAiStatus(): Promise<AiStatusBody | null> {
+  if (inflight) return inflight;
+  probed = true;
+  probing = true;
+  emitStatus();
+  inflight = probe()
+    .then((body) => {
+      status = body;
+      return body;
+    })
+    .finally(() => {
+      probing = false;
+      inflight = null;
+      emitStatus();
+    });
+  return inflight;
+}
+
+/** One automatic probe per session. A failed probe leaves the controls enabled. */
 export function ensureAiStatus(): void {
   if (probed) return;
-  probed = true;
-  void probe().then((body) => {
-    status = body;
-    for (const listener of listeners) listener();
-  });
+  void refreshAiStatus();
 }
 
 /** The status of the model endpoint, or null when it could not be reached. */
@@ -44,7 +91,12 @@ export function useAiStatus(): AiStatusBody | null {
   useEffect(() => {
     ensureAiStatus();
   }, []);
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return useSyncExternalStore(subscribeStatus, getStatusSnapshot, getStatusSnapshot);
+}
+
+/** Whether `/api/ai/status` is currently being probed. */
+export function useAiProbing(): boolean {
+  return useSyncExternalStore(subscribeStatus, getProbingSnapshot, getProbingSnapshot);
 }
 
 /**
@@ -53,11 +105,11 @@ export function useAiStatus(): AiStatusBody | null {
  * reaches the wire: the server's default takes over instead.
  */
 export function useAiSelection(): AiSelection | null {
-  const status = useAiStatus();
+  const currentStatus = useAiStatus();
   const user = useUser();
   const stored = prefsOf(user).model;
-  if (selectionInCatalog(stored, status?.providers)) return stored;
-  const fallback = status?.default;
+  if (selectionInCatalog(stored, currentStatus?.providers)) return stored;
+  const fallback = currentStatus?.default;
   if (fallback) return { provider: fallback.provider, model: fallback.model };
   return null;
 }
@@ -65,4 +117,31 @@ export function useAiSelection(): AiSelection | null {
 /** Remember a choice. The server checks it against its own catalog again. */
 export function chooseAiModel(selection: AiSelection): void {
   setPref('model', selection);
+}
+
+/** Pinned (`provider/model`) favorites persisted locally for fast access. */
+export function usePinnedModels(): readonly string[] {
+  return useSyncExternalStore(subscribePins, getPinsSnapshot, getPinsSnapshot);
+}
+
+/** Toggle favorite pin for a model; returns true if now pinned. */
+export function togglePinModel(selection: AiSelection): boolean {
+  const key = modelSelectionKey(selection);
+  const exists = pinned.includes(key);
+  const next = exists ? pinned.filter((k) => k !== key) : [key, ...pinned];
+  pinned = next;
+  try {
+    localStorage.setItem(PINS_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore storage quota or private mode */
+  }
+  emitPins();
+  return !exists;
+}
+
+export function isModelPinned(
+  selection: AiSelection,
+  list: readonly string[] = pinned,
+): boolean {
+  return list.includes(modelSelectionKey(selection));
 }

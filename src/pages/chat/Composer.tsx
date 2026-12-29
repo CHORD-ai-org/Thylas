@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AI_MAX_PROMPT, selectionLabel, type AiStatusBody } from '../../lib/ai';
+import { AI_MAX_PROMPT } from '../../lib/ai';
 import {
   CONTEXT_MAX_CHARS,
   estimateCharsFromSizeLabel,
@@ -13,7 +13,6 @@ import { boardsIn, filesIn } from '../../data/selectors';
 import { listNotes } from '../../state/notes';
 import { useWorkspaces } from '../../state/workspaces';
 import { integrationsView, useConnect } from '../../state/connect';
-import { chooseAiModel, useAiSelection, useAiStatus } from '../../state/ai';
 import { useAppSettings } from '../../state/settings';
 import {
   addContextSource,
@@ -23,6 +22,7 @@ import {
   type Conversation,
 } from '../../state/chat';
 import { parseInvokeToken, toContextSource, type InvokeItem, type InvokeToken } from '../../lib/invoke';
+import { ModelSwitcher } from '../../shell/ModelSwitcher';
 import { InvokePalette, invokeItems, useInvokeItems } from './InvokePalette';
 import { BudgetGate } from './BudgetGate';
 import { IconCheck, IconClose, IconPlus } from '../../components/icons';
@@ -93,10 +93,7 @@ export function Composer({
   const { sendKey } = useAppSettings();
 
   const [text, setText] = useState('');
-  const status: AiStatusBody | null = useAiStatus();
-  const selection = useAiSelection();
   const [contextOpen, setContextOpen] = useState(false);
-  const [modelOpen, setModelOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -109,17 +106,15 @@ export function Composer({
   const workspaces = useWorkspaces();
 
   useEffect(() => {
-    if (!contextOpen && !modelOpen) return;
+    if (!contextOpen) return;
     const onDown = (e: MouseEvent) => {
       if (cardRef.current && !cardRef.current.contains(e.target as Node)) {
         setContextOpen(false);
-        setModelOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setContextOpen(false);
-        setModelOpen(false);
       }
     };
     document.addEventListener('mousedown', onDown);
@@ -128,7 +123,7 @@ export function Composer({
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [contextOpen, modelOpen]);
+  }, [contextOpen]);
 
   const activeSources = useMemo(
     () =>
@@ -321,9 +316,6 @@ export function Composer({
     }
   };
 
-  const providers = status?.providers ?? [];
-  const model = selection ? selectionLabel(selection) : (status?.model ?? null);
-
   return (
     <div
       ref={cardRef}
@@ -420,7 +412,6 @@ export function Composer({
               title="Add context (@)"
               aria-expanded={contextOpen}
               onClick={() => {
-                setModelOpen(false);
                 setContextOpen((v) => !v);
               }}
               data-composer-add
@@ -452,63 +443,7 @@ export function Composer({
               <span className={s.count}>{text.trim().length}</span>
             ) : null}
 
-            <div style={{ position: 'relative' }}>
-              <button
-                type="button"
-                className={s.modelBtn}
-                onClick={() => {
-                  setContextOpen(false);
-                  setModelOpen((v) => !v);
-                }}
-                aria-expanded={modelOpen}
-                aria-label="Model"
-                data-model-btn
-              >
-                {model ?? 'endpoint unknown'}
-              </button>
-              {modelOpen ? (
-                <div className={s.modelPopover} role="group" aria-label="Model" data-model-popover>
-                  <p className={s.popoverTitle}>Model</p>
-                  {providers.length === 0 ? (
-                    <p className={s.popoverNote}>
-                      The endpoint could not be reached to report its providers.
-                    </p>
-                  ) : (
-                    providers.map((provider) => (
-                      <div key={provider.id}>
-                        <p className={s.modelGroup}>{provider.label}</p>
-                        {provider.models.map((name) => {
-                          const picked = selection?.provider === provider.id && selection.model === name;
-                          return (
-                            <button
-                              key={name}
-                              type="button"
-                              className={s.modelRow}
-                              disabled={!provider.configured}
-                              title={
-                                provider.configured
-                                  ? undefined
-                                  : `${provider.label} has no key on this server.`
-                              }
-                              onClick={() => {
-                                chooseAiModel({ provider: provider.id, model: name });
-                                setModelOpen(false);
-                              }}
-                            >
-                              {name}
-                              {picked ? <span className={s.modelCheck}><IconCheck size={12} /></span> : null}
-                            </button>
-                          );
-                        })}
-                        {!provider.configured ? (
-                          <p className={s.modelNote}>Not configured on this server.</p>
-                        ) : null}
-                      </div>
-                    ))
-                  )}
-                </div>
-              ) : null}
-            </div>
+            <ModelSwitcher align="right" placement="auto" />
 
             <button
               type="button"

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { routes } from '../lib/routes';
 import { processesIn } from '../data/selectors';
@@ -102,6 +103,212 @@ function RailItem({
   );
 }
 
+export type RailMoreEntry = {
+  id: string;
+  label: string;
+  description: string;
+  path: string;
+  icon: React.ReactNode;
+  match: (pathname: string) => boolean;
+};
+
+/**
+ * Extensible secondary navigation items hosted under Sidebar → More.
+ * Append new entries here to surface additional tools without crowding the primary rail.
+ */
+const MORE_RAIL_ITEMS: readonly RailMoreEntry[] = [
+  {
+    id: 'recently',
+    label: 'Recently',
+    description: 'Recent files, notes & runs',
+    path: routes.recently(),
+    icon: <IconRecently size={15} />,
+    match: (pathname) => pathname === routes.recently(),
+  },
+];
+
+function RailMore({
+  collapsed,
+  pathname,
+  onOpenChange,
+}: {
+  collapsed: boolean;
+  pathname: string;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+
+  const activeItem = MORE_RAIL_ITEMS.find((item) => item.match(pathname)) ?? null;
+
+  const updatePos = useCallback(() => {
+    const el = btnRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const railRight = el.closest('aside')?.getBoundingClientRect().right ?? rect.right;
+    const menuWidth = 236;
+    const estHeight = 46 + MORE_RAIL_ITEMS.length * 46;
+    const left = Math.min(railRight + 8, window.innerWidth - menuWidth - 12);
+    const top = Math.min(rect.top - 6, window.innerHeight - estHeight - 12);
+    setPos({ top: Math.max(12, top), left: Math.max(12, left) });
+  }, []);
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+  }, []);
+
+  const toggle = () => {
+    setOpen((prev) => !prev);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    updatePos();
+    const onPointer = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (popRef.current?.contains(target) || btnRef.current?.contains(target)) return;
+      close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        close();
+        btnRef.current?.focus();
+      }
+    };
+    const onViewport = () => updatePos();
+    const ro =
+      typeof ResizeObserver !== 'undefined' && btnRef.current
+        ? new ResizeObserver(() => updatePos())
+        : null;
+    if (ro && btnRef.current) ro.observe(btnRef.current);
+
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onViewport);
+    return () => {
+      ro?.disconnect();
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onViewport);
+    };
+  }, [open, updatePos, close]);
+
+  const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    if (items.length === 0) return;
+    const here = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      items[(here + 1) % items.length]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(here - 1 + items.length) % items.length]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      items[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  };
+
+  const tooltip = activeItem ? `More · ${activeItem.label}` : 'More';
+
+  const trigger = (
+    <button
+      ref={btnRef}
+      type="button"
+      className={[s.railItem, activeItem || open ? s.railActive : ''].join(' ').trim()}
+      data-rail-item="/more"
+      data-rail-more
+      onClick={toggle}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-label={collapsed ? tooltip : undefined}
+      aria-current={activeItem ? 'page' : undefined}
+    >
+      <span className={s.railIcon}>
+        <IconMore />
+      </span>
+      {collapsed ? null : <span className={s.railLabel}>More</span>}
+      {collapsed ? null : (
+        <span className={s.railMoreTrail}>
+          {activeItem ? <span className={s.railMoreCurrent}>{activeItem.label}</span> : null}
+          <span className={s.railMoreChevron} data-open={open || undefined} aria-hidden>
+            <IconChevron size={11} dir="right" />
+          </span>
+        </span>
+      )}
+    </button>
+  );
+
+  return (
+    <>
+      {collapsed ? (
+        <Tooltip label={tooltip} side="right">
+          {trigger}
+        </Tooltip>
+      ) : (
+        trigger
+      )}
+      {open && pos
+        ? createPortal(
+            <div
+              ref={popRef}
+              className={[s.railMoreMenu, 'glass'].join(' ')}
+              role="menu"
+              aria-label="More navigation"
+              data-rail-more-menu
+              style={{ top: pos.top, left: pos.left }}
+              onKeyDown={onMenuKeyDown}
+            >
+              <div className={s.railMoreHead}>More</div>
+              <div className={s.railMoreList}>
+                {MORE_RAIL_ITEMS.map((item) => {
+                  const isCurrent = item.match(pathname);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="menuitem"
+                      className={[s.railMoreRow, isCurrent ? s.railMoreRowActive : ''].join(' ').trim()}
+                      data-rail-more-item={item.id}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      onClick={() => {
+                        close();
+                        navigate(item.path);
+                      }}
+                    >
+                      <span className={s.railMoreIcon}>{item.icon}</span>
+                      <span className={s.railMoreCopy}>
+                        <span className={s.railMoreTitle}>{item.label}</span>
+                        <span className={s.railMoreDesc}>{item.description}</span>
+                      </span>
+                      {isCurrent ? (
+                        <span className={s.railMoreCheck} aria-hidden>
+                          <IconCheck size={12} />
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
+
 /**
  * The「自定义」entry (design brief): one row at the rail foot that opens a two
  * item menu — 技能 (global) and 素材 (the workspace's materials). A menu, not
@@ -123,16 +330,18 @@ function RailCustom({
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
+
+  useEffect(() => {
     if (!open) return;
     const onPointer = (e: MouseEvent) => {
       if (wrapRef.current?.contains(e.target as Node)) return;
       setOpen(false);
-      onOpenChange?.(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
-        onOpenChange?.(false);
       }
     };
     document.addEventListener('mousedown', onPointer);
@@ -141,18 +350,13 @@ function RailCustom({
       document.removeEventListener('mousedown', onPointer);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, onOpenChange]);
+  }, [open]);
 
   const toggle = () => {
-    setOpen((v) => {
-      const next = !v;
-      onOpenChange?.(next);
-      return next;
-    });
+    setOpen((v) => !v);
   };
   const close = () => {
     setOpen(false);
-    onOpenChange?.(false);
   };
   return (
     <div ref={wrapRef} className={s.railCustom} data-rail-custom>
@@ -253,6 +457,7 @@ export function Rail() {
   const [renameValue, setRenameValue] = useState('');
   const [userMenuPos, setUserMenuPos] = useState<{ bottom: number; left: number } | null>(null);
   const [customMenuOpen, setCustomMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   const createInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
@@ -268,7 +473,8 @@ export function Rail() {
     renamingId !== null ||
     menuAnchor !== null ||
     userMenuPos !== null ||
-    customMenuOpen;
+    customMenuOpen ||
+    moreMenuOpen;
 
   /* Visually expanded while hovering/peeking even though layout stays collapsed. */
   const visualCollapsed = railCollapsed && !railPeeking;
@@ -601,13 +807,6 @@ export function Rail() {
             collapsed={visualCollapsed}
           />
           <RailItem
-            label="Recently"
-            path={routes.recently()}
-            icon={<IconRecently />}
-            active={pathname === routes.recently()}
-            collapsed={visualCollapsed}
-          />
-          <RailItem
             label="Compute"
             path={routes.compute()}
             icon={<IconCompute />}
@@ -620,6 +819,11 @@ export function Rail() {
             icon={<IconConnect />}
             active={pathname.startsWith('/connect')}
             collapsed={visualCollapsed}
+          />
+          <RailMore
+            collapsed={visualCollapsed}
+            pathname={pathname}
+            onOpenChange={setMoreMenuOpen}
           />
         </nav>
 

@@ -2,11 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { approximateRecentTimestamp, type ActivityEvent } from '../../lib/activity-heatmap';
 import { routes } from '../../lib/routes';
+import { modelMetaOf, modelSelectionKey, providerMetaOf } from '../../lib/models';
 import { THEME_LABEL } from '../../lib/theme';
 import { RECENT, USER } from '../../data/mock';
 import { recent } from '../../data/selectors';
 import type { Workspace } from '../../data/types';
-import { chooseAiModel, useAiSelection, useAiStatus } from '../../state/ai';
+import {
+  chooseAiModel,
+  refreshAiStatus,
+  togglePinModel,
+  useAiProbing,
+  useAiSelection,
+  useAiStatus,
+  usePinnedModels,
+} from '../../state/ai';
 import { useChat } from '../../state/chat';
 import { instancesView, useCompute } from '../../state/compute';
 import { coworkersLog, coworkersView, useCoworkers } from '../../state/coworkers';
@@ -32,6 +41,7 @@ import {
   IconSettings,
 } from '../../components/icons';
 import { ContributionHeatmap } from '../../components/ContributionHeatmap';
+import { ProviderBrandIcon } from '../../components/ProviderBrandIcon';
 import { Button, EmptyState, SelectMenu } from '../../components/ui';
 import s from './settings.module.css';
 
@@ -237,6 +247,8 @@ export function SettingsPage() {
   const chat = useChat();
   const aiStatus = useAiStatus();
   const aiSelection = useAiSelection();
+  const aiProbing = useAiProbing();
+  const pinnedModels = usePinnedModels();
   const liveIntegrations = useLiveIntegrations();
   useNotes();
   useCoworkers();
@@ -937,6 +949,8 @@ export function SettingsPage() {
                     <div className={s.groupCard}>
                       {[
                         { label: 'Command palette (Search & Jump)', keys: ['Ctrl', 'K'] },
+                        { label: 'Switch AI model', keys: ['Ctrl', 'Shift', 'M'] },
+                        { label: 'Toggle sidebar', keys: ['Ctrl', 'B'] },
                         { label: 'Open Settings', keys: ['Ctrl', ','] },
                         { label: 'Toggle Chat Dock', keys: ['Ctrl', 'J'] },
                         { label: 'Focus Settings search', keys: ['/'] },
@@ -1030,58 +1044,283 @@ export function SettingsPage() {
                 </section>
               ) : null}
 
-              {/* 5. MODELS */}
+              {/* 5. MODELS — Model Studio */}
               {current === 'models' ? (
-                <section className={s.block} aria-labelledby="sec-models">
-                  <h2 className={s.blockTitle} id="sec-models">
-                    Configured Providers
-                  </h2>
-                  {!aiStatus ? (
-                    <p className={s.rowHint}>Probing local model endpoint (`/api/ai/status`)…</p>
-                  ) : (
-                    <div className={s.groupCard}>
-                      {(aiStatus.providers ?? []).map((provider) => (
-                        <div key={provider.id} className={s.row} style={{ alignItems: 'flex-start' }}>
-                          <div className={s.rowText}>
-                            <p className={s.rowLabel}>{provider.label}</p>
-                            <p className={s.rowHint}>
-                              {provider.configured
-                                ? 'Key active on server · select a default model below.'
-                                : `Unconfigured — set the ${provider.label} API key in .env.local to enable.`}
-                            </p>
-                            <div className={s.modelList}>
-                              {provider.models.map((modelId) => {
-                                const selected =
-                                  aiSelection?.provider === provider.id &&
-                                  aiSelection?.model === modelId;
-                                return (
-                                  <button
-                                    key={modelId}
-                                    type="button"
-                                    disabled={!provider.configured}
-                                    className={[s.modelChip, selected ? s.modelChipOn : ''].join(' ').trim()}
-                                    onClick={() => {
-                                      chooseAiModel({ provider: provider.id, model: modelId });
-                                      pushToast({ message: `Default model set to ${modelId}`, tone: 'ok' });
-                                    }}
-                                  >
-                                    {selected ? <IconCheck size={11} /> : null}
-                                    <span>{modelId}</span>
-                                  </button>
-                                );
-                              })}
+                <>
+                  {/* Active Default Model Hero Card */}
+                  <section className={s.block} aria-labelledby="sec-active-model">
+                    <h2 className={s.blockTitle} id="sec-active-model">
+                      Active Default Model
+                    </h2>
+                    {(() => {
+                      const activeMeta = aiSelection
+                        ? modelMetaOf(aiSelection.provider, aiSelection.model)
+                        : aiStatus?.model
+                          ? modelMetaOf(aiStatus.default?.provider ?? 'deepseek', aiStatus.model)
+                          : null;
+                      const activeProviderMeta = activeMeta
+                        ? providerMetaOf(activeMeta.provider)
+                        : null;
+                      const isOnline = aiStatus !== null;
+                      const isConfigured = Boolean(aiStatus?.configured);
+
+                      return (
+                        <div className={s.modelHero} data-active-model-hero>
+                          <div className={s.modelHeroMain}>
+                            <ProviderBrandIcon
+                              provider={activeMeta?.provider ?? null}
+                              size={22}
+                              framed
+                              tone={isConfigured ? 'brand' : 'mono'}
+                            />
+                            <div className={s.modelHeroCopy}>
+                              <div className={s.modelHeroTitleRow}>
+                                <span className={s.modelHeroName}>
+                                  {activeMeta
+                                    ? activeMeta.displayName
+                                    : isOnline
+                                      ? 'No default model configured'
+                                      : 'Local AI endpoint offline'}
+                                </span>
+                                {activeMeta && activeMeta.tier !== 'balanced' ? (
+                                  <span className={s.modelTierPill} data-tier={activeMeta.tier}>
+                                    {activeMeta.tierLabel}
+                                  </span>
+                                ) : null}
+                                {activeMeta?.contextLabel ? (
+                                  <span className={s.modelCtxBadge}>{activeMeta.contextLabel}</span>
+                                ) : null}
+                              </div>
+                              <p className={s.modelHeroSub}>
+                                {activeMeta
+                                  ? `${activeProviderMeta?.label ?? activeMeta.provider} · ${activeMeta.tagline}`
+                                  : isOnline
+                                    ? 'Add at least one provider API key in .env.local and re-probe.'
+                                    : 'Could not reach /api/ai/status. Start the local dev server to enable live models.'}
+                              </p>
+                              {activeMeta ? (
+                                <span className={s.modelHeroId}>{activeMeta.key}</span>
+                              ) : null}
                             </div>
                           </div>
-                          <span
-                            className={[s.statusPill, provider.configured ? s.statusPillOk : ''].join(' ').trim()}
-                          >
-                            {provider.configured ? 'Configured' : 'Missing key'}
-                          </span>
+
+                          <div className={s.modelHeroSide}>
+                            <span
+                              className={[
+                                s.statusPill,
+                                isConfigured ? s.statusPillOk : '',
+                              ]
+                                .join(' ')
+                                .trim()}
+                            >
+                              {isConfigured
+                                ? `${configuredProvidersCount} provider${configuredProvidersCount === 1 ? '' : 's'} ready`
+                                : isOnline
+                                  ? 'No keys set'
+                                  : 'Offline'}
+                            </span>
+                            <Button
+                              size="sm"
+                              disabled={aiProbing}
+                              onClick={() => {
+                                void refreshAiStatus().then((res) => {
+                                  const ready = (res?.providers ?? []).filter((p) => p.configured).length;
+                                  pushToast({
+                                    message: res
+                                      ? ready > 0
+                                        ? `${ready} provider${ready === 1 ? '' : 's'} ready`
+                                        : 'Endpoint reachable — no API keys configured'
+                                      : 'Local AI endpoint unreachable',
+                                    tone: res && ready > 0 ? 'ok' : 'warn',
+                                  });
+                                });
+                              }}
+                              data-models-reprobe
+                            >
+                              {aiProbing ? 'Probing…' : 'Re-probe'}
+                            </Button>
+                          </div>
                         </div>
-                      ))}
+                      );
+                    })()}
+                  </section>
+
+                  {/* Providers & Selectable Model Cards */}
+                  <section className={s.block} aria-labelledby="sec-models">
+                    <div className={s.modelSecHead}>
+                      <h2 className={s.blockTitle} id="sec-models">
+                        Providers &amp; Catalog
+                      </h2>
+                      <span className={s.modelShortcutHint}>
+                        Quick switch anywhere with <kbd className={s.kbd}>Ctrl</kbd>{' '}
+                        <kbd className={s.kbd}>Shift</kbd> <kbd className={s.kbd}>M</kbd>
+                      </span>
                     </div>
-                  )}
-                </section>
+
+                    {!aiStatus ? (
+                      <div className={s.groupCard}>
+                        <div className={s.row}>
+                          <div className={s.rowText}>
+                            <p className={s.rowLabel}>Waiting for local AI server</p>
+                            <p className={s.rowHint}>
+                              Run <code>npm run dev</code> and configure keys in <code>.env.local</code>{' '}
+                              (e.g. <code>DEEPSEEK_API_KEY</code>, <code>OPENAI_API_KEY</code>,{' '}
+                              <code>ANTHROPIC_API_KEY</code>, <code>KIMI_API_KEY</code>), then click Re-probe.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={s.providerStack}>
+                        {[...(aiStatus.providers ?? [])]
+                          .sort((a, b) => Number(b.configured) - Number(a.configured))
+                          .map((provider) => {
+                            const pMeta = providerMetaOf(provider.id, provider.label);
+                            return (
+                              <div
+                                key={provider.id}
+                                className={[
+                                  s.providerCard,
+                                  !provider.configured ? s.providerCardMuted : '',
+                                ]
+                                  .join(' ')
+                                  .trim()}
+                                data-provider-card={provider.id}
+                              >
+                                <div className={s.providerCardHead}>
+                                  <div className={s.providerIdentity}>
+                                    <ProviderBrandIcon
+                                      provider={provider.id}
+                                      size={16}
+                                      framed
+                                      tone={provider.configured ? 'brand' : 'mono'}
+                                    />
+                                    <div className={s.providerHeadText}>
+                                      <span className={s.providerName}>{pMeta.label}</span>
+                                      <span className={s.providerTagline}>{pMeta.tagline}</span>
+                                    </div>
+                                  </div>
+
+                                  <div className={s.providerHeadRight}>
+                                    {!provider.configured ? (
+                                      <code className={s.envCode}>{pMeta.keyEnv}</code>
+                                    ) : null}
+                                    <span
+                                      className={[
+                                        s.statusPill,
+                                        provider.configured ? s.statusPillOk : '',
+                                      ]
+                                        .join(' ')
+                                        .trim()}
+                                    >
+                                      {provider.configured ? 'Ready' : 'Missing key'}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <div className={s.modelCardGrid}>
+                                  {provider.models.map((modelId) => {
+                                    const mMeta = modelMetaOf(provider.id, modelId);
+                                    const sel = { provider: provider.id, model: modelId };
+                                    const selected =
+                                      aiSelection?.provider === provider.id &&
+                                      aiSelection?.model === modelId;
+                                    const pinned = pinnedModels.includes(modelSelectionKey(sel));
+
+                                    return (
+                                      <div
+                                        key={modelId}
+                                        className={[
+                                          s.modelOptionCard,
+                                          selected ? s.modelOptionCardOn : '',
+                                          !provider.configured ? s.modelOptionCardDisabled : '',
+                                        ]
+                                          .join(' ')
+                                          .trim()}
+                                      >
+                                        <button
+                                          type="button"
+                                          disabled={!provider.configured}
+                                          className={s.modelOptionMain}
+                                          data-settings-model={mMeta.key}
+                                          onClick={() => {
+                                            chooseAiModel(sel);
+                                            pushToast({
+                                              message: `Default model set to ${mMeta.displayName}`,
+                                              detail: mMeta.key,
+                                              tone: 'ok',
+                                            });
+                                          }}
+                                        >
+                                          <div className={s.modelOptionTop}>
+                                            <span className={s.modelOptionName}>{mMeta.displayName}</span>
+                                            {mMeta.tier !== 'balanced' ? (
+                                              <span className={s.modelTierPill} data-tier={mMeta.tier}>
+                                                {mMeta.tierLabel}
+                                              </span>
+                                            ) : null}
+                                            {selected ? (
+                                              <span className={s.modelOptionCheck} aria-hidden>
+                                                <IconCheck size={12} />
+                                              </span>
+                                            ) : null}
+                                          </div>
+                                          <span className={s.modelOptionTagline}>{mMeta.tagline}</span>
+                                          <div className={s.modelOptionFoot}>
+                                            <span className={s.modelOptionRaw}>{modelId}</span>
+                                            {mMeta.contextLabel ? (
+                                              <span className={s.modelCtxBadge}>{mMeta.contextLabel}</span>
+                                            ) : null}
+                                          </div>
+                                        </button>
+
+                                        {provider.configured ? (
+                                          <button
+                                            type="button"
+                                            className={[
+                                              s.modelPinBtn,
+                                              pinned ? s.modelPinBtnOn : '',
+                                            ]
+                                              .join(' ')
+                                              .trim()}
+                                            aria-label={
+                                              pinned
+                                                ? `Unpin ${mMeta.displayName}`
+                                                : `Pin ${mMeta.displayName}`
+                                            }
+                                            title={pinned ? 'Pinned in quick picker' : 'Pin to quick picker'}
+                                            onClick={() => {
+                                              const nowPinned = togglePinModel(sel);
+                                              pushToast({
+                                                message: nowPinned
+                                                  ? `Pinned ${mMeta.displayName}`
+                                                  : `Unpinned ${mMeta.displayName}`,
+                                                tone: 'plain',
+                                              });
+                                            }}
+                                          >
+                                            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
+                                              <path
+                                                d="m8 2.2 1.72 3.5 3.86.56-2.79 2.72.66 3.84L8 11l-3.45 1.82.66-3.84L2.42 6.26l3.86-.56L8 2.2Z"
+                                                fill={pinned ? 'currentColor' : 'none'}
+                                                stroke="currentColor"
+                                                strokeWidth="1.25"
+                                                strokeLinejoin="round"
+                                              />
+                                            </svg>
+                                          </button>
+                                        ) : null}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </section>
+                </>
               ) : null}
 
               {/* 6. USAGE */}
