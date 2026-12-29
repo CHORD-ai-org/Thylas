@@ -22,6 +22,12 @@ import {
   type TabType,
   type TabsState,
 } from '../lib/tabs';
+import {
+  RAIL_AUTO_BREAKPOINT_PX,
+  isRailRestingCollapsed,
+  nextToggleAutoCollapse,
+  nextToggleRail,
+} from '../lib/rail';
 import { getBoard, getFile, getProcess, workspaces } from '../data/selectors';
 import { getNoteById } from './notes';
 
@@ -36,8 +42,11 @@ export type PanelContext = 'workspace' | 'notes' | 'ask';
 type UiState = {
   version: 2;
   railCollapsed: boolean;
+  railAutoCollapse: boolean;
   panelWidth: Record<PanelContext, number>;
 };
+
+export { RAIL_AUTO_BREAKPOINT_PX };
 
 export const PANEL_MIN = 280;
 export const PANEL_MAX = 480;
@@ -46,10 +55,14 @@ const clampWidth = (n: number): number => Math.min(PANEL_MAX, Math.max(PANEL_MIN
 
 type AppState = {
   railCollapsed: boolean;
+  railAutoCollapse: boolean;
+  railPeeking: boolean;
   panelOpen: boolean;
   paletteOpen: boolean;
   tabs: TabsState;
   toggleRail: () => void;
+  toggleRailAutoCollapse: () => void;
+  setRailPeeking: (on: boolean) => void;
   togglePanel: () => void;
   /** Tabs whose content differs from what is stored. Keyed by tab id (its path). */
   isDirty: (id: string) => boolean;
@@ -103,6 +116,7 @@ function loadUi(): UiState {
       return {
         version: 2,
         railCollapsed: Boolean(candidate.railCollapsed),
+        railAutoCollapse: Boolean(candidate.railAutoCollapse),
         panelWidth: {
           workspace: clampWidth(candidate.panelWidth.workspace ?? DEFAULT_WIDTH.workspace),
           notes: clampWidth(candidate.panelWidth.notes ?? DEFAULT_WIDTH.notes),
@@ -117,6 +131,7 @@ function loadUi(): UiState {
   return {
     version: 2,
     railCollapsed: Boolean(v1?.railCollapsed),
+    railAutoCollapse: false,
     panelWidth: {
       workspace: clampWidth(v1?.panelWidth ?? DEFAULT_WIDTH.workspace),
       notes: DEFAULT_WIDTH.notes,
@@ -174,11 +189,39 @@ function knownContexts(): string[] {
   return ['notes', ...workspaces().map((w) => `ws:${w.id}`)];
 }
 
+function isNarrowViewport(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia(`(max-width: ${RAIL_AUTO_BREAKPOINT_PX}px)`).matches;
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ui, setUi] = useState<UiState>(loadUi);
+  const [narrow, setNarrow] = useState<boolean>(isNarrowViewport);
+  const [narrowPinned, setNarrowPinned] = useState<boolean>(false);
+  const [railPeeking, setRailPeekingState] = useState<boolean>(false);
   const [panelOpen, setPanelOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [tabs, setTabs] = useState<TabsState>(loadTabs);
+
+  /* Responsive auto-collapse: below 1120px the rail collapses automatically
+     to protect main content, and restores automatically once widened back. */
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia(`(max-width: ${RAIL_AUTO_BREAKPOINT_PX}px)`);
+    const onChange = (e: MediaQueryListEvent) => {
+      setNarrow(e.matches);
+      if (!e.matches) setNarrowPinned(false);
+    };
+    setNarrow(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const effectiveRailCollapsed = isRailRestingCollapsed(ui, { narrow, narrowPinned });
+
+  useEffect(() => {
+    if (!effectiveRailCollapsed) setRailPeekingState(false);
+  }, [effectiveRailCollapsed]);
 
   // One reconciliation on mount: mark deleted objects, drop dead contexts.
   useEffect(() => {
@@ -196,10 +239,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     writeJson(sessionStorage, TABS_KEY, { version: TABS_VERSION, contexts });
   }, [tabs]);
 
-  const toggleRail = useCallback(
-    () => setUi((v: typeof ui) => ({ ...v, railCollapsed: !v.railCollapsed })),
-    [],
-  );
+  const setRailPeeking = useCallback((on: boolean) => {
+    setRailPeekingState(on);
+  }, []);
+
+  const toggleRail = useCallback(() => {
+    setRailPeekingState(false);
+    const next = nextToggleRail(ui, { narrow, narrowPinned });
+    setNarrowPinned(next.narrowPinned);
+    setUi((v) => ({ ...v, ...next.prefs }));
+  }, [ui, narrow, narrowPinned]);
+
+  const toggleRailAutoCollapse = useCallback(() => {
+    const next = nextToggleAutoCollapse(ui, { narrow, narrowPinned });
+    setNarrowPinned(next.narrowPinned);
+    setUi((v) => ({ ...v, ...next.prefs }));
+  }, [ui, narrow, narrowPinned]);
+
   const togglePanel = useCallback(() => setPanelOpen((v) => !v), []);
 
   /* A set, not a flag on the tab: tabs are persisted to sessionStorage, and an
@@ -284,19 +340,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } else if (meta && e.key === '\\') {
         e.preventDefault();
         setPanelOpen((v) => !v);
+      } else if (meta && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleRail();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [toggleRail]);
 
   const value = useMemo<AppState>(
     () => ({
-      railCollapsed: ui.railCollapsed,
+      railCollapsed: effectiveRailCollapsed,
+      railAutoCollapse: ui.railAutoCollapse,
+      railPeeking,
       panelOpen,
       paletteOpen,
       tabs,
       toggleRail,
+      toggleRailAutoCollapse,
+      setRailPeeking,
       togglePanel,
       isDirty,
       markDirty,
@@ -308,7 +371,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
       closeObjectTab,
       closeTabsFor,
     }),
-    [ui, panelOpen, paletteOpen, tabs, dirty, toggleRail, togglePanel, isDirty, markDirty, panelWidthFor, setPanelWidthFor, openObjectTab, closeObjectTab, closeTabsFor, openPalette, closePalette],
+    [
+      effectiveRailCollapsed,
+      ui.railAutoCollapse,
+      railPeeking,
+      panelOpen,
+      paletteOpen,
+      tabs,
+      dirty,
+      toggleRail,
+      toggleRailAutoCollapse,
+      setRailPeeking,
+      togglePanel,
+      isDirty,
+      markDirty,
+      panelWidthFor,
+      setPanelWidthFor,
+      openObjectTab,
+      closeObjectTab,
+      closeTabsFor,
+      openPalette,
+      closePalette,
+    ],
   );
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;

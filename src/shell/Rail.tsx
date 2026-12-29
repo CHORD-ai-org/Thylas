@@ -14,6 +14,7 @@ import {
 } from '../state/workspaces';
 import { pushToast } from '../state/toast';
 import { useCompute } from '../state/compute';
+import { unreadInboxCount, useInbox } from '../state/inbox';
 import { displayNameOf, useUser } from '../state/user';
 import type { Workspace, WorkspaceAccent } from '../data/types';
 import { useApp } from '../state/app';
@@ -29,11 +30,13 @@ import {
   IconFiles,
   IconFolder,
   IconFolderPlus,
+  IconInbox,
   IconLayers,
   IconMore,
   IconNotes,
   IconOverview,
   IconPencil,
+  IconRail,
   IconRecently,
   IconSearch,
   IconSettings,
@@ -55,17 +58,21 @@ const ACCENT_LABEL: Record<WorkspaceAccent, string> = {
 
 function RailItem({
   label,
+  tooltipLabel,
   path,
   icon,
   active,
   trailing,
+  dot,
   collapsed,
 }: {
   label: string;
+  tooltipLabel?: string;
   path: string;
   icon: React.ReactNode;
   active: boolean;
   trailing?: React.ReactNode;
+  dot?: boolean;
   collapsed: boolean;
 }) {
   const navigate = useNavigate();
@@ -75,16 +82,19 @@ function RailItem({
       className={[s.railItem, active ? s.railActive : ''].join(' ')}
       data-rail-item={path}
       onClick={() => navigate(path)}
-      aria-label={collapsed ? label : undefined}
+      aria-label={collapsed ? (tooltipLabel ?? label) : undefined}
       aria-current={active ? 'page' : undefined}
     >
-      <span className={s.railIcon}>{icon}</span>
+      <span className={s.railIcon}>
+        {icon}
+        {collapsed && dot ? <span className={s.railCollapsedDot} aria-hidden /> : null}
+      </span>
       {collapsed ? null : <span className={s.railLabel}>{label}</span>}
       {collapsed ? null : trailing}
     </button>
   );
   return collapsed ? (
-    <Tooltip label={label} side="right">
+    <Tooltip label={tooltipLabel ?? label} side="right">
       {btn}
     </Tooltip>
   ) : (
@@ -101,20 +111,56 @@ function RailCustom({
   collapsed,
   materialsPath,
   materialsTitle,
+  onOpenChange,
 }: {
   collapsed: boolean;
   materialsPath: string | null;
   materialsTitle: string;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (wrapRef.current?.contains(e.target as Node)) return;
+      setOpen(false);
+      onOpenChange?.(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        onOpenChange?.(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, onOpenChange]);
+
+  const toggle = () => {
+    setOpen((v) => {
+      const next = !v;
+      onOpenChange?.(next);
+      return next;
+    });
+  };
+  const close = () => {
+    setOpen(false);
+    onOpenChange?.(false);
+  };
   return (
-    <div className={s.railCustom} data-rail-custom>
+    <div ref={wrapRef} className={s.railCustom} data-rail-custom>
       <button
         type="button"
         className={[s.railItem, open ? s.railActive : ''].join(' ')}
         data-rail-item="/custom"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Customize"
@@ -133,7 +179,7 @@ function RailCustom({
             className={s.railPopRow}
             data-custom-skills
             onClick={() => {
-              setOpen(false);
+              close();
               navigate(routes.skills());
             }}
           >
@@ -149,7 +195,7 @@ function RailCustom({
             title={materialsPath === null ? materialsTitle : undefined}
             onClick={() => {
               if (!materialsPath) return;
-              setOpen(false);
+              close();
               navigate(materialsPath);
             }}
           >
@@ -173,10 +219,20 @@ type MenuAnchor = {
 };
 
 export function Rail() {
-  const { railCollapsed, toggleRail, openPalette } = useApp();
+  const {
+    railCollapsed,
+    railAutoCollapse,
+    railPeeking,
+    toggleRail,
+    toggleRailAutoCollapse,
+    setRailPeeking,
+    openPalette,
+  } = useApp();
   const workspaces = useWorkspaces();
   /* Subscribed so the rail follows a machine being added or removed. */
   useCompute();
+  const inboxState = useInbox();
+  const inboxUnread = unreadInboxCount(inboxState);
   const user = useUser();
   const { pathname } = useLocation();
   /* Materials are per workspace: the「素材」row lands in the current one. */
@@ -196,11 +252,106 @@ export function Rail() {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [userMenuPos, setUserMenuPos] = useState<{ bottom: number; left: number } | null>(null);
+  const [customMenuOpen, setCustomMenuOpen] = useState(false);
 
   const createInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLElement>(null);
+  const hoveredRef = useRef(false);
+  const enterTimerRef = useRef<number | null>(null);
+  const leaveTimerRef = useRef<number | null>(null);
+
+  const railBusy =
+    creating ||
+    renamingId !== null ||
+    menuAnchor !== null ||
+    userMenuPos !== null ||
+    customMenuOpen;
+
+  /* Visually expanded while hovering/peeking even though layout stays collapsed. */
+  const visualCollapsed = railCollapsed && !railPeeking;
+
+  const clearPeekTimers = () => {
+    if (enterTimerRef.current !== null) {
+      window.clearTimeout(enterTimerRef.current);
+      enterTimerRef.current = null;
+    }
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => clearPeekTimers(), []);
+
+  /* If a menu or inline input closes while cursor already left, glide shut. */
+  useEffect(() => {
+    if (!railCollapsed || !railPeeking || railBusy || hoveredRef.current) return undefined;
+    const t = window.setTimeout(() => setRailPeeking(false), 220);
+    return () => window.clearTimeout(t);
+  }, [railCollapsed, railPeeking, railBusy, setRailPeeking]);
+
+  const onRailMouseEnter = () => {
+    hoveredRef.current = true;
+    if (!railCollapsed) return;
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    if (railPeeking) return;
+    enterTimerRef.current = window.setTimeout(() => {
+      enterTimerRef.current = null;
+      setRailPeeking(true);
+    }, 105);
+  };
+
+  const onRailMouseLeave = () => {
+    hoveredRef.current = false;
+    if (!railCollapsed) return;
+    if (enterTimerRef.current !== null) {
+      window.clearTimeout(enterTimerRef.current);
+      enterTimerRef.current = null;
+    }
+    if (railBusy) return;
+    leaveTimerRef.current = window.setTimeout(() => {
+      leaveTimerRef.current = null;
+      setRailPeeking(false);
+    }, 240);
+  };
+
+  const onRailFocus = () => {
+    if (railCollapsed) setRailPeeking(true);
+  };
+
+  const onRailBlur = (e: React.FocusEvent<HTMLElement>) => {
+    if (!railCollapsed || railBusy || hoveredRef.current) return;
+    const nextTarget = e.relatedTarget as Node | null;
+    if (nextTarget && railRef.current?.contains(nextTarget)) return;
+    setRailPeeking(false);
+  };
+
+  const handleAutoCollapseToggle = () => {
+    clearPeekTimers();
+    if (railAutoCollapse) {
+      toggleRailAutoCollapse();
+      pushToast({ message: 'Sidebar pinned open', tone: 'plain' });
+    } else if (railCollapsed) {
+      /* Manually collapsed and peeking -> pin open */
+      toggleRail();
+      pushToast({ message: 'Sidebar pinned open', tone: 'plain' });
+    } else {
+      /* Pinned open -> turn on auto-collapse; keep peeking until mouse leaves */
+      toggleRailAutoCollapse();
+      if (hoveredRef.current) setRailPeeking(true);
+      pushToast({
+        message: 'Sidebar auto-collapse enabled',
+        detail: 'Hover the left edge to peek',
+        tone: 'plain',
+      });
+    }
+  };
 
   const menuWs = menuAnchor ? workspaces.find((w) => w.id === menuAnchor.wsId) ?? null : null;
 
@@ -257,13 +408,36 @@ export function Rail() {
     };
   }, [userMenuPos]);
 
-  /* Standard desktop shortcut: Ctrl+, / Cmd+, opens Settings Studio. */
+  /* Standard desktop shortcuts: Ctrl+, opens Settings; G then I jumps to Inbox. */
   useEffect(() => {
+    let gPressedAt = 0;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === ',') {
         e.preventDefault();
         setUserMenuPos(null);
         navigate(routes.settings());
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      const now = Date.now();
+      if (key === 'g') {
+        gPressedAt = now;
+        return;
+      }
+      if (key === 'i' && now - gPressedAt < 800) {
+        gPressedAt = 0;
+        e.preventDefault();
+        navigate(routes.inbox());
       }
     };
     window.addEventListener('keydown', onKey);
@@ -334,6 +508,10 @@ export function Rail() {
 
   /* One arrow-key model for the whole rail: ↓↑ between siblings, Home/End jump. */
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Escape' && railCollapsed && railPeeking && !railBusy) {
+      setRailPeeking(false);
+      return;
+    }
     const active = document.activeElement as HTMLElement | null;
     if (active?.tagName === 'INPUT') return;
     const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[data-rail-item]'));
@@ -350,64 +528,104 @@ export function Rail() {
   };
 
   return (
-    <aside className={s.rail} data-collapsed={railCollapsed || undefined} onKeyDown={onKeyDown}>
-      <div className={s.brand}>
-        <button
-          type="button"
-          className={s.brandToggle}
-          onClick={toggleRail}
-          aria-label="Toggle sidebar"
-          data-rail-brand
-          title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          <span className={s.brandMark} aria-hidden>
-            τ
-          </span>
-          {railCollapsed ? null : <span className={s.brandName}>Thylas</span>}
-        </button>
-        {railCollapsed ? null : (
-          <span className={s.brandActions}>
-            <IconButton label="Search or jump to (Ctrl K)" onClick={openPalette}>
-              <IconSearch />
-            </IconButton>
-          </span>
-        )}
-      </div>
+    <div className={s.railTrack}>
+      <aside
+        ref={railRef}
+        className={s.rail}
+        data-collapsed={visualCollapsed || undefined}
+        data-peeking={railPeeking || undefined}
+        data-auto-collapse={railAutoCollapse || undefined}
+        onKeyDown={onKeyDown}
+        onMouseEnter={onRailMouseEnter}
+        onMouseLeave={onRailMouseLeave}
+        onFocus={onRailFocus}
+        onBlur={onRailBlur}
+      >
+        <div className={s.brand}>
+          <button
+            type="button"
+            className={s.brandToggle}
+            onClick={toggleRail}
+            aria-label="Toggle sidebar"
+            data-rail-brand
+            title={railCollapsed ? 'Pin sidebar open (Ctrl B)' : 'Collapse sidebar (Ctrl B)'}
+          >
+            <span className={s.brandMark} aria-hidden>
+              τ
+            </span>
+            {visualCollapsed ? null : <span className={s.brandName}>Thylas</span>}
+          </button>
+          {visualCollapsed ? null : (
+            <span className={s.brandActions}>
+              <IconButton label="Search or jump to (Ctrl K)" onClick={openPalette}>
+                <IconSearch />
+              </IconButton>
+              <IconButton
+                label={
+                  railAutoCollapse || railCollapsed
+                    ? 'Pin sidebar open (Ctrl B)'
+                    : 'Auto-collapse sidebar'
+                }
+                active={railAutoCollapse}
+                onClick={handleAutoCollapseToggle}
+                data-rail-auto-toggle
+              >
+                <IconRail size={15} />
+              </IconButton>
+            </span>
+          )}
+        </div>
 
-      <nav className={s.railNav} aria-label="Global">
-        <RailItem
-          label="Overview"
-          path={routes.overview()}
-          icon={<IconOverview />}
-          active={pathname === routes.overview() || pathname === '/'}
-          collapsed={railCollapsed}
-        />
-        <RailItem
-          label="Recently"
-          path={routes.recently()}
-          icon={<IconRecently />}
-          active={pathname === routes.recently()}
-          collapsed={railCollapsed}
-        />
-        <RailItem
-          label="Compute"
-          path={routes.compute()}
-          icon={<IconCompute />}
-          active={pathname.startsWith('/compute')}
-          collapsed={railCollapsed}
-        />
-        <RailItem
-          label="Connect"
-          path={routes.connect()}
-          icon={<IconConnect />}
-          active={pathname.startsWith('/connect')}
-          collapsed={railCollapsed}
-        />
-      </nav>
+        <nav className={s.railNav} aria-label="Global">
+          <RailItem
+            label="Overview"
+            path={routes.overview()}
+            icon={<IconOverview />}
+            active={pathname === routes.overview() || pathname === '/'}
+            collapsed={visualCollapsed}
+          />
+          <RailItem
+            label="Inbox"
+            tooltipLabel={inboxUnread > 0 ? `Inbox · ${inboxUnread} unread` : 'Inbox'}
+            path={routes.inbox()}
+            icon={<IconInbox />}
+            active={pathname.startsWith('/inbox')}
+            dot={inboxUnread > 0}
+            trailing={
+              inboxUnread > 0 ? (
+                <span className={s.railBadge} data-inbox-unread>
+                  {inboxUnread}
+                </span>
+              ) : undefined
+            }
+            collapsed={visualCollapsed}
+          />
+          <RailItem
+            label="Recently"
+            path={routes.recently()}
+            icon={<IconRecently />}
+            active={pathname === routes.recently()}
+            collapsed={visualCollapsed}
+          />
+          <RailItem
+            label="Compute"
+            path={routes.compute()}
+            icon={<IconCompute />}
+            active={pathname.startsWith('/compute')}
+            collapsed={visualCollapsed}
+          />
+          <RailItem
+            label="Connect"
+            path={routes.connect()}
+            icon={<IconConnect />}
+            active={pathname.startsWith('/connect')}
+            collapsed={visualCollapsed}
+          />
+        </nav>
 
-      {/* ChatGPT Projects-style Workspaces section */}
-      <div className={s.railSection} data-ws-section>
-        {railCollapsed ? (
+        {/* ChatGPT Projects-style Workspaces section */}
+        <div className={s.railSection} data-ws-section>
+          {visualCollapsed ? (
           <>
             <div className={s.railRule} />
             <div className={s.wsCollapsedList}>
@@ -418,7 +636,8 @@ export function Rail() {
                   data-rail-item="ws:new"
                   aria-label="New workspace"
                   onClick={() => {
-                    toggleRail();
+                    if (railAutoCollapse) setRailPeeking(true);
+                    else toggleRail();
                     setWsSectionOpen(true);
                     setCreating(true);
                   }}
@@ -724,21 +943,21 @@ export function Rail() {
           path={routes.coworkers()}
           icon={<IconCoworker />}
           active={pathname.startsWith('/coworkers')}
-          collapsed={railCollapsed}
+          collapsed={visualCollapsed}
         />
         <RailItem
           label="Artifacts"
           path={routes.artifacts()}
           icon={<IconLayers />}
           active={pathname.startsWith('/artifacts')}
-          collapsed={railCollapsed}
+          collapsed={visualCollapsed}
         />
         <RailItem
           label="Notes"
           path={routes.notes()}
           icon={<IconNotes />}
           active={pathname.startsWith('/notes')}
-          collapsed={railCollapsed}
+          collapsed={visualCollapsed}
         />
       </nav>
 
@@ -748,15 +967,16 @@ export function Rail() {
           path={routes.chat()}
           icon={<IconChat />}
           active={pathname.startsWith('/chat')}
-          collapsed={railCollapsed}
+          collapsed={visualCollapsed}
         />
       </nav>
 
       <div className={s.railFoot}>
         <RailCustom
-          collapsed={railCollapsed}
+          collapsed={visualCollapsed}
           materialsPath={materialsPath}
           materialsTitle="No workspace yet — create one first."
+          onOpenChange={setCustomMenuOpen}
         />
         <button
           type="button"
@@ -779,13 +999,13 @@ export function Rail() {
           title={`${displayNameOf(user, USER.name)} · ${USER.plan} plan`}
         >
           <span className={s.avatar}>{USER.initials.slice(0, 1)}</span>
-          {railCollapsed ? null : (
+          {visualCollapsed ? null : (
             <span className={s.profileText}>
               <span className={s.profileName}>{displayNameOf(user, USER.name)}</span>
               <span className={s.profileMeta}>Personal · {USER.plan}</span>
             </span>
           )}
-          {railCollapsed ? null : (
+          {visualCollapsed ? null : (
             <span className={s.profileMore} aria-hidden>
               <IconMore size={14} />
             </span>
@@ -852,6 +1072,7 @@ export function Rail() {
           </button>
         </div>
       ) : null}
-    </aside>
+      </aside>
+    </div>
   );
 }

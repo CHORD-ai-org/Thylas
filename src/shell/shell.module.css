@@ -44,14 +44,56 @@
 
 /* ---------------- rail ---------------- */
 
+.railTrack {
+  position: relative;
+  width: var(--rail-w);
+  height: 100%;
+  min-height: 0;
+  z-index: var(--z-overlay);
+}
+
 .rail {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  height: 100%;
   min-height: 0;
   padding: 0 8px 8px;
   background: var(--bg-rail);
   border-right: 1px solid var(--line);
   overflow: hidden;
+  transition:
+    width var(--dur-panel) var(--ease),
+    box-shadow var(--dur-panel) var(--ease),
+    border-color var(--dur-panel) var(--ease);
+}
+
+/* When collapsed, the rail anchors inside the 56px track so hover-to-peek
+   glides smoothly out to 240px over .work with zero layout reflow. */
+.app[data-rail='collapsed'] .rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--w-rail-collapsed);
+}
+
+.app[data-rail='collapsed'] .rail[data-peeking] {
+  width: var(--w-rail);
+  border-right-color: var(--line-strong);
+  box-shadow: var(--shadow-float);
+}
+
+.rail[data-collapsed] .brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.rail[data-collapsed] .railItem,
+.rail[data-collapsed] .profile {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .brand {
@@ -153,9 +195,41 @@
 }
 
 .railIcon {
+  position: relative;
   display: inline-flex;
   color: currentColor;
   opacity: 0.7;
+}
+
+.railCollapsedDot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--bg-rail);
+}
+
+.railBadge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tint-hover);
+  color: var(--ink-2);
+  font: var(--t-mono-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.railActive .railBadge {
+  background: var(--tint-sel);
+  color: var(--ink);
 }
 
 .railActive .railIcon {
