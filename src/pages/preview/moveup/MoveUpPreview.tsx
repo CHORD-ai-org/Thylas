@@ -106,6 +106,13 @@ export function MoveUpPreview() {
   };
 
   const selectedMutableCount = selectedImpacts.size;
+  const selectedLabels = useMemo(
+    () =>
+      IMPACT_FILTER_GROUPS.flatMap((g) => g.options)
+        .filter((o) => selectedImpacts.has(o.id))
+        .map((o) => o.label),
+    [selectedImpacts],
+  );
 
   return (
     <div className={s.page} lang={locale}>
@@ -288,6 +295,26 @@ export function MoveUpPreview() {
                 onToggleOption={toggleImpact}
                 emptyLabel={locale === 'zh' ? '无匹配对象' : 'No matching objects'}
               />
+            </div>
+
+            <div className={s.selectedTray}>
+              <div className={s.selectedTrayHead}>
+                <span>{locale === 'zh' ? '确认后同步更新以下对象' : 'Scoped write set'}</span>
+                <span>{locale === 'zh' ? '只读与降级项已隔离' : 'Read-only isolated'}</span>
+              </div>
+              {selectedLabels.length > 0 ? (
+                <div className={s.selectedPills}>
+                  {selectedLabels.map((lbl) => (
+                    <span key={lbl} className={s.selectedPill}>
+                      {lbl}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <span className={s.selectedEmpty}>
+                  {locale === 'zh' ? '未勾选任何可写对象' : 'No mutable objects selected'}
+                </span>
+              )}
             </div>
           </div>
         </section>

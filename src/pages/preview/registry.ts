@@ -11,7 +11,7 @@ export const PREVIEW_ENTRIES: PreviewEntry[] = [
   {
     slug: 'coworkercot',
     title: 'Coworker CoT',
-    subtitle: 'Minimal dark reasoning and execution trace with inline diffs and risk gates.',
+    subtitle: 'Minimal dark reasoning trace with inline diffs and risk gates.',
     status: 'live',
     updated: '2026-12-28',
     visual: 'cot',
@@ -19,7 +19,7 @@ export const PREVIEW_ENTRIES: PreviewEntry[] = [
   {
     slug: 'moveup',
     title: 'Move UP',
-    subtitle: 'In-place elevation across L1–L5 with mode composer, curved tree stages, and cascading impact menu.',
+    subtitle: 'L1–L5 mode composer, curved tree stages, and cascading impact menu.',
     status: 'live',
     updated: '2026-12-29',
     visual: 'moveup',
@@ -27,7 +27,7 @@ export const PREVIEW_ENTRIES: PreviewEntry[] = [
   {
     slug: 'component',
     title: 'Component Spec',
-    subtitle: 'Progressive L0–L2 capability cards, honest health states, and objective EffectProfile.',
+    subtitle: 'Progressive L0–L2 cards, health states, and EffectProfile.',
     status: 'planned',
     updated: 'Line 1',
     visual: 'component',
@@ -35,7 +35,7 @@ export const PREVIEW_ENTRIES: PreviewEntry[] = [
   {
     slug: 'memory',
     title: 'Coworker Memory',
-    subtitle: 'Reference-anchored revision drift, context folding, supersede lineage, and isolation firewall.',
+    subtitle: 'Revision drift, context folding, supersede, and isolation walls.',
     status: 'planned',
     updated: 'Line 2',
     visual: 'memory',
