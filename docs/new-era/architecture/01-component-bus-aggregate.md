@@ -97,6 +97,8 @@ flowchart TB
 
 ### 2.1 Component（组件）：最小能力与状态单元
 
+> **权威规范指针**：本节为三元架构视角下的高层概览；关于 Component 的完整协议（蓝图/实例分离、5 基础原语、`snapshot` 确定性与 `ifNoneMatch` 新鲜度探测、**客观 `EffectProfile` 取代静态 `riskTier` 审批耦合**、`InverseHandle` 并发冲突保护、`Event Declarations`、`ProjectionSpec`、首批 5 个默认组件与 MCP 桥接），均以 **[`02-component-spec.md`](02-component-spec.md)（v1.0 统一设计规范）** 为唯一权威口径。
+
 `Component` 是 Thylas 中具备清晰边界、独立状态（或无状态纯能力）与统一协议接口的最小构成单元。
 
 #### 2.1.1 Component 的六要素结构

@@ -9,7 +9,7 @@
 | 轨道 | 核心文档 | 当前状态 | 关键产出 / 下一步 |
 | --- | --- | --- | --- |
 | **0 · 总纲与 Move UP** | [`00-work-agent-system-and-move-up.md`](00-work-agent-system-and-move-up.md) | 🟡 **收敛中（v0.1）** | 六元素 Work Agent System + Purpose 内化 + `Work Persistence × Work Openness` + **Move UP 五级升维机制**；下一步用 2 个难样本做逆向推导 |
-| **0.5 · Line 1：Component–Bus–Aggregate** | [`architecture/01-component-bus-aggregate.md`](architecture/01-component-bus-aggregate.md)<br>[`architecture/02-component-spec.md`](architecture/02-component-spec.md) | 🟢 **总纲 + Component 规范已出** | 三元基础架构总纲 + 独立 **Component 规范**（5 个基础原语、三层渐进自描述、客观 `EffectProfile` + `InverseHandle`，彻底解耦审批策略） |
+| **0.5 · Line 1：Component–Bus–Aggregate** | [`architecture/01-component-bus-aggregate.md`](architecture/01-component-bus-aggregate.md)<br>[`architecture/02-component-spec.md`](architecture/02-component-spec.md) | 🟢 **总纲已出 · Component v1.0 统一封板** | 三元基础架构总纲 + **Component v1.0 统一实现级规范**（蓝图/实例、5 原语、`ifNoneMatch` 快照新鲜度、客观 `EffectProfile`+`InverseHandle`、事件声明、语义投影、首批 5 组件 + MCP 桥接 + 完整 TS 契约 + 8 条 Conformance 验收） |
 | **0.6 · Line 2：Coworker Memory** | [`coworkers/01-memory-survey-mining.md`](coworkers/01-memory-survey-mining.md) | 🟢 **Checkpoint 1 已锁定存档** | 已锁定 4 项核心决策（双轨 Procedural、Constraint/Feedback 双区、Component 版本锚定、一期本地混合检索），暂存待切回启动 Stage 2 |
 | **1 · 对话系统 MVP** | [`chat-mvp/MVP-BOUNDARY-SPEC.md`](chat-mvp/MVP-BOUNDARY-SPEC.md)<br>[`chat-mvp/MVP-DESIGN.md`](chat-mvp/MVP-DESIGN.md)<br>[`chat-mvp/plans/INDEX.md`](chat-mvp/plans/INDEX.md) | 🟠 **M1 界面完成，M2 待编码** | M1 视觉已达标；M2-1 ~ M2-4（契约/字节级上下文组装/SpaceOverview/三组消融与 G1 检查点）与 M3 已拆成可执行子计划 |
 | **2 · Coworker 系统 v2.0** | [`coworkers/SYSTEM-DESIGN.md`](coworkers/SYSTEM-DESIGN.md)<br>[`coworkers/DETAIL-UI-DESIGN.md`](coworkers/DETAIL-UI-DESIGN.md)<br>[`coworkers/AVATAR-VISUAL-SYSTEM.md`](coworkers/AVATAR-VISUAL-SYSTEM.md) | 🟢 **设计 100% · UI/头像已落地 · 运行时待建** | Living Desk + 3 镜头 UI、双层头像生成管线（v3.0）已上线验收；v2.0 后台运行时 / 记忆 / 真实组件操作层待排期 |
@@ -26,7 +26,7 @@ docs/new-era/
 ├── 00-work-agent-system-and-move-up.md       ← 新一代总纲（六元素 + Move UP + 研究收敛路径）
 ├── architecture/                             ← Line 1：Thylas 基础构成与能力组织架构
 │   ├── 01-component-bus-aggregate.md         ← Component – Bus – Aggregate 架构总纲（Phase 1）
-│   └── 02-component-spec.md                  ← Component 独立设计规范（聚焦单单元协议与 Command Library）
+│   └── 02-component-spec.md                  ← Component 统一设计规范 v1.0（单单元权威实现蓝图）
 ├── chat-mvp/                                 ← 对话系统 MVP 边界、架构与 M1–M3 执行计划
 │   ├── MVP-BOUNDARY-SPEC.md
 │   ├── MVP-DESIGN.md
