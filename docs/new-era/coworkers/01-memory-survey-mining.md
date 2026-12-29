@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-27  
 **Track:** Line 2 · Coworker Memory & Cognitive Architecture（Unit 1 · Research Mining）  
-**Stage:** Stage 0（约束与压测样本）+ Stage 1A（机制深挖）+ Stage 1B（9 张核心 Figure 独立视觉头脑风暴）→ **Checkpoint 1 评审稿**  
+**Stage:** Stage 0（约束与压测样本）+ Stage 1A（机制深挖）+ Stage 1B（9 张核心 Figure 独立视觉头脑风暴）→ **Checkpoint 1 已审定锁定（2026-12-29，暂存待续 Stage 2）**  
 **Primary Reference:** *A Survey of Agent Memory in the Second Half: Towards Self-Evolving and Long-Horizon Agents* (TMLR 07/2026, arXiv:2602.06052v4, 90 pp., 218 papers)  
 **Aligned Specs:** [01-component-bus-aggregate.md](../architecture/01-component-bus-aggregate.md) · [02-component-spec.md](../architecture/02-component-spec.md) · [SYSTEM-DESIGN.md](SYSTEM-DESIGN.md)
 
@@ -234,13 +234,13 @@
 
 ---
 
-## Part D · Checkpoint 1 评审清单（进入 Stage 2 前的 4 个核心拍板点）
+## Part D · Checkpoint 1 审定结论（已于 2026-12-29 全部锁定，暂存待续 Stage 2）
 
-在进入 **Stage 2（关键机制 A/B/C 深度权衡）** 之前，需要你确认以下 4 个方向性判断：
+以下 4 个方向性决策已获创始人全部认可并锁定为 Line 2 Stage 2 的前置输入：
 
-1. **核心差异化赌注（Figure 5 空白）**：是否认同把 **`Procedural Memory` 显式拆成 `Agent Procedural（组件与领域技能）` + `User Procedural（用户个人协作 SOP / 习惯）`** 作为 Thylas Coworker Memory 的标志性一等结构？
-2. **共享记忆防污染与“免弹窗”解法（Figure 6 + C5）**：是否认同用 **“Episode 边界提交 + Shared 内部物理拆分 `Constraint Zone`（强校验硬约束）与 `Feedback Zone`（Coworker 可乐观写入、带 `InverseHandle` 可随时回滚的经验区）”** 来同时解决 SC-3 防投毒和“不必事事 Human Approval”？
-3. **与 Line 1 `Component` 的版本锚定契约（Figure 3 + SC-4）**：是否认同 **Memory 绝不复制外部 Component 原文，而是强制存 `{ componentId, selector, observedRevision }` 版本指针**，读取时自动做版本新鲜度校验并在过期/降级时触发重读或 `Abstain`？
-4. **检索基础设施一期降维度**：一期 Semantic / Episodic 检索是走 **“A · 零外部依赖的本地混合检索（Postgres/SQLite FTS 全文 + 结构化元数据/时间/版本过滤 + 可选轻量本地/API Embedding）”**，还是你希望一期就引入专门的图数据库 / 独立向量库？
+1. ✅ **双轨 Procedural Memory（已锁定）**：将 `Procedural Memory` 显式拆成 `Agent Procedural（组件与领域技能）` + `User Procedural（用户个人协作 SOP / 习惯）`，并强制走 `draft → candidate → verified → retired` 状态机。
+2. ✅ **Constraint vs Feedback 双区隔离（已锁定）**：采用 **Episode 边界提交 + Shared 内部物理拆分 `Constraint Zone`（强校验硬约束）与 `Feedback Zone`（Coworker 可乐观写入、带 `InverseHandle` 可随时回滚的经验区）**，同时解决 `SC-3` 防投毒并彻底解耦 Human Approval。
+3. ✅ **Component 版本锚定契约（已锁定）**：记忆层绝不复制外部 Component 全量原文，而是强制存蒸馏结论 + `{ componentId, selector, observedRevision }` 指针，读取时自动做版本新鲜度校验并在过期/降级时触发重读或 `Abstain`。
+4. ✅ **一期本地零重型依赖混合检索（已锁定）**：一期采用 **本地混合检索（Postgres/SQLite FTS 全文 + 结构化元数据/有效时间/版本过滤 + 可选轻量 Embedding）**，不引入独立图数据库或重型向量库。
 
-> **下一步**：你确认（或修正）上述 Checkpoint 1 内容后，我立刻进入 **Stage 2**，针对 4–5 个最硬的工程权衡（如 Working Memory 折叠策略、Constraint 晋升机制、检索排序与新鲜度衰减公式、Coworker Memory 与对话 MVP `SpaceOverview`/GSC 的衔接边界）给出 A/B/C 方案对比与信心评级。
+> **暂存状态**：Checkpoint 1 已封板存档。后续切回 Line 2 时，直接从 **Stage 2（核心机制 A/B/C 权衡与信心评级）** 启动，不再重复综述挖掘。

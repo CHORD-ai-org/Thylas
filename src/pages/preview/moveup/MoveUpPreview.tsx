@@ -1,87 +1,103 @@
 import { useMemo, useState } from 'react';
-import { CoworkerCotTimeline } from '../../../components/cot/CoworkerCotTimeline';
 import type { CotLocale } from '../../../components/cot/types';
-import { MoveUpLevelBadge } from '../../../components/moveup/MoveUpLevelBadge';
-import { MoveUpProposal } from '../../../components/moveup/MoveUpProposal';
-import { ThreadStagesBar } from '../../../components/moveup/ThreadStagesBar';
-import type { MoveUpPhase, MoveUpStage } from '../../../components/moveup/types';
-import { MOVEUP_SAMPLES, type MoveUpSampleId } from './fixtures';
+import {
+  IconBranch,
+  IconChat,
+  IconFile,
+  IconLayers,
+  IconLink,
+  IconNote,
+  IconShield,
+  IconTerminal,
+} from '../../../components/icons';
+import { CascadingMenu, type CascadeGroup } from '../craft/CascadingMenu';
+import { CraftComposer } from '../craft/CraftComposer';
+import { CraftTree, type CraftTreeNode } from '../craft/CraftTree';
+import { MiniLevelDiagram } from '../craft/MiniVisuals';
+import { StatusGlyph } from '../craft/StatusGlyph';
+import { SurfaceCard } from '../craft/SurfaceCard';
+import {
+  IMPACT_FILTER_GROUPS,
+  LEVEL_SPECS,
+  PROFILE_STAGES,
+  type WorkLevelId,
+} from './fixtures';
 import s from './moveup-preview.module.css';
 
-type WidthPreset = 'chat' | 'wide';
+function renderLevelIcon(id: WorkLevelId) {
+  switch (id) {
+    case 'L1':
+      return <IconChat size={14} />;
+    case 'L23':
+      return <IconTerminal size={14} />;
+    case 'L4':
+      return <IconLayers size={14} />;
+    case 'L5':
+      return <IconBranch size={14} />;
+  }
+}
 
-const WIDTH_PX: Record<WidthPreset, number> = {
-  chat: 680,
-  wide: 860,
-};
-
-const PHASE_STEPS: Array<{ id: MoveUpPhase; label: Record<CotLocale, string> }> = [
-  { id: 'detect', label: { zh: 'Detect', en: 'Detect' } },
-  { id: 'propose', label: { zh: 'Propose', en: 'Propose' } },
-  { id: 'anchored', label: { zh: 'Anchor', en: 'Anchor' } },
-  { id: 'moved_down', label: { zh: 'Move Down', en: 'Move Down' } },
-];
+function renderGroupIcon(id: string) {
+  switch (id) {
+    case 'conflicts':
+      return <IconShield size={14} />;
+    case 'downstream':
+      return <IconNote size={14} />;
+    case 'sources':
+      return <IconFile size={14} />;
+    default:
+      return <IconLink size={14} />;
+  }
+}
 
 export function MoveUpPreview() {
-  const [sampleId, setSampleId] = useState<MoveUpSampleId>('l4');
+  const [level, setLevel] = useState<WorkLevelId>('L4');
   const [locale, setLocale] = useState<CotLocale>('zh');
-  const [widthPreset, setWidthPreset] = useState<WidthPreset>('wide');
-  const [phase, setPhase] = useState<MoveUpPhase>('propose');
-  const [cp3Injected, setCp3Injected] = useState(false);
-  const [cp3Resolved, setCp3Resolved] = useState<'accepted' | 'dismissed' | null>(null);
-  const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
-  const [selectedImpactIds, setSelectedImpactIds] = useState<Set<string>>(
-    () => new Set(['imp-2', 'imp-3']),
+  const [selectedStageId, setSelectedStageId] = useState<string>('st-3');
+  const [cp3State, setCp3State] = useState<'idle' | 'proposed' | 'accepted' | 'dismissed'>('proposed');
+  const [selectedImpacts, setSelectedImpacts] = useState<Set<string>>(
+    () => new Set(['imp-board', 'imp-exec', 'imp-purpose']),
   );
 
-  const sample = useMemo(
-    () => MOVEUP_SAMPLES.find((item) => item.id === sampleId) ?? MOVEUP_SAMPLES[0],
-    [sampleId],
+  const activeSpec = LEVEL_SPECS.find((item) => item.id === level) ?? LEVEL_SPECS[2]!;
+
+  const treeNodes: CraftTreeNode[] = useMemo(
+    () =>
+      PROFILE_STAGES.map((st) => ({
+        id: st.id,
+        index: st.index,
+        label: st.label[locale],
+        status: st.id === 'st-3' && cp3State === 'accepted' ? 'active' : st.status,
+        hasPatch: st.id === 'st-3' && cp3State === 'proposed',
+      })),
+    [locale, cp3State],
   );
 
-  const proposal = sample?.proposal?.[locale];
-  const cotItems = sample?.cotItems?.[locale];
+  const selectedStage = useMemo(
+    () => PROFILE_STAGES.find((st) => st.id === selectedStageId) ?? PROFILE_STAGES[0]!,
+    [selectedStageId],
+  );
 
-  const liveStages: MoveUpStage[] | undefined = useMemo(() => {
-    if (!proposal?.stages) return undefined;
-    const patch = sample?.cp3Patch?.[locale];
-    if (!cp3Injected || !patch) return proposal.stages;
-    return proposal.stages.map((st) => {
-      if (st.id !== patch.stageId) return st;
-      if (cp3Resolved === 'accepted') {
-        return { ...st, goal: patch.revisedGoal, patchState: 'revised' as const };
-      }
-      if (cp3Resolved === 'dismissed') {
-        return st;
-      }
-      return { ...st, patchState: 'proposed' as const, patchNote: patch.note };
-    });
-  }, [proposal?.stages, sample?.cp3Patch, locale, cp3Injected, cp3Resolved]);
-
-  const activeMembers = useMemo(() => {
-    if (!sample) return [];
-    if (phase === 'anchored' && sample.attachedMembers) {
-      return [...sample.baseMembers, ...sample.attachedMembers];
-    }
-    return sample.baseMembers;
-  }, [sample, phase]);
-
-  const currentLevel =
-    proposal && phase === 'anchored'
-      ? proposal.toLevel
-      : proposal?.fromLevel ?? 'L1';
-
-  const switchSample = (id: MoveUpSampleId) => {
-    setSampleId(id);
-    setPhase('propose');
-    setCp3Injected(false);
-    setCp3Resolved(null);
-    setSelectedStageId(null);
-    setSelectedImpactIds(new Set(['imp-2', 'imp-3']));
-  };
+  const cascadeGroups: CascadeGroup[] = useMemo(
+    () =>
+      IMPACT_FILTER_GROUPS.map((g) => ({
+        id: g.id,
+        icon: renderGroupIcon(g.id),
+        label: g.label[locale],
+        options: g.options.map((o) => ({
+          id: o.id,
+          label: o.label,
+          meta: o.meta,
+          metaTone: o.metaTone,
+          description: o.description[locale],
+          selectable: o.selectable,
+        })),
+      })),
+    [locale],
+  );
 
   const toggleImpact = (id: string) => {
-    setSelectedImpactIds((prev) => {
+    setSelectedImpacts((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -89,182 +105,214 @@ export function MoveUpPreview() {
     });
   };
 
-  const triggerCp3 = () => {
-    setPhase('anchored');
-    setCp3Injected(true);
-    setCp3Resolved(null);
-    setSelectedStageId(sample?.cp3Patch?.[locale].stageId ?? 'st-3');
-  };
-
-  if (!sample) return null;
+  const selectedMutableCount = selectedImpacts.size;
 
   return (
-    <div className={s.page}>
-      <section className={s.toolbar} aria-label="Move UP prototype controls">
-        <div className={s.controlRow}>
-          <div className={s.group}>
-            <span className={s.groupLabel}>{locale === 'zh' ? '样本' : 'Sample'}</span>
-            {MOVEUP_SAMPLES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={[s.segBtn, sampleId === item.id ? s.segOn : ''].filter(Boolean).join(' ')}
-                onClick={() => switchSample(item.id)}
-              >
-                {item.tabLabel[locale]}
-              </button>
-            ))}
+    <div className={s.page} lang={locale}>
+      <div className={s.container}>
+        {/* Quiet top header line */}
+        <header className={s.header}>
+          <div className={s.titleGroup}>
+            <h1 className={s.title}>Move UP</h1>
+            <span className={s.subtitle}>
+              {locale === 'zh'
+                ? '原地升维 · 共享 Linear-grade 暗色交互组件原型'
+                : 'In-place elevation · Linear-grade interaction prototype'}
+            </span>
           </div>
 
-          <div className={s.group}>
-            <span className={s.groupLabel}>{locale === 'zh' ? '宽度' : 'Width'}</span>
-            {(['chat', 'wide'] as WidthPreset[]).map((w) => (
-              <button
-                key={w}
-                type="button"
-                className={[s.segBtn, widthPreset === w ? s.segOn : ''].filter(Boolean).join(' ')}
-                onClick={() => setWidthPreset(w)}
-              >
-                {w} {WIDTH_PX[w]}
-              </button>
-            ))}
-            <span className={s.divider} />
-            {(['zh', 'en'] as CotLocale[]).map((lg) => (
-              <button
-                key={lg}
-                type="button"
-                className={[s.segBtn, locale === lg ? s.segOn : ''].filter(Boolean).join(' ')}
-                onClick={() => setLocale(lg)}
-              >
-                {lg === 'zh' ? '中文' : 'EN'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className={s.controlRow}>
-          {proposal ? (
-            <div className={s.group}>
-              <span className={s.groupLabel}>{locale === 'zh' ? '协议阶段' : 'Protocol'}</span>
-              {PHASE_STEPS.map((step) => (
+          <div className={s.headRight}>
+            <div className={s.langToggle} role="radiogroup" aria-label="Language">
+              {(['zh', 'en'] as CotLocale[]).map((lg) => (
                 <button
-                  key={step.id}
+                  key={lg}
                   type="button"
-                  className={[s.segBtn, phase === step.id ? s.segOn : ''].filter(Boolean).join(' ')}
-                  onClick={() => setPhase(step.id)}
+                  role="radio"
+                  aria-checked={locale === lg}
+                  className={[s.langBtn, locale === lg ? s.langBtnActive : ''].filter(Boolean).join(' ')}
+                  onClick={() => setLocale(lg)}
                 >
-                  {step.label[locale]}
+                  {lg === 'zh' ? '中文' : 'EN'}
                 </button>
               ))}
-              {sampleId === 'l4' ? (
+            </div>
+            <span className={s.fixtureTag}>Prototype fixture</span>
+          </div>
+        </header>
+
+        {/* ① Mode Pills + Elevated Composer (Linear Chat | Code reference) */}
+        <section className={s.composerSection} aria-label="Move UP composer">
+          <CraftComposer
+            modes={LEVEL_SPECS.map((sp) => ({
+              id: sp.id,
+              label: sp.pill[locale],
+              icon: renderLevelIcon(sp.id),
+            }))}
+            activeMode={level}
+            onSelectMode={(next) => setLevel(next as WorkLevelId)}
+            prompt={activeSpec.prompt[locale]}
+            placeholder={locale === 'zh' ? '描述你想推进的工作…' : 'What would you like to build?'}
+            shortcutHint="M"
+            chips={[
+              {
+                id: 'agg',
+                icon: <IconLayers size={13} />,
+                label: activeSpec.aggregateLabel[locale],
+                active: level === 'L4' || level === 'L5',
+              },
+              {
+                id: 'ctx',
+                icon: <IconBranch size={13} />,
+                label:
+                  level === 'L5'
+                    ? `${activeSpec.contextLabel[locale]} (${selectedMutableCount})`
+                    : activeSpec.contextLabel[locale],
+              },
+            ]}
+            onPlus={() => setLevel(level === 'L5' ? 'L4' : 'L5')}
+            onSubmit={() => {
+              if (level === 'L4') setCp3State((cur) => (cur === 'proposed' ? 'accepted' : 'proposed'));
+            }}
+          />
+          <p className={s.composerNote}>{activeSpec.exampleNote[locale]}</p>
+        </section>
+
+        {/* ② Dual-zone interactive showcase: Curved Tree (left) + Cascading Filter Menu (right) */}
+        <section className={s.workspaceGrid} aria-label="Stages tree and cascading impact menu">
+          <div className={s.treePane}>
+            <div className={s.paneHead}>
+              <span className={s.paneLabel}>
+                {locale === 'zh' ? 'Workflow · 弯折树阶段' : 'Workflow · Curved Stages Tree'}
+              </span>
+              {cp3State !== 'proposed' ? (
                 <button
                   type="button"
-                  className={s.actionBtn}
-                  onClick={triggerCp3}
+                  className={s.subtleLink}
+                  onClick={() => {
+                    setSelectedStageId('st-3');
+                    setCp3State('proposed');
+                  }}
                 >
-                  {locale === 'zh' ? '模拟 L5 新发现 (CP-3)' : 'Trigger L5 discovery (CP-3)'}
+                  {locale === 'zh' ? '重置 CP-3 修补' : 'Reset CP-3'}
                 </button>
+              ) : (
+                <span className={s.patchLegend}>
+                  {locale === 'zh' ? '• 1 待审修补' : '• 1 patch'}
+                </span>
+              )}
+            </div>
+
+            <CraftTree
+              eyebrow={locale === 'zh' ? 'Planning · Aggregate (3)' : 'Planning · Aggregate (3)'}
+              parentIcon={<IconLayers size={15} />}
+              parentLabel={locale === 'zh' ? '用户画像研发' : 'User Profile R&D'}
+              parentMeta="L4"
+              nodes={treeNodes}
+              selectedId={selectedStageId}
+              onSelect={setSelectedStageId}
+            />
+
+            {/* Selected stage inspector card */}
+            <div className={s.stageInspector}>
+              <div className={s.inspectorHead}>
+                <StatusGlyph
+                  state={
+                    selectedStage.id === 'st-3' && cp3State === 'accepted'
+                      ? 'active'
+                      : selectedStage.status
+                  }
+                  size={14}
+                />
+                <span className={s.inspectorIdx}>{selectedStage.index}</span>
+                <span className={s.inspectorTitle}>{selectedStage.label[locale]}</span>
+                <span className={s.inspectorOwner}>{selectedStage.owner}</span>
+              </div>
+
+              <p className={s.inspectorGoal}>
+                {selectedStage.id === 'st-3' && cp3State === 'accepted' && selectedStage.revisedGoal
+                  ? selectedStage.revisedGoal[locale]
+                  : selectedStage.goal[locale]}
+              </p>
+
+              <div className={s.inspectorMeta}>
+                <span>{locale === 'zh' ? '门禁' : 'Gate'}</span>
+                <span className={s.inspectorGate}>{selectedStage.gate[locale]}</span>
+              </div>
+
+              {selectedStage.id === 'st-3' && cp3State === 'proposed' && selectedStage.patchNote ? (
+                <div className={s.patchBox}>
+                  <p className={s.patchCopy}>{selectedStage.patchNote[locale]}</p>
+                  <div className={s.patchActions}>
+                    <button
+                      type="button"
+                      className={s.btnSolid}
+                      onClick={() => setCp3State('accepted')}
+                    >
+                      {locale === 'zh' ? '接受修补' : 'Accept patch'}
+                    </button>
+                    <button
+                      type="button"
+                      className={s.btnQuiet}
+                      onClick={() => setCp3State('dismissed')}
+                    >
+                      {locale === 'zh' ? '忽略' : 'Dismiss'}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {selectedStage.id === 'st-3' && cp3State === 'accepted' ? (
+                <div className={s.patchApplied}>
+                  {locale === 'zh' ? '已按 CP-3 原地修补 Stage 03 目标' : 'Stage 03 goal patched in place (CP-3)'}
+                </div>
               ) : null}
             </div>
-          ) : (
-            <span className={s.groupLabel}>
-              {locale === 'zh'
-                ? '本样本展示何时「不触发」Move UP'
-                : 'Illustrates when Move UP stays silent'}
-            </span>
-          )}
+          </div>
 
-          <span className={s.protoBadge}>
-            {locale === 'zh' ? '原型模拟 · 未连接 WAM' : 'Prototype fixture · not live WAM'}
-          </span>
-        </div>
-      </section>
-
-      <div className={s.stageOuter}>
-        <article
-          className={s.canvas}
-          style={{ maxWidth: `${WIDTH_PX[widthPreset]}px` }}
-          lang={locale}
-        >
-          {/* Quiet Thread Header + optional in-place Stage Rail after Anchor */}
-          <header className={s.threadHead}>
-            <div className={s.threadHeadRow}>
-              <h1 className={s.threadTitle}>{sample.threadTitle[locale]}</h1>
-              <MoveUpLevelBadge
-                level={currentLevel}
-                previousLevel={phase === 'anchored' && proposal ? proposal.fromLevel : undefined}
-                members={activeMembers}
-                locale={locale}
-              />
+          <div className={s.menuPane}>
+            <div className={s.paneHead}>
+              <span className={s.paneLabel}>
+                {locale === 'zh' ? 'Impact Map · 级联影响面菜单' : 'Impact Map · Cascading Menu'}
+              </span>
+              <span className={s.selectedCounter}>
+                {selectedMutableCount} {locale === 'zh' ? '已勾选' : 'selected'}
+              </span>
             </div>
 
-            {phase === 'anchored' && liveStages && liveStages.length > 0 ? (
-              <ThreadStagesBar
-                stages={liveStages}
-                locale={locale}
-                selectedStageId={selectedStageId}
-                onSelectStage={setSelectedStageId}
-                onAcceptPatch={() => setCp3Resolved('accepted')}
-                onDismissPatch={() => setCp3Resolved('dismissed')}
+            <div className={s.menuStage}>
+              <CascadingMenu
+                groups={cascadeGroups}
+                searchPlaceholder={locale === 'zh' ? '筛选对象或版本…' : 'Filter objects...'}
+                shortcutKey="F"
+                selectedIds={selectedImpacts}
+                onToggleOption={toggleImpact}
+                emptyLabel={locale === 'zh' ? '无匹配对象' : 'No matching objects'}
               />
-            ) : null}
-          </header>
-
-          {/* Simulated Thread dialogue */}
-          <div className={s.turnUser}>
-            <span className={s.turnRole}>{locale === 'zh' ? 'You' : 'You'}</span>
-            <p className={s.userText}>{sample.userPrompt[locale]}</p>
+            </div>
           </div>
+        </section>
 
-          <div className={s.turnAssistant}>
-            <span className={s.turnRole}>Coworker</span>
-
-            {cotItems && cotItems.length > 0 ? (
-              <div className={s.cotSlot}>
-                <CoworkerCotTimeline items={cotItems} density="compact" locale={locale} />
-              </div>
-            ) : null}
-
-            <p className={s.assistantText}>{sample.assistantIntro[locale]}</p>
-
-            {proposal ? (
-              <MoveUpProposal
-                proposal={proposal}
-                phase={phase}
-                locale={locale}
-                selectedImpactIds={selectedImpactIds}
-                onToggleImpact={toggleImpact}
-                onConfirm={() => setPhase('anchored')}
-                onDismiss={() => setPhase('dismissed')}
-                onOpenProposal={() => setPhase('propose')}
-                onMoveDown={() => setPhase('moved_down')}
+        {/* ③ Explore-Linear 4-card level matrix (with restraint cases built right in) */}
+        <section className={s.cardsSection} aria-label="Five forms of digital work">
+          <div className={s.paneHead}>
+            <span className={s.paneLabel}>
+              {locale === 'zh' ? '工作形态边界 · 点击卡片切换' : 'Work Level Boundaries · Click to preview'}
+            </span>
+          </div>
+          <div className={s.levelGrid}>
+            {LEVEL_SPECS.map((spec) => (
+              <SurfaceCard
+                key={spec.id}
+                icon={renderLevelIcon(spec.id)}
+                visual={<MiniLevelDiagram level={spec.id} />}
+                title={spec.cardTitle[locale]}
+                description={spec.cardDesc[locale]}
+                active={level === spec.id}
+                onClick={() => setLevel(spec.id)}
               />
-            ) : null}
-
-            {sample.restraintCards ? (
-              <div className={s.restraintList}>
-                {sample.restraintCards[locale].map((card) => (
-                  <div key={card.id} className={s.restraintItem}>
-                    <div className={s.restraintTop}>
-                      <span className={s.restraintLevel}>{card.level}</span>
-                      <span className={s.restraintPrompt}>{card.prompt}</span>
-                    </div>
-                    {card.cot ? (
-                      <div className={s.restraintCot}>
-                        <CoworkerCotTimeline items={card.cot} density="compact" locale={locale} />
-                      </div>
-                    ) : null}
-                    <p className={s.restraintOutcome}>{card.outcome}</p>
-                    <div className={s.restraintVerdictRow}>
-                      <span className={s.restraintVerdict}>{card.verdict}</span>
-                      <span className={s.restraintWhy}>{card.whyNotMoveUp}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
+            ))}
           </div>
-        </article>
+        </section>
       </div>
     </div>
   );

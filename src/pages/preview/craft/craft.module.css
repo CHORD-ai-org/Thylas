@@ -1,0 +1,825 @@
+/* Linear-grade dark optical craft primitives shared across /preview/*.
+   Scoped cleanly inside PreviewLayout — does NOT mutate global src/styles/themes.css. */
+
+/* ---- Optical Theme Ladder (attached via data-preview-theme on PreviewLayout) ---- */
+
+:global([data-preview-theme='dark']) {
+  --pv-ground: #08090a;
+  --pv-chrome: #0b0c0e;
+  --pv-card: #0f1012;
+  --pv-card-hover: #131417;
+  --pv-elevated: #151619;
+  --pv-active: #1e2025;
+  --pv-control: #23252b;
+  --pv-hover: rgba(255, 255, 255, 0.055);
+  --pv-rim: rgba(255, 255, 255, 0.072);
+  --pv-rim-strong: rgba(255, 255, 255, 0.135);
+  --pv-rim-focus: rgba(255, 255, 255, 0.24);
+  --pv-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --pv-shadow-card: 0 1px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --pv-shadow-float:
+    0 24px 56px -14px rgba(0, 0, 0, 0.82),
+    0 6px 18px -6px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --pv-tree-line: rgba(255, 255, 255, 0.14);
+  --pv-ink: #ededef;
+  --pv-ink-2: #8a8d94;
+  --pv-ink-3: #5d6068;
+  --pv-ok: #68b885;
+  --pv-warn: #d9a441;
+  --pv-error: #e06c65;
+  --pv-on-solid: #0b0c0e;
+  --pv-check-border: rgba(255, 255, 255, 0.26);
+  --pv-kbd-bg: rgba(255, 255, 255, 0.055);
+  /* Bridge aliases so existing CoworkerCotTimeline inherits the Linear palette. */
+  --bg-app: var(--pv-ground);
+  --bg-paper: var(--pv-ground);
+  --bg-surface: var(--pv-card);
+  --bg-elevated: var(--pv-elevated);
+  --ink: var(--pv-ink);
+  --ink-2: var(--pv-ink-2);
+  --ink-3: var(--pv-ink-3);
+  --line: var(--pv-rim);
+  --line-strong: var(--pv-rim-strong);
+  --ok: var(--pv-ok);
+  --warn: var(--pv-warn);
+  --error: var(--pv-error);
+  --tint-sel: var(--pv-active);
+  --tint-hover: var(--pv-hover);
+  color-scheme: dark;
+}
+
+:global([data-preview-theme='warm']) {
+  --pv-ground: #efeae0;
+  --pv-chrome: #f3eee5;
+  --pv-card: #f9f6f0;
+  --pv-card-hover: #fffdf9;
+  --pv-elevated: #fffdf9;
+  --pv-active: #e7e0d3;
+  --pv-control: #dfd7c8;
+  --pv-hover: rgba(45, 34, 24, 0.055);
+  --pv-rim: rgba(45, 34, 24, 0.1);
+  --pv-rim-strong: rgba(45, 34, 24, 0.18);
+  --pv-rim-focus: rgba(45, 34, 24, 0.34);
+  --pv-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --pv-shadow-card: 0 1px 2px rgba(45, 34, 24, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --pv-shadow-float:
+    0 20px 44px -16px rgba(45, 34, 24, 0.22),
+    0 4px 12px -4px rgba(45, 34, 24, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --pv-tree-line: rgba(45, 34, 24, 0.2);
+  --pv-ink: #241d16;
+  --pv-ink-2: #685c4f;
+  --pv-ink-3: #8c7e6f;
+  --pv-ok: #3f6e45;
+  --pv-warn: #946818;
+  --pv-error: #9c382c;
+  --pv-on-solid: #faf7f2;
+  --pv-check-border: rgba(45, 34, 24, 0.28);
+  --pv-kbd-bg: rgba(45, 34, 24, 0.055);
+  --bg-app: var(--pv-ground);
+  --bg-paper: var(--pv-ground);
+  --bg-surface: var(--pv-card);
+  --bg-elevated: var(--pv-elevated);
+  --ink: var(--pv-ink);
+  --ink-2: var(--pv-ink-2);
+  --ink-3: var(--pv-ink-3);
+  --line: var(--pv-rim);
+  --line-strong: var(--pv-rim-strong);
+  --ok: var(--pv-ok);
+  --warn: var(--pv-warn);
+  --error: var(--pv-error);
+  --tint-sel: var(--pv-active);
+  --tint-hover: var(--pv-hover);
+  color-scheme: light;
+}
+
+:global([data-preview-theme='light']) {
+  --pv-ground: #f6f6f7;
+  --pv-chrome: #fbfbfc;
+  --pv-card: #ffffff;
+  --pv-card-hover: #fcfcfd;
+  --pv-elevated: #ffffff;
+  --pv-active: #ececef;
+  --pv-control: #e4e5e9;
+  --pv-hover: rgba(17, 17, 20, 0.045);
+  --pv-rim: rgba(17, 17, 20, 0.085);
+  --pv-rim-strong: rgba(17, 17, 20, 0.16);
+  --pv-rim-focus: rgba(17, 17, 20, 0.32);
+  --pv-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --pv-shadow-card: 0 1px 2px rgba(17, 17, 20, 0.04);
+  --pv-shadow-float:
+    0 20px 44px -16px rgba(17, 17, 20, 0.18),
+    0 4px 12px -4px rgba(17, 17, 20, 0.08);
+  --pv-tree-line: rgba(17, 17, 20, 0.16);
+  --pv-ink: #111214;
+  --pv-ink-2: #5b5e66;
+  --pv-ink-3: #858890;
+  --pv-ok: #2e7346;
+  --pv-warn: #996c15;
+  --pv-error: #b3352a;
+  --pv-on-solid: #ffffff;
+  --pv-check-border: rgba(17, 17, 20, 0.25);
+  --pv-kbd-bg: rgba(17, 17, 20, 0.045);
+  --bg-app: var(--pv-ground);
+  --bg-paper: var(--pv-ground);
+  --bg-surface: var(--pv-card);
+  --bg-elevated: var(--pv-elevated);
+  --ink: var(--pv-ink);
+  --ink-2: var(--pv-ink-2);
+  --ink-3: var(--pv-ink-3);
+  --line: var(--pv-rim);
+  --line-strong: var(--pv-rim-strong);
+  --ok: var(--pv-ok);
+  --warn: var(--pv-warn);
+  --error: var(--pv-error);
+  --tint-sel: var(--pv-active);
+  --tint-hover: var(--pv-hover);
+  color-scheme: light;
+}
+
+/* ---- CraftKbd ---- */
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--pv-rim-strong);
+  background: var(--pv-kbd-bg);
+  color: var(--pv-ink-2);
+  font-family: var(--mono);
+  font: var(--t-mono-s);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+  user-select: none;
+}
+
+/* ---- SurfaceCard (Explore Linear aesthetic) ---- */
+
+.surfaceCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 176px;
+  padding: 18px 18px 17px;
+  border-radius: 12px;
+  background: var(--pv-card);
+  border: 1px solid var(--pv-rim);
+  box-shadow: var(--pv-shadow-card);
+  color: var(--pv-ink);
+  text-align: left;
+  overflow: hidden;
+  transition:
+    background-color 140ms var(--ease),
+    border-color 140ms var(--ease),
+    transform 140ms var(--ease);
+}
+
+.surfaceCardInteractive {
+  cursor: pointer;
+}
+
+.surfaceCardInteractive:hover {
+  background: var(--pv-card-hover);
+  border-color: var(--pv-rim-strong);
+}
+
+.surfaceCardActive {
+  background: var(--pv-card-hover);
+  border-color: var(--pv-rim-focus);
+  box-shadow: var(--pv-sheen), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.surfaceCardMuted {
+  opacity: 0.62;
+}
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 68px;
+}
+
+.cardIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--pv-ink);
+  flex: 0 0 auto;
+}
+
+.cardBadge {
+  font: var(--t-mono-s);
+  color: var(--pv-ink-3);
+  letter-spacing: 0.01em;
+}
+
+.cardBadgeLive {
+  color: var(--pv-ok);
+}
+
+.cardVisual {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 58px;
+  pointer-events: none;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cardTitle {
+  font: var(--t-ui-table-strong);
+  color: var(--pv-ink);
+  letter-spacing: -0.008em;
+}
+
+.cardDesc {
+  font: var(--t-caption);
+  color: var(--pv-ink-2);
+  line-height: 17px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---- CraftComposer & Mode Pills ---- */
+
+.composerWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pillBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.modePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 29px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font: var(--t-caption);
+  color: var(--pv-ink-2);
+  border: 1px solid transparent;
+  transition:
+    background-color 120ms var(--ease),
+    color 120ms var(--ease),
+    border-color 120ms var(--ease);
+}
+
+.modePill:hover {
+  color: var(--pv-ink);
+  background: var(--pv-hover);
+}
+
+.modePillActive {
+  color: var(--pv-ink);
+  background: var(--pv-active);
+  border-color: var(--pv-rim-strong);
+  box-shadow: var(--pv-sheen);
+}
+
+.modePillIcon {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.78;
+}
+
+.modePillActive .modePillIcon {
+  opacity: 1;
+}
+
+.composerBox {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 16px 12px 18px;
+  border-radius: 16px;
+  background: var(--pv-card);
+  border: 1px solid var(--pv-rim-strong);
+  box-shadow: var(--pv-shadow-card);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.composerBox:focus-within {
+  border-color: var(--pv-rim-focus);
+}
+
+.composerBody {
+  font: var(--t-ui);
+  color: var(--pv-ink);
+  line-height: 23px;
+  min-height: 44px;
+}
+
+.composerPlaceholder {
+  color: var(--pv-ink-3);
+}
+
+.composerFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.composerMetaGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.composerChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font: var(--t-caption);
+  color: var(--pv-ink-2);
+  border: 1px solid transparent;
+  transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
+}
+
+.composerChip:hover {
+  color: var(--pv-ink);
+  background: var(--pv-hover);
+}
+
+.composerChipActive {
+  color: var(--pv-ink);
+  background: var(--pv-active);
+  border-color: var(--pv-rim);
+}
+
+.composerChipCaret {
+  display: inline-flex;
+  color: var(--pv-ink-3);
+  font-size: 9px;
+  transform: translateY(0.5px);
+}
+
+.composerActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.composerIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--pv-ink-2);
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.composerIconBtn:hover {
+  color: var(--pv-ink);
+  background: var(--pv-hover);
+}
+
+.composerSendBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 999px;
+  background: var(--pv-control);
+  border: 1px solid var(--pv-rim-strong);
+  color: var(--pv-ink);
+  box-shadow: var(--pv-sheen);
+  transition:
+    background-color 120ms var(--ease),
+    color 120ms var(--ease),
+    border-color 120ms var(--ease);
+}
+
+.composerSendBtn:hover {
+  background: var(--pv-ink);
+  color: var(--pv-on-solid);
+  border-color: var(--pv-ink);
+}
+
+/* ---- CraftTree (Linear curved-elbow Projects tree) ---- */
+
+.treeRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.treeEyebrow {
+  padding: 0 8px 6px;
+  font: var(--t-caption);
+  color: var(--pv-ink-3);
+  letter-spacing: 0.01em;
+}
+
+.treeParent {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--pv-ink);
+  font: var(--t-ui-table-strong);
+  transition: background-color 120ms var(--ease);
+}
+
+.treeParent:hover {
+  background: var(--pv-hover);
+}
+
+.treeParentIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--pv-ink);
+}
+
+.treeParentMeta {
+  margin-left: auto;
+  font: var(--t-mono-s);
+  color: var(--pv-ink-3);
+}
+
+.treeChildren {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.treeChildRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding-left: 31px;
+}
+
+/* Continuous vertical trunk for non-last children */
+.treeChildRow::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--pv-tree-line);
+}
+
+.treeChildLast::before {
+  display: none;
+}
+
+/* Smooth curved L-elbow into the child row */
+.treeChildRow::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: -1px;
+  width: 13px;
+  height: 18px;
+  border-left: 1px solid var(--pv-tree-line);
+  border-bottom: 1px solid var(--pv-tree-line);
+  border-bottom-left-radius: 7px;
+  pointer-events: none;
+}
+
+.treeChildBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  color: var(--pv-ink-2);
+  font: var(--t-ui-table);
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.treeChildBtn:hover {
+  background: var(--pv-hover);
+  color: var(--pv-ink);
+}
+
+.treeChildActive {
+  background: var(--pv-active);
+  color: var(--pv-ink);
+  box-shadow: inset 0 0 0 1px var(--pv-rim);
+}
+
+.treeChildIndex {
+  font: var(--t-mono-s);
+  color: var(--pv-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.treeChildLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.treeChildRight {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+
+.treePatchDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--pv-warn);
+}
+
+/* ---- CascadingMenu (Linear Add Filter [F] -> Side Submenu) ---- */
+
+.cascadeWrap {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+
+.menuPanel {
+  display: flex;
+  flex-direction: column;
+  width: 248px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--pv-elevated);
+  border: 1px solid var(--pv-rim-strong);
+  box-shadow: var(--pv-shadow-float);
+  overflow: hidden;
+}
+
+.menuSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px 0 13px;
+  border-bottom: 1px solid var(--pv-rim);
+}
+
+.menuSearchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: var(--t-ui-table);
+  color: var(--pv-ink);
+}
+
+.menuSearchInput::placeholder {
+  color: var(--pv-ink-3);
+}
+
+.menuList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px;
+}
+
+.menuRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--pv-ink-2);
+  font: var(--t-ui-table);
+  transition: background-color 110ms var(--ease), color 110ms var(--ease);
+}
+
+.menuRow:hover,
+.menuRowActive {
+  background: var(--pv-active);
+  color: var(--pv-ink);
+}
+
+.menuRowIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+  flex: 0 0 auto;
+}
+
+.menuRowActive .menuRowIcon,
+.menuRow:hover .menuRowIcon {
+  opacity: 1;
+}
+
+.menuRowLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuRowCount {
+  font: var(--t-mono-s);
+  color: var(--pv-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.menuCaret {
+  display: inline-flex;
+  width: 0;
+  height: 0;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+  border-left: 4.5px solid var(--pv-ink-3);
+  margin-left: 2px;
+}
+
+.menuRowActive .menuCaret {
+  border-left-color: var(--pv-ink-2);
+}
+
+.submenuPanel {
+  display: flex;
+  flex-direction: column;
+  min-width: 268px;
+  flex: 1 1 auto;
+  max-width: 340px;
+  border-radius: 12px;
+  background: var(--pv-elevated);
+  border: 1px solid var(--pv-rim-strong);
+  box-shadow: var(--pv-shadow-float);
+  padding: 5px;
+  gap: 2px;
+  animation: pvPop 140ms var(--ease);
+}
+
+@keyframes pvPop {
+  from {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.submenuRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 8px;
+  color: var(--pv-ink-2);
+  font: var(--t-ui-table);
+  text-align: left;
+  transition: background-color 110ms var(--ease), color 110ms var(--ease);
+}
+
+.submenuRow:hover:not(:disabled) {
+  background: var(--pv-hover);
+  color: var(--pv-ink);
+}
+
+.submenuRowDisabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 4px;
+  border: 1px solid var(--pv-check-border);
+  background: transparent;
+  color: var(--pv-on-solid);
+  flex: 0 0 auto;
+  transition: background-color 110ms var(--ease), border-color 110ms var(--ease);
+}
+
+.checkboxChecked {
+  background: var(--pv-ink);
+  border-color: var(--pv-ink);
+}
+
+.submenuBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.submenuTitleRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.submenuTitle {
+  color: var(--pv-ink);
+  font: var(--t-ui-table);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.submenuMeta {
+  font: var(--t-mono-s);
+  color: var(--pv-ink-3);
+  white-space: nowrap;
+}
+
+.submenuMetaWarn {
+  color: var(--pv-warn);
+}
+
+.submenuMetaError {
+  color: var(--pv-error);
+}
+
+.submenuDesc {
+  font: var(--t-caption);
+  color: var(--pv-ink-3);
+  line-height: 16px;
+}
+
+.submenuEmpty {
+  padding: 12px 10px;
+  font: var(--t-caption);
+  color: var(--pv-ink-3);
+}
+
+@media (max-width: 720px) {
+  .cascadeWrap {
+    flex-direction: column;
+  }
+
+  .menuPanel,
+  .submenuPanel {
+    width: 100%;
+    max-width: none;
+    margin-top: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submenuPanel {
+    animation: none;
+  }
+}

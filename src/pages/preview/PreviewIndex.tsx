@@ -1,50 +1,84 @@
-import { Link } from 'react-router-dom';
+import {
+  IconBranch,
+  IconLayers,
+  IconSparkle,
+  IconSwap,
+} from '../../components/icons';
 import { routes } from '../../lib/routes';
-import { PREVIEW_ENTRIES } from './registry';
+import {
+  MiniComponentVisual,
+  MiniCotVisual,
+  MiniMemoryVisual,
+  MiniMoveUpVisual,
+} from './craft/MiniVisuals';
+import { SurfaceCard } from './craft/SurfaceCard';
+import { PREVIEW_ENTRIES, type PreviewEntry } from './registry';
 import s from './preview.module.css';
 
+function renderIcon(visual: PreviewEntry['visual']) {
+  switch (visual) {
+    case 'cot':
+      return <IconSparkle size={16} />;
+    case 'moveup':
+      return <IconSwap size={16} />;
+    case 'component':
+      return <IconLayers size={16} />;
+    case 'memory':
+      return <IconBranch size={16} />;
+  }
+}
+
+function renderVisual(visual: PreviewEntry['visual']) {
+  switch (visual) {
+    case 'cot':
+      return <MiniCotVisual />;
+    case 'moveup':
+      return <MiniMoveUpVisual />;
+    case 'component':
+      return <MiniComponentVisual />;
+    case 'memory':
+      return <MiniMemoryVisual />;
+  }
+}
+
 export function PreviewIndex() {
+  const liveCount = PREVIEW_ENTRIES.filter((item) => item.status === 'live').length;
+
   return (
     <div className={s.indexWrap}>
       <header className={s.indexHead}>
-        <span className={s.eyebrow}>UI Prototype Sandbox</span>
-        <h1 className={s.indexTitle}>Component Previews</h1>
-        <p className={s.indexHint}>
-          Isolated visual prototypes for testing layout rhythm, density, motion, and theme contrast
-          before promoting components into the main app shell.
-        </p>
+        <div className={s.indexTitleGroup}>
+          <h1 className={s.indexTitle}>Explore Thylas Previews</h1>
+          <p className={s.indexHint}>
+            Shared Linear-grade surface prototypes for testing interaction rhythm, optical depth,
+            and layout craft before promoting into the app shell.
+          </p>
+        </div>
+        <span className={s.indexCount}>
+          {liveCount} live · {PREVIEW_ENTRIES.length - liveCount} planned
+        </span>
       </header>
 
-      <ul className={s.entryList}>
-        {PREVIEW_ENTRIES.map((entry) => (
-          <li key={entry.slug}>
-            <Link to={routes.previewItem(entry.slug)} className={s.entryRow}>
-              <div className={s.entryMain}>
-                <div className={s.entryTitleLine}>
-                  <span className={s.entryTitle}>{entry.title}</span>
-                  <span className={s.entrySlug}>/preview/{entry.slug}</span>
-                </div>
-                <p className={s.entrySub}>{entry.subtitle}</p>
-                <div className={s.entryTags}>
-                  {entry.tags.map((tag) => (
-                    <span key={tag} className={s.entryTag}>
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className={s.entryMeta}>
-                <span className={s.entryStatus}>{entry.status}</span>
-                <span>{entry.updated}</span>
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className={s.grid}>
+        {PREVIEW_ENTRIES.map((entry) => {
+          const isLive = entry.status === 'live';
+          return (
+            <SurfaceCard
+              key={entry.slug}
+              icon={renderIcon(entry.visual)}
+              visual={renderVisual(entry.visual)}
+              title={entry.title}
+              description={entry.subtitle}
+              muted={!isLive}
+              to={isLive ? routes.previewItem(entry.slug) : undefined}
+            />
+          );
+        })}
+      </div>
 
       <p className={s.indexFootnote}>
-        Register new prototypes in <code>src/pages/preview/registry.ts</code> and mount their route
-        under <code>/preview</code> in <code>src/app/router.tsx</code>.
+        Built with shared primitives in <code>src/pages/preview/craft/</code>. Register new
+        prototypes in <code>src/pages/preview/registry.ts</code>.
       </p>
     </div>
   );

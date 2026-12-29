@@ -2,6 +2,7 @@ import { createContext, useContext, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { routes } from '../../lib/routes';
 import { PREVIEW_ENTRIES } from './registry';
+import './craft/craft.module.css';
 import s from './preview.module.css';
 
 export type PreviewTheme = 'dark' | 'warm' | 'light';
@@ -23,8 +24,7 @@ export function usePreviewTheme() {
 const THEMES: PreviewTheme[] = ['dark', 'warm', 'light'];
 
 export function PreviewLayout() {
-  /* Dark-first by default to match the visual prototype reference;
-     scoped locally so global user theme preferences stay untouched. */
+  /* Scoped optical theme ladder: never mutates the user's saved app theme. */
   const [theme, setTheme] = useState<PreviewTheme>('dark');
   const location = useLocation();
   const slug = location.pathname.replace(/^\/preview\/?/, '').split('/')[0] || '';

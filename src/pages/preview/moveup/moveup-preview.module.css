@@ -1,212 +1,308 @@
+/* Move UP prototype page built exclusively from src/pages/preview/craft/ primitives. */
+
 .page {
-  display: flex;
-  flex-direction: column;
   min-height: 100%;
+  background: var(--pv-ground);
+  color: var(--pv-ink);
 }
 
-.toolbar {
+.container {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 36px 28px 80px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg-paper);
+  gap: 32px;
 }
 
-.controlRow {
+/* ---- quiet top header ---- */
+
+.header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 10px 20px;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
-.group {
+.titleGroup {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: 4px;
 }
 
-.groupLabel {
-  margin-right: 4px;
-  font: var(--t-caption);
-  color: var(--ink-3);
-}
-
-.divider {
-  width: 1px;
-  height: 14px;
-  background: var(--line);
-  margin: 0 4px;
-}
-
-.segBtn,
-.actionBtn {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: var(--r-xs);
-  font: var(--t-caption);
-  color: var(--ink-3);
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease);
-}
-
-.segBtn:hover,
-.actionBtn:hover {
-  color: var(--ink);
-  background: var(--tint-hover);
-}
-
-.segOn {
-  background: var(--tint-sel);
-  color: var(--ink);
-}
-
-.actionBtn {
-  margin-left: 6px;
-  color: var(--warn);
-  border: 1px solid var(--line);
-}
-
-.actionBtn:hover {
-  color: var(--ink);
-  border-color: var(--warn);
-}
-
-.protoBadge {
-  font: var(--t-mono-s);
-  color: var(--ink-3);
-}
-
-/* ---- focal Thread canvas ---- */
-
-.stageOuter {
-  flex: 1 1 auto;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 22px 24px 72px;
-}
-
-.canvas {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  transition: max-width var(--dur-base) var(--ease);
-}
-
-.threadHead {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.threadHeadRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px 16px;
-}
-
-.threadTitle {
+.title {
   font: var(--t-section);
-  color: var(--ink);
+  color: var(--pv-ink);
+  letter-spacing: -0.015em;
 }
 
-.turnUser,
-.turnAssistant {
+.subtitle {
+  font: var(--t-caption);
+  color: var(--pv-ink-2);
+}
+
+.headRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.langToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--pv-card);
+  border: 1px solid var(--pv-rim);
+}
+
+.langBtn {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font: var(--t-caption);
+  color: var(--pv-ink-3);
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.langBtn:hover {
+  color: var(--pv-ink-2);
+}
+
+.langBtnActive {
+  background: var(--pv-active);
+  color: var(--pv-ink);
+}
+
+.fixtureTag {
+  font: var(--t-mono-s);
+  color: var(--pv-ink-3);
+}
+
+/* ---- ① composer section ---- */
+
+.composerSection {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.turnRole {
-  font: var(--t-mono-s);
-  color: var(--ink-3);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.userText {
-  padding-left: 14px;
-  border-left: 1px solid var(--line-strong);
-  font: var(--t-read);
-  color: var(--ink);
-}
-
-.assistantText {
-  font: var(--t-ui);
-  color: var(--ink-2);
-  max-width: 66ch;
-}
-
-.cotSlot {
-  padding: 2px 0 4px;
-}
-
-/* ---- Sample C: restraint comparison ---- */
-
-.restraintList {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding-top: 4px;
-}
-
-.restraintItem {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 2px 0 4px 16px;
-  border-left: 1px solid var(--line-strong);
-}
-
-.restraintTop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.restraintLevel {
-  font: var(--t-mono-s);
-  color: var(--ink-3);
-}
-
-.restraintPrompt {
-  font: var(--t-ui-strong);
-  color: var(--ink);
-}
-
-.restraintCot {
-  padding: 2px 0;
-}
-
-.restraintOutcome {
-  font: var(--t-meta);
-  color: var(--ink-2);
-}
-
-.restraintVerdictRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 12px;
-}
-
-.restraintVerdict {
-  font: var(--t-mono-s);
-  color: var(--ok);
-}
-
-.restraintWhy {
+.composerNote {
   font: var(--t-caption);
-  color: var(--ink-3);
+  color: var(--pv-ink-3);
+  padding-left: 2px;
+}
+
+/* ---- ② dual-zone interactive stage ---- */
+
+.workspaceGrid {
+  display: grid;
+  grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.treePane,
+.menuPane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.treePane {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--pv-card);
+  border: 1px solid var(--pv-rim);
+  box-shadow: var(--pv-shadow-card);
+}
+
+.menuPane {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--pv-card);
+  border: 1px solid var(--pv-rim);
+  box-shadow: var(--pv-shadow-card);
+  min-height: 360px;
+}
+
+.paneHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.paneLabel {
+  font: var(--t-caption);
+  color: var(--pv-ink-2);
+  letter-spacing: 0.01em;
+}
+
+.patchLegend {
+  font: var(--t-mono-s);
+  color: var(--pv-warn);
+}
+
+.selectedCounter {
+  font: var(--t-mono-s);
+  color: var(--pv-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.subtleLink {
+  font: var(--t-caption);
+  color: var(--pv-ink-3);
+  transition: color 120ms var(--ease);
+}
+
+.subtleLink:hover {
+  color: var(--pv-ink);
+}
+
+.menuStage {
+  padding-top: 6px;
+}
+
+/* ---- Stage inspector card inside tree pane ---- */
+
+.stageInspector {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 13px 14px;
+  border-radius: 10px;
+  background: var(--pv-elevated);
+  border: 1px solid var(--pv-rim);
+  box-shadow: var(--pv-sheen);
+}
+
+.inspectorHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inspectorIdx {
+  font: var(--t-mono-s);
+  color: var(--pv-ink-3);
+}
+
+.inspectorTitle {
+  font: var(--t-meta-strong);
+  color: var(--pv-ink);
+}
+
+.inspectorOwner {
+  margin-left: auto;
+  font: var(--t-mono-s);
+  color: var(--pv-ink-3);
+}
+
+.inspectorGoal {
+  font: var(--t-caption);
+  color: var(--pv-ink-2);
+  line-height: 18px;
+}
+
+.inspectorMeta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: var(--t-caption);
+  color: var(--pv-ink-3);
+}
+
+.inspectorGate {
+  color: var(--pv-ink-2);
+}
+
+.patchBox {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pv-rim);
+}
+
+.patchCopy {
+  font: var(--t-caption);
+  color: var(--pv-ink-2);
+  line-height: 18px;
+}
+
+.patchActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.btnSolid,
+.btnQuiet {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font: var(--t-caption);
+  transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
+}
+
+.btnSolid {
+  background: var(--pv-ink);
+  color: var(--pv-on-solid);
+  border: 1px solid var(--pv-ink);
+}
+
+.btnSolid:hover {
+  opacity: 0.9;
+}
+
+.btnQuiet {
+  color: var(--pv-ink-2);
+  border: 1px solid var(--pv-rim-strong);
+  background: transparent;
+}
+
+.btnQuiet:hover {
+  color: var(--pv-ink);
+  background: var(--pv-hover);
+}
+
+.patchApplied {
+  padding-top: 8px;
+  border-top: 1px solid var(--pv-rim);
+  font: var(--t-mono-s);
+  color: var(--pv-ok);
+}
+
+/* ---- ③ Explore-style 4-card level matrix ---- */
+
+.cardsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.levelGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 960px) {
+  .workspaceGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .levelGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .levelGrid {
+    grid-template-columns: 1fr;
+  }
 }
