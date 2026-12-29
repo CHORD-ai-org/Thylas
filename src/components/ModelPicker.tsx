@@ -31,6 +31,7 @@ type PanelPos = {
   top?: number;
   bottom?: number;
   left: number;
+  maxHeight: number;
   direction: 'up' | 'down';
 };
 
@@ -135,7 +136,7 @@ export function ModelPicker({
     const el = btnRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const panelWidth = Math.min(344, window.innerWidth - 24);
+    const panelWidth = Math.min(376, window.innerWidth - 24);
     const estHeight = 410;
     const spaceAbove = rect.top - 12;
     const spaceBelow = window.innerHeight - rect.bottom - 12;
@@ -147,17 +148,21 @@ export function ModelPicker({
 
     const rawLeft = align === 'right' ? rect.right - panelWidth : rect.left;
     const left = Math.max(12, Math.min(rawLeft, window.innerWidth - panelWidth - 12));
+    const available = direction === 'up' ? spaceAbove - 8 : spaceBelow - 8;
+    const maxHeight = Math.max(200, Math.min(460, Math.floor(available)));
 
     if (direction === 'up') {
       setPos({
         bottom: Math.max(12, window.innerHeight - rect.top + 8),
         left,
+        maxHeight,
         direction: 'up',
       });
     } else {
       setPos({
         top: Math.max(12, rect.bottom + 8),
         left,
+        maxHeight,
         direction: 'down',
       });
     }
@@ -281,13 +286,11 @@ export function ModelPicker({
           />
 
           <span className={s.rowCopy}>
-            <span className={s.rowTop}>
-              <span className={s.rowName}>{entry.meta.displayName}</span>
-              {entry.meta.contextLabel ? (
-                <span className={s.rowCtx}>{entry.meta.contextLabel}</span>
-              ) : null}
+            <span className={s.rowName}>{entry.meta.displayName}</span>
+            <span className={s.rowTagline}>
+              {entry.meta.tagline}
+              {entry.meta.contextLabel ? ` · ${entry.meta.contextLabel}` : ''}
             </span>
-            <span className={s.rowTagline}>{entry.meta.tagline}</span>
           </span>
 
           <span className={s.rowMeta}>
@@ -390,6 +393,7 @@ export function ModelPicker({
               aria-label="Switch AI model"
               style={{
                 left: pos.left,
+                maxHeight: pos.maxHeight,
                 ...(pos.top !== undefined ? { top: pos.top } : {}),
                 ...(pos.bottom !== undefined ? { bottom: pos.bottom } : {}),
               }}

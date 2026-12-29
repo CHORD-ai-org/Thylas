@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Coworker } from '../../data/coworkers';
 import { boardsIn, filesIn, getWorkspace } from '../../data/selectors';
-import { AI_MAX_PROMPT, selectionLabel, type AiErr } from '../../lib/ai';
+import { AI_MAX_PROMPT, type AiErr } from '../../lib/ai';
 import type { Block, ContextSource, Conversation, Message } from '../../lib/chat';
 import {
   CONTEXT_MAX_CHARS,
@@ -17,7 +17,7 @@ import { parseInvokeToken, toContextSource, type InvokeItem, type InvokeToken } 
 import { routes } from '../../lib/routes';
 import { historyFor, streamChat } from '../../services/ai/stream';
 import { captureSnapshot, detectSnapshotDrift, formatLatency } from '../../services/chat/snapshot';
-import { chooseAiModel, useAiSelection, useAiStatus } from '../../state/ai';
+import { useAiSelection } from '../../state/ai';
 import { artifactById } from '../../state/artifacts';
 import {
   addContextSource,
@@ -41,6 +41,7 @@ import { useWorkspaces } from '../../state/workspaces';
 import { CoworkerAvatar } from '../../components/CoworkerAvatar';
 import { IconCheck, IconClose, IconCopy, IconPlus, IconUndo } from '../../components/icons';
 import { Button, IconButton } from '../../components/ui';
+import { ModelSwitcher } from '../../shell/ModelSwitcher';
 import { BudgetGate } from '../chat/BudgetGate';
 import { InvokePalette, invokeItems, useInvokeItems } from '../chat/InvokePalette';
 import { MarkdownBody } from '../chat/Markdown';
@@ -134,7 +135,6 @@ export function CoworkerStreamPane({
   useConnect();
   const workspaces = useWorkspaces();
   const selection = useAiSelection();
-  const status = useAiStatus();
   const { sendKey } = useAppSettings();
   const invokeCatalog = useInvokeItems();
 
@@ -146,7 +146,6 @@ export function CoworkerStreamPane({
   const [text, setText] = useState('');
   const [pending, setPending] = useState<DraftBinding[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [modelOpen, setModelOpen] = useState(false);
   const [invoke, setInvoke] = useState<{ token: InvokeToken; caret: number } | null>(null);
   const [cursor, setCursor] = useState(0);
   const [usage, setUsage] = useState<string[]>([]);
@@ -160,7 +159,6 @@ export function CoworkerStreamPane({
   /* Reset draft-only popovers when switching colleague or thread. */
   useEffect(() => {
     setPickerOpen(false);
-    setModelOpen(false);
     setInvoke(null);
   }, [coworker.id, conversation?.id]);
 
@@ -184,16 +182,14 @@ export function CoworkerStreamPane({
 
   /* Outside click / Escape closes popovers. */
   useEffect(() => {
-    if (!pickerOpen && !modelOpen) return;
+    if (!pickerOpen) return;
     const onDown = (e: MouseEvent) => {
       if (composerRef.current?.contains(e.target as Node)) return;
       setPickerOpen(false);
-      setModelOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setPickerOpen(false);
-        setModelOpen(false);
       }
     };
     document.addEventListener('mousedown', onDown);
@@ -202,7 +198,7 @@ export function CoworkerStreamPane({
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [pickerOpen, modelOpen]);
+  }, [pickerOpen]);
 
   /* Visible attached context sources (exclude the Coworker's implicit self-marker). */
   const activeSources = useMemo(() => {
@@ -494,8 +490,6 @@ export function CoworkerStreamPane({
     return list.slice(0, 3);
   }, [pinnedArtifacts, coworker.memberships]);
 
-  const providers = status?.providers ?? [];
-  const modelLabel = selection ? selectionLabel(selection) : (status?.model ?? 'Model');
   const messages = conversation?.messages ?? [];
 
   return (
@@ -748,42 +742,6 @@ export function CoworkerStreamPane({
                   </div>
                 ) : null}
 
-                {modelOpen ? (
-                  <div className={[s.modelAnchor, 'glass'].join(' ')} role="dialog" aria-label="Choose model">
-                    <p className={s.popoverSectionTitle}>Model</p>
-                    {providers.length === 0 ? (
-                      <p className={s.gateBody} style={{ padding: '4px 6px' }}>
-                        Endpoint status unavailable.
-                      </p>
-                    ) : (
-                      providers.map((provider) => (
-                        <div key={provider.id}>
-                          <p className={s.popoverSectionTitle}>{provider.label}</p>
-                          {provider.models.map((name) => {
-                            const picked =
-                              selection?.provider === provider.id && selection.model === name;
-                            return (
-                              <button
-                                key={name}
-                                type="button"
-                                className={s.popoverItem}
-                                disabled={!provider.configured}
-                                onClick={() => {
-                                  chooseAiModel({ provider: provider.id, model: name });
-                                  setModelOpen(false);
-                                }}
-                              >
-                                <span className={s.popoverLabel}>{name}</span>
-                                {picked ? <IconCheck size={12} /> : null}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                ) : null}
-
                 <button
                   type="button"
                   className={s.pillAddBtn}
@@ -791,7 +749,6 @@ export function CoworkerStreamPane({
                   aria-expanded={pickerOpen}
                   title="Attach context, artifacts, or workspace (@)"
                   onClick={() => {
-                    setModelOpen(false);
                     setPickerOpen((v) => !v);
                   }}
                 >
@@ -831,18 +788,7 @@ export function CoworkerStreamPane({
                 </div>
 
                 <div className={s.pillRight}>
-                  <button
-                    type="button"
-                    className={s.pillModelBtn}
-                    aria-label="Choose model"
-                    aria-expanded={modelOpen}
-                    onClick={() => {
-                      setPickerOpen(false);
-                      setModelOpen((v) => !v);
-                    }}
-                  >
-                    {modelLabel}
-                  </button>
+                  <ModelSwitcher size="sm" align="right" placement="auto" />
 
                   <button
                     type="button"
