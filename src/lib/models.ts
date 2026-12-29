@@ -10,6 +10,21 @@ import type { AiProviderSummary, AiSelection } from './ai';
 
 export type ModelTier = 'reasoning' | 'balanced' | 'fast' | 'router';
 
+export const MODEL_EFFORT_LEVELS = ['minimal', 'low', 'medium', 'high', 'max'] as const;
+export type ModelEffort = (typeof MODEL_EFFORT_LEVELS)[number];
+
+export const MODEL_EFFORT_LABEL: Record<ModelEffort, string> = {
+  minimal: 'Minimal',
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  max: 'Max',
+};
+
+export function isModelEffort(value: unknown): value is ModelEffort {
+  return typeof value === 'string' && (MODEL_EFFORT_LEVELS as readonly string[]).includes(value);
+}
+
 export type ProviderMeta = {
   id: string;
   label: string;

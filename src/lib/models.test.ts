@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AiProviderSummary } from './ai';
 import {
+  MODEL_EFFORT_LABEL,
+  MODEL_EFFORT_LEVELS,
   buildModelCatalog,
   formatMessageModel,
+  isModelEffort,
   matchesModelQuery,
   modelMetaOf,
   parseModelKey,
@@ -68,5 +71,12 @@ describe('models catalog metadata & helpers', () => {
     const reasoningOnly = buildModelCatalog(SAMPLE_PROVIDERS, [], 'reasoning');
     expect(reasoningOnly.flatSelectable.map((e) => e.meta.key)).toEqual(['deepseek/deepseek-reasoner']);
     expect(matchesModelQuery(modelMetaOf('deepseek', 'deepseek-reasoner'), 'DeepSeek', 'deep math')).toBe(true);
+  });
+
+  it('exposes the 5-stop reasoning effort scale and validates stored values', () => {
+    expect(MODEL_EFFORT_LEVELS).toEqual(['minimal', 'low', 'medium', 'high', 'max']);
+    expect(MODEL_EFFORT_LABEL.max).toBe('Max');
+    expect(isModelEffort('high')).toBe(true);
+    expect(isModelEffort('turbo')).toBe(false);
   });
 });

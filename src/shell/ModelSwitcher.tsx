@@ -4,7 +4,9 @@ import { modelMetaOf } from '../lib/models';
 import {
   chooseAiModel,
   refreshAiStatus,
+  setAiEffort,
   togglePinModel,
+  useAiEffort,
   useAiProbing,
   useAiSelection,
   useAiStatus,
@@ -28,6 +30,7 @@ export function ModelSwitcher({
   const navigate = useNavigate();
   const status = useAiStatus();
   const selection = useAiSelection();
+  const effort = useAiEffort();
   const probing = useAiProbing();
   const pinnedKeys = usePinnedModels();
 
@@ -35,12 +38,14 @@ export function ModelSwitcher({
     <ModelPicker
       status={status}
       selection={selection}
+      effort={effort}
       probing={probing}
       pinnedKeys={pinnedKeys}
       size={size}
       align={align}
       placement={placement}
       className={className}
+      onChangeEffort={setAiEffort}
       onSelect={(next) => {
         chooseAiModel(next);
         const meta = modelMetaOf(next.provider, next.model);

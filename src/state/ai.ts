@@ -8,11 +8,12 @@
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { selectionInCatalog, type AiSelection, type AiStatusBody } from '../lib/ai';
-import { modelSelectionKey } from '../lib/models';
+import { isModelEffort, modelSelectionKey, type ModelEffort } from '../lib/models';
 import { probe } from '../services/ai/client';
 import { prefsOf, setPref, useUser } from './user';
 
 const PINS_KEY = 'thylas:model-pins:v1';
+const EFFORT_KEY = 'thylas:model-effort:v1';
 
 let status: AiStatusBody | null = null;
 let probed = false;
@@ -34,6 +35,31 @@ function loadPinned(): string[] {
 
 let pinned: readonly string[] = loadPinned();
 const pinListeners = new Set<() => void>();
+
+function loadEffort(): ModelEffort {
+  try {
+    const raw = localStorage.getItem(EFFORT_KEY);
+    return isModelEffort(raw) ? raw : 'high';
+  } catch {
+    return 'high';
+  }
+}
+
+let effort: ModelEffort = loadEffort();
+const effortListeners = new Set<() => void>();
+
+function emitEffort(): void {
+  for (const listener of effortListeners) listener();
+}
+
+function subscribeEffort(listener: () => void): () => void {
+  effortListeners.add(listener);
+  return () => {
+    effortListeners.delete(listener);
+  };
+}
+
+const getEffortSnapshot = (): ModelEffort => effort;
 
 function emitStatus(): void {
   for (const listener of listeners) listener();
@@ -144,4 +170,20 @@ export function isModelPinned(
   list: readonly string[] = pinned,
 ): boolean {
   return list.includes(modelSelectionKey(selection));
+}
+
+/** Current reasoning effort stop (`minimal` .. `max`), persisted locally. */
+export function useAiEffort(): ModelEffort {
+  return useSyncExternalStore(subscribeEffort, getEffortSnapshot, getEffortSnapshot);
+}
+
+export function setAiEffort(next: ModelEffort): void {
+  if (effort === next) return;
+  effort = next;
+  try {
+    localStorage.setItem(EFFORT_KEY, next);
+  } catch {
+    /* ignore storage quota or private mode */
+  }
+  emitEffort();
 }
