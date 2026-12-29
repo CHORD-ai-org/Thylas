@@ -70,6 +70,20 @@ export function MiniMemoryVisual() {
   );
 }
 
+export function MiniInboxVisual() {
+  return (
+    <svg width="112" height="54" viewBox="0 0 112 54" fill="none" aria-hidden>
+      <rect x="4" y="4" width="38" height="46" rx="5" stroke="var(--pv-ink)" strokeOpacity="0.24" strokeWidth="1.1" />
+      <rect x="10" y="12" width="26" height="8" rx="2.5" fill="var(--pv-ink)" opacity="0.22" />
+      <rect x="10" y="24" width="22" height="5" rx="2" fill="var(--pv-ink)" opacity="0.12" />
+      <rect x="10" y="33" width="24" height="5" rx="2" fill="var(--pv-ink)" opacity="0.12" />
+      <rect x="48" y="4" width="60" height="46" rx="5" stroke="var(--pv-ink)" strokeOpacity="0.18" strokeWidth="1.1" />
+      <circle cx="61" cy="17" r="4.5" fill="var(--pv-ink)" opacity="0.72" />
+      <rect x="56" y="27" width="42" height="16" rx="3.5" fill="var(--pv-ink)" opacity="0.1" />
+    </svg>
+  );
+}
+
 export function MiniLevelDiagram({ level }: { level: 'L1' | 'L23' | 'L4' | 'L5' }) {
   if (level === 'L1') {
     return (

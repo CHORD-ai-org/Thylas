@@ -1,6 +1,7 @@
 import {
   IconBranch,
   IconLayers,
+  IconNote,
   IconSparkle,
   IconSwap,
 } from '../../components/icons';
@@ -8,6 +9,7 @@ import { routes } from '../../lib/routes';
 import {
   MiniComponentVisual,
   MiniCotVisual,
+  MiniInboxVisual,
   MiniMemoryVisual,
   MiniMoveUpVisual,
 } from './craft/MiniVisuals';
@@ -17,6 +19,8 @@ import s from './preview.module.css';
 
 function renderIcon(visual: PreviewEntry['visual']) {
   switch (visual) {
+    case 'inbox':
+      return <IconNote size={16} />;
     case 'cot':
       return <IconSparkle size={16} />;
     case 'moveup':
@@ -30,6 +34,8 @@ function renderIcon(visual: PreviewEntry['visual']) {
 
 function renderVisual(visual: PreviewEntry['visual']) {
   switch (visual) {
+    case 'inbox':
+      return <MiniInboxVisual />;
     case 'cot':
       return <MiniCotVisual />;
     case 'moveup':

@@ -4,10 +4,18 @@ export type PreviewEntry = {
   subtitle: string;
   status: 'live' | 'planned';
   updated: string;
-  visual: 'cot' | 'moveup' | 'component' | 'memory';
+  visual: 'cot' | 'moveup' | 'inbox' | 'component' | 'memory';
 };
 
 export const PREVIEW_ENTRIES: PreviewEntry[] = [
+  {
+    slug: 'inbox',
+    title: 'Inbox',
+    subtitle: 'Split-pane queue for official, coworker, crew, people, and external alerts.',
+    status: 'live',
+    updated: '2026-12-29',
+    visual: 'inbox',
+  },
   {
     slug: 'coworkercot',
     title: 'Coworker CoT',
