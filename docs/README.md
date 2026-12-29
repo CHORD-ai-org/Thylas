@@ -94,7 +94,7 @@ Four states. A decision may move up (proposed → confirmed) but never silently.
 | # | Decision | Source |
 | --- | --- | --- |
 | D1 | Thylas is the application layer. WAM owns intent, planning, and execution; Thylas never reimplements them | `design/…plan.md` §1.2; `AGENT.md` §2.3 |
-| D2 | Five sidebar areas: Overview, Recently, Workspace, Notes, Account. No sixth | `design/…plan.md` §4.2 |
+| D2 | Five sidebar areas: Overview, Recently, Workspace, Notes, Account. *(Amended 2026-12-29 by user directive: **Inbox** added to Global rail beneath Overview for 5-channel async triage — official, coworker, coworkers, human, external)* | `design/…plan.md` §4.2 · 2026-12-29 directive |
 | D3 | Visual direction is Quiet Computationalism; the palette and type ramps in `design/tokens.css` are the source | `design/…plan.md` §3 |
 | D4 | One object, one scope. Cross-object relationships are references by id, never copies | `design/…plan.md` §4.1 |
 | D5 | Tabs are context-scoped and typed; room tabs pinned and not closable; object tabs closable. One strip per context | `design/…plan.md` §7.1–7.2 |
@@ -170,3 +170,4 @@ and a database. Those two rows are updated in place rather than deleted.
 | 2026-12-23 | Added `development/chat/MVP-DESIGN.md` (Conversation MVP architecture, Project-shared Threads + `@thread`, byte-exact context assembly, `/api/space-overview`, reserved `stages`/`evaluationHooks` seams) and indexed in §1 |
 | 2026-12-26 | Added `development/user-connect/CONNECTOR-FOUNDATION.md` (Live OAuth 2.0 + PKCE + AES-256-GCM connector foundation, Google Calendar read-only MVP completion report, and generalization playbook), updated `development/user-connect/MOCKED-AND-FUTURE.md`, and indexed in §1 |
 | 2026-12-26 | Created `docs/new-era/` hub consolidating all 12-22 ~ 12-26 plans (`00-work-agent-system-and-move-up.md`, `chat-mvp/`, `coworkers/`, `connectors/`, `ui-ux/`) and updated all cross-links |
+| 2026-12-29 | Added global sidebar **Inbox** (`/inbox`, `/inbox/:itemId`) for 5-channel asynchronous triage (`official` / `coworker` / `coworkers` / `human` / `external`), amending D2; added `/preview` Linear-grade UI prototype sandbox (`/preview/coworkercot`, `/preview/moveup`, `/preview/inbox`) |

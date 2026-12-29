@@ -415,3 +415,10 @@ export const IconFileWrite = ({ size = 16 }: Props) => (
     <path d="M11.8 8.8 13.4 10.4 9.8 14H8.2v-1.6Z" />
   </svg>
 );
+
+export const IconInbox = ({ size = 16 }: Props) => (
+  <svg {...base(size)} aria-hidden>
+    <path d="M2.6 9.4 4.2 3.2h7.6l1.6 6.2v3.4H2.6Z" />
+    <path d="M2.6 9.4h3.1l1.1 1.6h2.4l1.1-1.6h3.1" />
+  </svg>
+);

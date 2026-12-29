@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { routes } from '../lib/routes';
 import { landingPath, useUser } from '../state/user';
 import { Overview } from '../pages/Overview';
+import { InboxPage } from '../pages/inbox/InboxPage';
 import { WorkspaceHomePage } from '../pages/WorkspaceHome';
 import { Recently } from '../pages/Recently';
 import { FilesPage, FileDetailPage } from '../pages/Files';
@@ -50,6 +51,8 @@ function LandingRedirect() {
 export const routerChildren = [
   { index: true, element: <LandingRedirect /> },
   { path: 'overview', element: <Overview /> },
+  { path: 'inbox', element: <InboxPage /> },
+  { path: 'inbox/:itemId', element: <InboxPage /> },
   { path: 'recently', element: <Recently /> },
   { path: 'w/:wsId', element: <WorkspaceHomePage /> },
   { path: 'w/:wsId/projects', element: <ProjectsPage /> },

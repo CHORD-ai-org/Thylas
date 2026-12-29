@@ -7,6 +7,7 @@ import { useWorkspaces } from '../state/workspaces';
 import { useApp } from '../state/app';
 import { newConversation, openConversation, setDock, useChat } from '../state/chat';
 import { coworkersView, useCoworkers } from '../state/coworkers';
+import { allInboxItems, statusOfItem, unreadInboxCount, useInbox } from '../state/inbox';
 import { CoworkerAvatar } from '../components/CoworkerAvatar';
 import { Kbd } from '../components/ui';
 import s from './palette.module.css';
@@ -21,9 +22,10 @@ type Command = {
 };
 
 export function CommandPalette() {
-  const { paletteOpen, closePalette, togglePanel, toggleRail } = useApp();
+  const { paletteOpen, closePalette, togglePanel, toggleRail, railAutoCollapse, toggleRailAutoCollapse } = useApp();
   const spaces = useWorkspaces();
   const chat = useChat();
+  const inbox = useInbox();
   useCoworkers();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -59,6 +61,16 @@ export function CommandPalette() {
         run: () => setDock(!chat.dock.open),
       },
       { id: 'go-overview', label: 'Overview', group: 'Go', run: () => navigate(routes.overview()) },
+      {
+        id: 'go-inbox',
+        label: 'Inbox',
+        group: 'Go',
+        hint: (() => {
+          const n = unreadInboxCount(inbox);
+          return n > 0 ? `${n} unread · G I` : 'G I';
+        })(),
+        run: () => navigate(routes.inbox()),
+      },
       { id: 'go-recently', label: 'Recently', group: 'Go', run: () => navigate(routes.recently()) },
       { id: 'go-chat', label: 'Chat', group: 'Go', run: () => navigate(routes.chat()) },
       { id: 'go-coworkers', label: 'Coworkers', group: 'Go', run: () => navigate(routes.coworkers()) },
@@ -70,6 +82,16 @@ export function CommandPalette() {
       { id: 'go-settings', label: 'Settings', group: 'Go', hint: 'Ctrl ,', run: () => navigate(routes.settings()) },
       { id: 'go-login', label: 'Sign in', group: 'Go', run: () => navigate(routes.login()) },
     ];
+
+    for (const item of allInboxItems(inbox).filter((i) => statusOfItem(i, inbox) === 'unread').slice(0, 4)) {
+      list.push({
+        id: `inbox-${item.id}`,
+        label: `${item.title} — ${item.preview}`,
+        group: 'Inbox',
+        hint: item.channel,
+        run: () => navigate(routes.inboxItem(item.id)),
+      });
+    }
 
     for (const cw of coworkersView().slice(0, 8)) {
       list.push({
@@ -125,11 +147,18 @@ export function CommandPalette() {
       { id: 'theme-warm', label: 'Theme: warm paper', group: 'Appearance', run: () => setPref('theme', 'warm') },
       { id: 'theme-light', label: 'Theme: white', group: 'Appearance', run: () => setPref('theme', 'light') },
       { id: 'view-panel', label: 'Toggle context panel', group: 'View', hint: '⌘\\', run: togglePanel },
-      { id: 'view-rail', label: 'Toggle sidebar', group: 'View', run: toggleRail },
+      { id: 'view-rail', label: 'Toggle sidebar', group: 'View', hint: 'Ctrl B', run: toggleRail },
+      {
+        id: 'view-rail-auto',
+        label: railAutoCollapse ? 'Sidebar: Pin open' : 'Sidebar: Enable auto-collapse',
+        group: 'View',
+        hint: railAutoCollapse ? 'on' : 'hover peek',
+        run: toggleRailAutoCollapse,
+      },
     );
 
     return list;
-  }, [navigate, togglePanel, toggleRail, spaces, chat.conversations, chat.dock.open]);
+  }, [navigate, togglePanel, toggleRail, railAutoCollapse, toggleRailAutoCollapse, spaces, chat.conversations, chat.dock.open, inbox]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -7,6 +7,8 @@ export const routes = {
      dock. It ends by entering the shell at the overview. */
   onboarding: () => '/onboarding',
   overview: () => '/overview',
+  inbox: () => '/inbox',
+  inboxItem: (itemId: Id) => `/inbox/${itemId}`,
   recently: () => '/recently',
   workspace: (wsId: Id) => `/w/${wsId}`,
   projects: (wsId: Id) => `/w/${wsId}/projects`,

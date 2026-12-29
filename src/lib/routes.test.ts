@@ -19,6 +19,8 @@ describe('routes', () => {
     expect(routes.login()).toBe('/login');
     expect(routes.onboarding()).toBe('/onboarding');
     expect(routes.overview()).toBe('/overview');
+    expect(routes.inbox()).toBe('/inbox');
+    expect(routes.inboxItem('ib-1')).toBe('/inbox/ib-1');
     expect(routes.recently()).toBe('/recently');
     expect(routes.notes()).toBe('/notes');
     expect(routes.note('n-1')).toBe('/notes/n-1');
@@ -71,6 +73,8 @@ describe('routes', () => {
       routes.connectApp('app-1'),
       routes.preview(),
       routes.previewItem('coworkercot'),
+      routes.inbox(),
+      routes.inboxItem('ib-1'),
     ];
     for (const path of all) expect(path).not.toMatch(/\/\//);
   });

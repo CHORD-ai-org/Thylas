@@ -12,20 +12,9 @@ function ThylasEmblem({ size }: { size: number }) {
     >
       <svg width={size} height={size} viewBox="0 0 40 40" fill="none">
         <circle cx="20" cy="20" r="19" fill="var(--pv-ink)" />
-        <line x1="7" y1="21" x2="21" y2="35" stroke="var(--pv-ground)" strokeWidth="2.4" />
-        <line x1="11" y1="16" x2="26" y2="31" stroke="var(--pv-ground)" strokeWidth="2.4" />
-        <line x1="16" y1="12" x2="31" y2="27" stroke="var(--pv-ground)" strokeWidth="2.4" />
-        <text
-          x="21.5"
-          y="23"
-          textAnchor="middle"
-          fill="var(--pv-ground)"
-          fontSize="16"
-          fontWeight="600"
-          fontFamily="var(--ui)"
-        >
-          τ
-        </text>
+        <line x1="6" y1="22" x2="18" y2="34" stroke="var(--pv-ground)" strokeWidth="2.3" />
+        <line x1="9" y1="16" x2="24" y2="31" stroke="var(--pv-ground)" strokeWidth="2.3" />
+        <line x1="14" y1="11" x2="29" y2="26" stroke="var(--pv-ground)" strokeWidth="2.3" />
       </svg>
     </span>
   );
