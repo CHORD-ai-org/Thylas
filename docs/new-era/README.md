@@ -9,7 +9,7 @@
 | 轨道 | 核心文档 | 当前状态 | 关键产出 / 下一步 |
 | --- | --- | --- | --- |
 | **0 · 总纲与 Move UP** | [`00-work-agent-system-and-move-up.md`](00-work-agent-system-and-move-up.md) | 🟡 **收敛中（v0.1）** | 六元素 Work Agent System + Purpose 内化 + `Work Persistence × Work Openness` + **Move UP 五级升维机制**；下一步用 2 个难样本做逆向推导 |
-| **0.5 · Line 1：Component–Bus–Aggregate** | [`architecture/01-component-bus-aggregate.md`](architecture/01-component-bus-aggregate.md)<br>[`architecture/02-component-spec.md`](architecture/02-component-spec.md)<br>[`architecture/03-bus-spec.md`](architecture/03-bus-spec.md) | 🟢 **Component + Bus v1.0 已封板 · 待 Aggregate** | 三元总纲 + **Component v1.0**（5 原语、`ifNoneMatch`、客观 `EffectProfile`+`InverseHandle`、5 内置组件 + MCP 桥接）+ **Bus v1.0**（三通道、三层权限交集、四态治理引擎+`ScopedLease` 彻底解耦审批、Undo Ledger、事件五护栏与环路熔断） |
+| **0.5 · Line 1：Component–Bus–Aggregate** | [`architecture/01-component-bus-aggregate.md`](architecture/01-component-bus-aggregate.md)<br>[`architecture/02-component-spec.md`](architecture/02-component-spec.md)<br>[`architecture/03-bus-spec.md`](architecture/03-bus-spec.md)<br>[`architecture/04-aggregate-spec.md`](architecture/04-aggregate-spec.md) | ✅ **Line 1 全线设计封板（v1.0）** | 四篇完整闭环：`Component v1.0`（5 原语、`ifNoneMatch`、客观 `EffectProfile`、5 组件 + MCP）+ `Bus v1.0`（三通道、四态治理 + `ScopedLease`、Undo、五护栏）+ `Aggregate v1.0`（原地 Move UP 装配、优雅降级、Saga 门面、**完整收编 12.28 Work Model**），共 26 条不变量验收红线 |
 | **0.6 · Line 2：Coworker Memory** | [`coworkers/01-memory-survey-mining.md`](coworkers/01-memory-survey-mining.md) | 🟢 **Checkpoint 1 已锁定存档** | 已锁定 4 项核心决策（双轨 Procedural、Constraint/Feedback 双区、Component 版本锚定、一期本地混合检索），暂存待切回启动 Stage 2 |
 | **1 · 对话系统 MVP** | [`chat-mvp/MVP-BOUNDARY-SPEC.md`](chat-mvp/MVP-BOUNDARY-SPEC.md)<br>[`chat-mvp/MVP-DESIGN.md`](chat-mvp/MVP-DESIGN.md)<br>[`chat-mvp/plans/INDEX.md`](chat-mvp/plans/INDEX.md) | 🟠 **M1 界面完成，M2 待编码** | M1 视觉已达标；M2-1 ~ M2-4（契约/字节级上下文组装/SpaceOverview/三组消融与 G1 检查点）与 M3 已拆成可执行子计划 |
 | **2 · Coworker 系统 v2.0** | [`coworkers/SYSTEM-DESIGN.md`](coworkers/SYSTEM-DESIGN.md)<br>[`coworkers/DETAIL-UI-DESIGN.md`](coworkers/DETAIL-UI-DESIGN.md)<br>[`coworkers/AVATAR-VISUAL-SYSTEM.md`](coworkers/AVATAR-VISUAL-SYSTEM.md) | 🟢 **设计 100% · UI/头像已落地 · 运行时待建** | Living Desk + 3 镜头 UI、双层头像生成管线（v3.0）已上线验收；v2.0 后台运行时 / 记忆 / 真实组件操作层待排期 |
@@ -27,7 +27,8 @@ docs/new-era/
 ├── architecture/                             ← Line 1：Thylas 基础构成与能力组织架构
 │   ├── 01-component-bus-aggregate.md         ← Component – Bus – Aggregate 架构总纲（Phase 1）
 │   ├── 02-component-spec.md                  ← Component 统一设计规范 v1.0（单单元权威实现蓝图）
-│   └── 03-bus-spec.md                        ← Bus 统一设计规范 v1.0（三通道 · 四态治理引擎 · Undo · 防失控护栏）
+│   ├── 03-bus-spec.md                        ← Bus 统一设计规范 v1.0（三通道 · 四态治理引擎 · Undo · 防失控护栏）
+│   └── 04-aggregate-spec.md                  ← Aggregate 统一设计规范 v1.0（动态装配 · Work Model 映射 · 优雅降级）
 ├── chat-mvp/                                 ← 对话系统 MVP 边界、架构与 M1–M3 执行计划
 │   ├── MVP-BOUNDARY-SPEC.md
 │   ├── MVP-DESIGN.md

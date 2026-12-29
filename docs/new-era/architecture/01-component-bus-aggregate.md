@@ -191,6 +191,8 @@ sequenceDiagram
 
 ### 2.3 Aggregate（集合体）：围绕工作目的的可组合工作单元
 
+> **权威规范指针**：本节为三元架构视角下的高层概览；关于 Aggregate 的完整协议（模板/实例分离、六要素、DAG 嵌套、原地 `attachMember/detachMember` 承接 Move UP/Down、Required/Optional 组合健康降级、Facade 保守效应聚合与 Saga 回滚、**以及 12.28《Thylas Work Model》完整映射**），均以 **[`04-aggregate-spec.md`](04-aggregate-spec.md)（v1.0 统一设计规范）** 为唯一权威口径。
+
 单个 Component 往往只具备原子能力（如“读写一个 JSON”、“列出日历”、“管理一条对话”）。真正承载复杂工作形态的，是多个 Component 通过 Bus 连接关系组织而成的 **`Aggregate`（集合体）**。
 
 #### 2.3.1 Aggregate 的定义与五个要素
