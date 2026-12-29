@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { routes } from '../lib/routes';
-import { processesIn } from '../data/selectors';
+import { getFile, processesIn, recent } from '../data/selectors';
 import { USER } from '../data/mock';
 import {
   MAX_WORKSPACE_NAME,
@@ -14,11 +14,14 @@ import {
   workspaceAccentOf,
 } from '../state/workspaces';
 import { pushToast } from '../state/toast';
+import { useChat } from '../state/chat';
 import { useCompute } from '../state/compute';
+import { coworkersView, useCoworkers } from '../state/coworkers';
 import { unreadInboxCount, useInbox } from '../state/inbox';
 import { displayNameOf, useUser } from '../state/user';
-import type { Workspace, WorkspaceAccent } from '../data/types';
+import type { FileKind, RunState, Workspace, WorkspaceAccent } from '../data/types';
 import { useApp } from '../state/app';
+import { RecentGlyph, type RecentGlyphKind } from '../components/RecentGlyph';
 import { IconButton, Tooltip } from '../components/ui';
 import {
   IconAccount,
@@ -38,7 +41,6 @@ import {
   IconOverview,
   IconPencil,
   IconRail,
-  IconRecently,
   IconSearch,
   IconSettings,
   IconSkill,
@@ -112,20 +114,53 @@ export type RailMoreEntry = {
   match: (pathname: string) => boolean;
 };
 
+type QuickRecentRow = {
+  key: string;
+  label: string;
+  route: string;
+  kind: RecentGlyphKind;
+  fileKind?: FileKind;
+  state?: RunState;
+  coworkerId?: string;
+  fresh: boolean;
+};
+
+function inferRecentFileKind(id: string, label: string): FileKind {
+  const found = getFile(id)?.kind;
+  if (found) return found;
+  const ext = label.split('.').pop()?.toLowerCase();
+  if (
+    ext === 'pdf' ||
+    ext === 'csv' ||
+    ext === 'md' ||
+    ext === 'parquet' ||
+    ext === 'json' ||
+    ext === 'png' ||
+    ext === 'txt'
+  ) {
+    return ext;
+  }
+  return 'txt';
+}
+
+function isFreshWhen(when: string): boolean {
+  const low = when.toLowerCase();
+  return (
+    low.includes('now') ||
+    low.includes('m ago') ||
+    low.includes('h ago') ||
+    low === 'today' ||
+    low.includes('yesterday') ||
+    low === '1d ago'
+  );
+}
+
 /**
  * Extensible secondary navigation items hosted under Sidebar → More.
- * Append new entries here to surface additional tools without crowding the primary rail.
+ * `Recently` displays a live Notion-style quick-access list directly inside
+ * the More popover; append additional entries here as new tools are added.
  */
-const MORE_RAIL_ITEMS: readonly RailMoreEntry[] = [
-  {
-    id: 'recently',
-    label: 'Recently',
-    description: 'Recent files, notes & runs',
-    path: routes.recently(),
-    icon: <IconRecently size={15} />,
-    match: (pathname) => pathname === routes.recently(),
-  },
-];
+const MORE_EXTRA_ITEMS: readonly RailMoreEntry[] = [];
 
 function RailMore({
   collapsed,
@@ -137,24 +172,63 @@ function RailMore({
   onOpenChange?: (open: boolean) => void;
 }) {
   const navigate = useNavigate();
+  const chat = useChat();
+  useCoworkers();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
 
-  const activeItem = MORE_RAIL_ITEMS.find((item) => item.match(pathname)) ?? null;
+  const isRecentlyRoute = pathname === routes.recently();
+  const activeExtra = MORE_EXTRA_ITEMS.find((item) => item.match(pathname)) ?? null;
+  const activeLabel = isRecentlyRoute ? 'Recently' : (activeExtra?.label ?? null);
+
+  /* Live recent list (threads + workspace items + coworkers), capped to 8 calm rows. */
+  const quickRecent: QuickRecentRow[] = [];
+  for (const conv of chat.conversations.filter((c) => !c.archivedAt).slice(0, 2)) {
+    quickRecent.push({
+      key: `thread-${conv.id}`,
+      label: conv.title || 'Untitled thread',
+      route: routes.chatConversation(conv.id),
+      kind: 'thread',
+      fresh: true,
+    });
+  }
+  for (const item of recent().slice(0, 7)) {
+    quickRecent.push({
+      key: `${item.kind}-${item.id}`,
+      label: item.label,
+      route: item.route,
+      kind: item.kind,
+      fileKind: item.kind === 'file' ? inferRecentFileKind(item.id, item.label) : undefined,
+      state: item.state,
+      fresh: isFreshWhen(item.when),
+    });
+  }
+  for (const cw of coworkersView().slice(0, 2)) {
+    if (quickRecent.length >= 8) break;
+    quickRecent.push({
+      key: `coworker-${cw.id}`,
+      label: cw.name,
+      route: routes.coworker(cw.id),
+      kind: 'coworker',
+      coworkerId: cw.id,
+      fresh: false,
+    });
+  }
+  const visibleRecent = quickRecent.slice(0, 8);
 
   const updatePos = useCallback(() => {
     const el = btnRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const railRight = el.closest('aside')?.getBoundingClientRect().right ?? rect.right;
-    const menuWidth = 236;
-    const estHeight = 46 + MORE_RAIL_ITEMS.length * 46;
+    const menuWidth = 264;
+    const estHeight = 56 + visibleRecent.length * 36 + MORE_EXTRA_ITEMS.length * 42;
     const left = Math.min(railRight + 8, window.innerWidth - menuWidth - 12);
-    const top = Math.min(rect.top - 6, window.innerHeight - estHeight - 12);
+    const top = Math.min(rect.top - 10, window.innerHeight - estHeight - 12);
     setPos({ top: Math.max(12, top), left: Math.max(12, left) });
-  }, []);
+  }, [visibleRecent.length]);
 
   useEffect(() => {
     onOpenChange?.(open);
@@ -220,20 +294,20 @@ function RailMore({
     }
   };
 
-  const tooltip = activeItem ? `More · ${activeItem.label}` : 'More';
+  const tooltip = activeLabel ? `More · ${activeLabel}` : 'More';
 
   const trigger = (
     <button
       ref={btnRef}
       type="button"
-      className={[s.railItem, activeItem || open ? s.railActive : ''].join(' ').trim()}
+      className={[s.railItem, activeLabel || open ? s.railActive : ''].join(' ').trim()}
       data-rail-item="/more"
       data-rail-more
       onClick={toggle}
       aria-haspopup="menu"
       aria-expanded={open}
       aria-label={collapsed ? tooltip : undefined}
-      aria-current={activeItem ? 'page' : undefined}
+      aria-current={activeLabel ? 'page' : undefined}
     >
       <span className={s.railIcon}>
         <IconMore />
@@ -241,7 +315,7 @@ function RailMore({
       {collapsed ? null : <span className={s.railLabel}>More</span>}
       {collapsed ? null : (
         <span className={s.railMoreTrail}>
-          {activeItem ? <span className={s.railMoreCurrent}>{activeItem.label}</span> : null}
+          {activeLabel ? <span className={s.railMoreCurrent}>{activeLabel}</span> : null}
           <span className={s.railMoreChevron} data-open={open || undefined} aria-hidden>
             <IconChevron size={11} dir="right" />
           </span>
@@ -270,37 +344,105 @@ function RailMore({
               style={{ top: pos.top, left: pos.left }}
               onKeyDown={onMenuKeyDown}
             >
-              <div className={s.railMoreHead}>More</div>
-              <div className={s.railMoreList}>
-                {MORE_RAIL_ITEMS.map((item) => {
-                  const isCurrent = item.match(pathname);
+              {/* Notion-style "Recently" live quick list */}
+              <div className={s.railRecentHead}>
+                <span className={s.railRecentEyebrow}>Recently</span>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={[
+                    s.railRecentAllBtn,
+                    isRecentlyRoute ? s.railRecentAllBtnActive : '',
+                  ]
+                    .join(' ')
+                    .trim()}
+                  data-rail-more-item="recently"
+                  aria-current={isRecentlyRoute ? 'page' : undefined}
+                  onClick={() => {
+                    close();
+                    navigate(routes.recently());
+                  }}
+                >
+                  <span>All</span>
+                  <IconChevron size={10} dir="right" />
+                </button>
+              </div>
+
+              <div className={s.railRecentList} data-rail-recent-list>
+                {visibleRecent.map((item) => {
+                  const isCurrent = pathname === item.route;
+                  const dimmed = !item.fresh && !isCurrent;
                   return (
                     <button
-                      key={item.id}
+                      key={item.key}
                       type="button"
                       role="menuitem"
-                      className={[s.railMoreRow, isCurrent ? s.railMoreRowActive : ''].join(' ').trim()}
-                      data-rail-more-item={item.id}
+                      className={[
+                        s.railRecentRow,
+                        isCurrent ? s.railRecentRowActive : '',
+                        dimmed ? s.railRecentRowDim : '',
+                      ]
+                        .join(' ')
+                        .trim()}
+                      data-rail-recent-row={item.key}
                       aria-current={isCurrent ? 'page' : undefined}
                       onClick={() => {
                         close();
-                        navigate(item.path);
+                        navigate(item.route);
                       }}
                     >
-                      <span className={s.railMoreIcon}>{item.icon}</span>
-                      <span className={s.railMoreCopy}>
-                        <span className={s.railMoreTitle}>{item.label}</span>
-                        <span className={s.railMoreDesc}>{item.description}</span>
-                      </span>
-                      {isCurrent ? (
-                        <span className={s.railMoreCheck} aria-hidden>
-                          <IconCheck size={12} />
-                        </span>
-                      ) : null}
+                      <RecentGlyph
+                        kind={item.kind}
+                        fileKind={item.fileKind}
+                        state={item.state}
+                        coworkerId={item.coworkerId}
+                        size={18}
+                        dimmed={dimmed}
+                      />
+                      <span className={s.railRecentTitle}>{item.label}</span>
                     </button>
                   );
                 })}
               </div>
+
+              {/* Extensible slot for additional More items */}
+              {MORE_EXTRA_ITEMS.length > 0 ? (
+                <>
+                  <div className={s.wsMenuDivider} />
+                  <div className={s.railMoreList}>
+                    {MORE_EXTRA_ITEMS.map((item) => {
+                      const isCurrent = item.match(pathname);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="menuitem"
+                          className={[s.railMoreRow, isCurrent ? s.railMoreRowActive : '']
+                            .join(' ')
+                            .trim()}
+                          data-rail-more-item={item.id}
+                          aria-current={isCurrent ? 'page' : undefined}
+                          onClick={() => {
+                            close();
+                            navigate(item.path);
+                          }}
+                        >
+                          <span className={s.railMoreIcon}>{item.icon}</span>
+                          <span className={s.railMoreCopy}>
+                            <span className={s.railMoreTitle}>{item.label}</span>
+                            <span className={s.railMoreDesc}>{item.description}</span>
+                          </span>
+                          {isCurrent ? (
+                            <span className={s.railMoreCheck} aria-hidden>
+                              <IconCheck size={12} />
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : null}
             </div>,
             document.body,
           )

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconBoards, IconChat } from '../components/icons';
-import { CoworkerAvatar } from '../components/CoworkerAvatar';
-import { Chip, EmptyState, Kbd, SectionLabel, StatusDot, TypeGlyph, NoteGlyph, ProcessGlyph } from '../components/ui';
+import { RecentGlyph } from '../components/RecentGlyph';
+import { EmptyState, Kbd, StatusDot } from '../components/ui';
 import { getFile, getWorkspace, recent, STATE_LABEL, STATE_TONE } from '../data/selectors';
 import type { FileKind, RecentKind, RunState } from '../data/types';
 import { routes } from '../lib/routes';
@@ -72,25 +71,8 @@ function relativeTime(epochMs: number): { when: string; bucket: BucketId } {
   return { when: `${diffDay}d ago`, bucket: 'Earlier' };
 }
 
-function glyph(item: UnifiedRecent) {
-  if (item.kind === 'coworker' && item.coworkerId) {
-    return <CoworkerAvatar id={item.coworkerId} size={20} />;
-  }
-  if (item.kind === 'thread') {
-    return (
-      <span className={s.boardGlyph}>
-        <IconChat size={11} />
-      </span>
-    );
-  }
-  if (item.kind === 'file') return <TypeGlyph kind={item.fileKind ?? 'txt'} />;
-  if (item.kind === 'note') return <NoteGlyph />;
-  if (item.kind === 'process') return <ProcessGlyph />;
-  return (
-    <span className={s.boardGlyph}>
-      <IconBoards size={11} />
-    </span>
-  );
+function isFreshBucket(bucket: BucketId): boolean {
+  return bucket === 'Today' || bucket === 'Yesterday';
 }
 
 export function Recently() {
@@ -246,40 +228,60 @@ export function Recently() {
         />
       ) : (
         <div className={s.buckets}>
-          {grouped.map(({ bucket, items }) => (
-            <section key={bucket} className={s.bucket}>
-              <SectionLabel aside={`${items.length}`}>{bucket}</SectionLabel>
-              <ul className={s.rows}>
-                {items.map((item) => {
-                  const flatIndex = flatOrder.indexOf(item);
-                  const active = flatIndex === cursor;
-                  return (
-                    <li key={item.key}>
-                      <button
-                        type="button"
-                        className={[s.row, active ? s.rowCursor : ''].join(' ').trim()}
-                        onMouseEnter={() => setCursor(flatIndex)}
-                        onClick={() => navigate(item.route)}
-                      >
-                        <span className={s.glyph}>{glyph(item)}</span>
-                        <span className={s.label}>{item.label}</span>
-                        <span className={s.meta}>{item.meta}</span>
-                        {item.state ? (
-                          <Chip tone={STATE_TONE[item.state]}>
-                            <StatusDot tone={STATE_TONE[item.state]} /> {STATE_LABEL[item.state]}
-                          </Chip>
-                        ) : null}
-                        <span className={s.when}>{item.when}</span>
-                        <span className={s.openCue} aria-hidden>
-                          ↗
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+          {grouped.map(({ bucket, items }) => {
+            const fresh = isFreshBucket(bucket);
+            return (
+              <section key={bucket} className={s.bucket}>
+                <div className={s.bucketHead}>
+                  <span className={s.bucketTitle}>{bucket}</span>
+                  <span className={s.bucketCount}>{items.length}</span>
+                </div>
+                <ul className={s.rows}>
+                  {items.map((item) => {
+                    const flatIndex = flatOrder.indexOf(item);
+                    const active = flatIndex === cursor;
+                    const dimmed = !fresh && !active;
+                    return (
+                      <li key={item.key}>
+                        <button
+                          type="button"
+                          className={[
+                            s.row,
+                            active ? s.rowCursor : '',
+                            dimmed ? s.rowDimmed : '',
+                          ]
+                            .join(' ')
+                            .trim()}
+                          onMouseEnter={() => setCursor(flatIndex)}
+                          onClick={() => navigate(item.route)}
+                        >
+                          <span className={s.glyph}>
+                            <RecentGlyph
+                              kind={item.kind}
+                              fileKind={item.fileKind}
+                              state={item.state}
+                              coworkerId={item.coworkerId}
+                              size={19}
+                              dimmed={dimmed}
+                            />
+                          </span>
+                          <span className={s.label}>{item.label}</span>
+                          {item.state ? (
+                            <span className={s.stateInline} data-tone={STATE_TONE[item.state]}>
+                              <StatusDot tone={STATE_TONE[item.state]} />
+                              <span>{STATE_LABEL[item.state]}</span>
+                            </span>
+                          ) : null}
+                          <span className={s.meta}>{item.meta}</span>
+                          <span className={s.when}>{item.when}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       )}
 

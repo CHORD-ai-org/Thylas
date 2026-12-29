@@ -28,7 +28,8 @@ docs/new-era/
 │   ├── 01-component-bus-aggregate.md         ← Component – Bus – Aggregate 架构总纲（Phase 1）
 │   ├── 02-component-spec.md                  ← Component 统一设计规范 v1.0（单单元权威实现蓝图）
 │   ├── 03-bus-spec.md                        ← Bus 统一设计规范 v1.0（三通道 · 四态治理引擎 · Undo · 防失控护栏）
-│   └── 04-aggregate-spec.md                  ← Aggregate 统一设计规范 v1.0（动态装配 · Work Model 映射 · 优雅降级）
+│   ├── 04-aggregate-spec.md                  ← Aggregate 统一设计规范 v1.0（动态装配 · Work Model 映射 · 优雅降级）
+│   └── 05-line1-kernel-plan.md               ← Line 1 最小可运行内核（W1 → W4）执行计划与验收看板
 ├── chat-mvp/                                 ← 对话系统 MVP 边界、架构与 M1–M3 执行计划
 │   ├── MVP-BOUNDARY-SPEC.md
 │   ├── MVP-DESIGN.md

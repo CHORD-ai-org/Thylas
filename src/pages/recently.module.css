@@ -1,3 +1,8 @@
+/* ============================================================
+   Recently — Notion-grade borderless quiet list with expressive
+   18-19px object glyphs and natural recency brightness rhythm.
+   ============================================================ */
+
 .head {
   display: flex;
   align-items: flex-end;
@@ -14,7 +19,7 @@
 .sub {
   margin-top: 6px;
   font: var(--t-ui);
-  color: var(--ink-2);
+  color: var(--ink-3);
   max-width: 56ch;
 }
 
@@ -25,12 +30,12 @@
 }
 
 .search {
-  width: 220px;
+  width: 224px;
   height: 32px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg-surface);
-  box-shadow: var(--card-rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
   font: var(--t-ui);
   color: var(--ink);
   transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
@@ -42,144 +47,195 @@
 
 .search:focus {
   background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 0 var(--rim-top);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: var(--s6) 0 var(--s5);
+  gap: 4px;
+  margin: var(--s6) 0 var(--s6);
 }
 
 .filter {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
   font: var(--t-ui);
-  color: var(--ink-2);
+  font-size: 13px;
+  color: var(--ink-3);
   transition:
     background var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
+    color var(--dur-fast) var(--ease);
 }
 
 .filter:hover {
   background: var(--tint-hover);
-  color: var(--ink);
+  color: var(--ink-2);
 }
 
 .filterOn {
   background: var(--bg-elevated);
-  box-shadow: var(--card-rim-hover);
   color: var(--ink);
   font-weight: 500;
 }
 
-.filter:active {
-  background: var(--tint-sel);
-  color: var(--ink);
-}
-
 .filterCount {
   font: var(--t-mono-s);
+  font-size: 11px;
   color: var(--ink-3);
 }
 
 .buckets {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 26px;
 }
 
 .bucket {
   display: flex;
   flex-direction: column;
+  gap: 6px;
 }
 
-.rows li {
-  border-bottom: 1px solid var(--line);
+.bucketHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 10px 2px;
 }
 
-.rows li:first-child {
-  border-top: 1px solid var(--line);
+.bucketTitle {
+  font: var(--t-caption);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.bucketCount {
+  font: var(--t-mono-s);
+  font-size: 11px;
+  color: var(--ink-3);
+  opacity: 0.7;
+}
+
+/* Pure borderless rows — zero divider lines between items */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .row {
   composes: focusInside from '../styles/grammar.module.css';
-  composes: rowState from '../styles/grammar.module.css';
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  height: 46px;
-  padding: 0 12px;
-  border-radius: 10px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
 
+.row:hover,
 .rowCursor {
   background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.rowDimmed {
+  color: var(--ink-2);
+}
+
+.rowDimmed:hover,
+.rowDimmed.rowCursor {
+  color: var(--ink);
 }
 
 .glyph {
-  display: inline-flex;
-  width: 22px;
-  justify-content: center;
-  align-items: center;
-  color: var(--ink-3);
-  flex: 0 0 auto;
-}
-
-.boardGlyph {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 20px;
   height: 20px;
-  border-radius: 6px;
-  background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  color: var(--ink-2);
+  flex: 0 0 auto;
 }
 
 .label {
-  font: var(--t-ui-strong);
-  color: var(--ink);
+  font: var(--t-ui);
+  font-size: 14px;
+  font-weight: 500;
+  color: inherit;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.stateInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.stateInline[data-tone='warn'] {
+  color: var(--warn);
+}
+
+.stateInline[data-tone='error'] {
+  color: var(--error);
+}
+
+.stateInline[data-tone='live'] {
+  color: var(--accent);
+}
+
 .meta {
   font: var(--t-caption);
+  font-size: 12px;
   color: var(--ink-3);
   white-space: nowrap;
-}
-
-.when {
-  margin-left: auto;
-  font: var(--t-mono-s);
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.openCue {
-  font: var(--t-mono-s);
-  color: var(--ink-3);
   opacity: 0;
   transition: opacity var(--dur-fast) var(--ease);
 }
 
-.row:hover .openCue,
-.rowCursor .openCue {
-  opacity: 0.9;
+.row:hover .meta,
+.rowCursor .meta {
+  opacity: 0.85;
+}
+
+.when {
+  margin-left: auto;
+  font: var(--t-caption);
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  opacity: 0.72;
+}
+
+.row:hover .when,
+.rowCursor .when {
+  opacity: 1;
 }
 
 .foot {
-  margin-top: var(--s6);
+  margin-top: var(--s8);
+  padding: 0 10px;
   display: flex;
   align-items: center;
   gap: 8px;
