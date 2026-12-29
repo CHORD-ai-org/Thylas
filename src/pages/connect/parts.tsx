@@ -1,27 +1,20 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { routes } from '../../lib/routes';
-import { appOf, type CatalogApp, type Integration } from '../../data/connect';
-import { customIntegrations, integrationsView } from '../../state/connect';
-import { useLiveIntegrations } from '../../state/integrations';
+import type { CatalogApp, Integration } from '../../data/connect';
+import { customIntegrations } from '../../state/connect';
 import type { LiveIntegrationStatus } from '../../lib/integrations';
 import { StatusDot } from '../../components/ui';
+import { AppBrandIcon } from './AppBrandIcon';
 import s from './connect.module.css';
 
-/* The pieces every Connect screen shares, in one file so a mark, a status word
-   or a scope badge cannot drift between five screens. */
+/* Shared Connect chrome & badges. AppMark delegates to full-color AppBrandIcon
+   so gallery shelves, detail headers, and live OAuth panels share one identity. */
 
 export function AppMark({ appId, size = 'md' }: { appId: string; size?: 'sm' | 'md' }) {
-  const app = appOf(appId);
-  const letters = (app?.name ?? '?')
-    .split(/[\s-]+/)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
   return (
-    <span className={s.appMark} data-size={size} aria-hidden title={app?.name}>
-      {letters}
+    <span className={s.brandMarkWrap} data-size={size} aria-hidden>
+      <AppBrandIcon appId={appId} size={size === 'sm' ? 24 : 40} />
     </span>
   );
 }
@@ -67,39 +60,38 @@ export function TierWord({ app }: { app: CatalogApp }) {
 }
 
 const TABS = [
-  { id: 'connected', label: 'Connected', href: routes.connect() },
+  { id: 'all', label: 'All', href: routes.connect() },
   { id: 'discover', label: 'Discover', href: routes.connectDiscover() },
-  { id: 'custom', label: 'Custom integrations', href: routes.connectCustom() },
+  { id: 'custom', label: 'Custom', href: routes.connectCustom() },
 ];
 
-export function ConnectTabs() {
-  const live = useLiveIntegrations();
-  const count = live.items.length + integrationsView().length;
+export function ConnectTabs({ trailing }: { trailing?: ReactNode }) {
   const customCount = customIntegrations().length;
 
   return (
-    <nav className={s.tabs} aria-label="Connect sections">
-      {TABS.map((tab) => (
-        <NavLink
-          key={tab.id}
-          to={tab.href}
-          end={tab.id === 'connected'}
-          className={({ isActive }) => [s.tab, isActive ? s.tabOn : ''].join(' ')}
-        >
-          {tab.label}
-          {tab.id === 'connected' ? <span className={s.tabCount}>{count}</span> : null}
-          {tab.id === 'custom' && customCount > 0 ? <span className={s.tabCount}>{customCount}</span> : null}
-        </NavLink>
-      ))}
-    </nav>
+    <div className={s.tabsBar}>
+      <nav className={s.tabs} aria-label="Connect sections">
+        {TABS.map((tab) => (
+          <NavLink
+            key={tab.id}
+            to={tab.href}
+            end={tab.id === 'all'}
+            className={({ isActive }) => [s.tab, isActive ? s.tabOn : ''].join(' ')}
+          >
+            {tab.label}
+            {tab.id === 'custom' && customCount > 0 ? (
+              <span className={s.tabCount}>{customCount}</span>
+            ) : null}
+          </NavLink>
+        ))}
+      </nav>
+      {trailing ? <div className={s.tabsTrailing}>{trailing}</div> : null}
+    </div>
   );
 }
 
 /**
- * The frame every Connect screen sits in. The subsentence is the provenance
- * mark: connections shown here are authored samples, and no authorization
- * happens anywhere in this build. A reader who finds that out by pressing
- * something has been lied to — so the sentence comes first.
+ * Quiet editorial frame for Connect detail and Custom views.
  */
 export function ConnectShell({
   children,
@@ -116,12 +108,8 @@ export function ConnectShell({
     <>
       <header className={s.head}>
         <div className={s.headText}>
-          <p className={s.eyebrow}>CHORD · Connect</p>
           <h1 className={s.title}>{title ?? 'Connect'}</h1>
-          <p className={s.sub}>
-            {sub ??
-              'External applications and what Thylas may do through them. Google Calendar supports live read-only OAuth; other catalog entries remain authored samples.'}
-          </p>
+          {sub ? <p className={s.sub}>{sub}</p> : null}
         </div>
         {actions ? <div className={s.headActions}>{actions}</div> : null}
       </header>

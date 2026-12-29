@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   CATALOG,
+  CONNECT_SHELVES,
   INTEGRATIONS,
   appOf,
   catalogByCategory,
+  catalogByShelf,
   filterCatalog,
   grantedScopes,
   integrationOf,
@@ -60,6 +62,15 @@ describe('catalog', () => {
     expect(filterCatalog(CATALOG, { query: 'zzzz', category: 'all' }, [])).toHaveLength(0);
     const groups = catalogByCategory(CATALOG);
     for (const g of groups) expect(g.apps.length).toBeGreaterThan(0);
+  });
+
+  it('groups every catalog app into a declared shelf and filters shelves by query', () => {
+    const shelves = catalogByShelf(CATALOG);
+    expect(shelves.map((s) => s.shelf.id)).toEqual(CONNECT_SHELVES.map((s) => s.id));
+    expect(shelves.reduce((sum, s) => sum + s.apps.length, 0)).toBe(CATALOG.length);
+    const gws = catalogByShelf(CATALOG, 'calendar');
+    expect(gws.length).toBe(1);
+    expect(gws[0]?.apps.map((a) => a.id)).toEqual(['app-gcal']);
   });
 });
 

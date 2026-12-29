@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { routes } from '../../lib/routes';
 import {
@@ -6,11 +6,8 @@ import {
   AUTH_LABEL,
   CATALOG,
   appOf,
-  catalogByCategory,
-  EMPTY_CATALOG_FILTER,
-  filterCatalog,
+  catalogByShelf,
   grantedScopes,
-  type AppCategory,
 } from '../../data/connect';
 import {
   connectLog,
@@ -26,111 +23,143 @@ import {
 import { GCAL_APP_ID, isLiveIntegrationId } from '../../lib/integrations';
 import { useLiveIntegrations } from '../../state/integrations';
 import { Badge, Button, Chip, EmptyState, StatusDot } from '../../components/ui';
+import { IconSearch } from '../../components/icons';
 import { PlainLayout } from '../../shell/layouts';
+import { ConnectShelfGrid } from './ConnectShelfGrid';
 import { GoogleCalendarSetupCard, LiveGoogleCalendarDetail } from './GoogleCalendarPanel';
-import { AppMark, ConnectShell, IntegrationStatus, ScopeBadge, TierWord } from './parts';
+import { AppMark, ConnectShell, ConnectTabs, IntegrationStatus, ScopeBadge, TierWord } from './parts';
 import s from './connect.module.css';
 
-/* Connect — three views (Connected, Discover, Custom) and two detail shapes,
-   one per noun: an integration someone made, and a catalog app someone could.
-   No authorize flow reports success; no registration claims to be called. */
+/* Connect — pitch-black, borderless 2-column shelf gallery on /connect (default)
+   and /connect/discover, with full-color vector brand icons, `+` vs `⋮` actions,
+   live Google Calendar OAuth, and clean detail / custom views. */
 
-/* ---- Connected ----------------------------------------------------------- */
+type GalleryScope = 'all' | 'connected';
 
-export function ConnectConnected() {
+function ConnectGallery({ defaultScope = 'all', onlyUnconnected = false }: { defaultScope?: GalleryScope; onlyUnconnected?: boolean }) {
   useConnect();
   const live = useLiveIntegrations();
-  const integrations = integrationsView();
-  const total = live.items.length + integrations.length;
+  const sampleItems = integrationsView();
+  const [query, setQuery] = useState('');
+  const [scope, setScope] = useState<GalleryScope>(defaultScope);
+
+  const connectedAppIds = useMemo(
+    () => new Set([...live.items.map((i) => i.appId), ...sampleItems.map((i) => i.appId)]),
+    [live.items, sampleItems],
+  );
+
+  const filteredApps = useMemo(() => {
+    if (onlyUnconnected) {
+      return CATALOG.filter((a) => !connectedAppIds.has(a.id));
+    }
+    if (scope === 'connected') {
+      return CATALOG.filter((a) => connectedAppIds.has(a.id));
+    }
+    return CATALOG;
+  }, [onlyUnconnected, scope, connectedAppIds]);
+
+  const shelves = useMemo(() => catalogByShelf(filteredApps, query), [filteredApps, query]);
+  const totalConnected = live.items.length + sampleItems.length;
 
   return (
-    <PlainLayout wide>
-      <ConnectShell>
-        <div className={s.resultLine}>
-          <span className={s.resultCount}>
-            {total} connection{total === 1 ? '' : 's'}
-            {live.items.length > 0 ? ` (${live.items.length} live)` : ''}
-          </span>
-          <span className={s.resultNote}>
-            {live.items.length > 0
-              ? 'Live connections talk to the provider; sample rows below are static previews.'
-              : 'Sample connections below are static previews — connect Google Calendar in Discover for a live OAuth connection.'}
-          </span>
+    <main className={s.galleryStage} data-scroll-region="page" data-connect-gallery>
+      <div className={s.galleryInner}>
+        <header className={s.galleryHead}>
+          <div className={s.galleryTitleBlock}>
+            <h1 className={s.galleryTitle}>{onlyUnconnected ? 'Discover' : 'Connect'}</h1>
+            <p className={s.gallerySub}>
+              {onlyUnconnected
+                ? 'Explore apps you can attach to workspaces and coworkers.'
+                : 'Connect tools, knowledge bases, and developer platforms. Google Calendar supports live read-only OAuth.'}
+            </p>
+          </div>
+
+          <div className={s.galleryControls}>
+            <label className={s.searchBox}>
+              <IconSearch size={14} />
+              <input
+                type="search"
+                className={s.searchInput}
+                aria-label="Search connectors"
+                placeholder="Search connectors..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+          </div>
+        </header>
+
+        <ConnectTabs
+          trailing={
+            !onlyUnconnected ? (
+              <div className={s.scopeSwitch} role="group" aria-label="Filter gallery">
+                <button
+                  type="button"
+                  className={[s.scopePill, scope === 'all' ? s.scopePillOn : ''].filter(Boolean).join(' ')}
+                  aria-pressed={scope === 'all'}
+                  onClick={() => setScope('all')}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  className={[s.scopePill, scope === 'connected' ? s.scopePillOn : ''].filter(Boolean).join(' ')}
+                  aria-pressed={scope === 'connected'}
+                  onClick={() => setScope('connected')}
+                >
+                  Connected
+                  <span className={s.scopePillCount}>{totalConnected}</span>
+                </button>
+              </div>
+            ) : null
+          }
+        />
+
+        <div className={s.galleryBody}>
+          {shelves.length === 0 ? (
+            <EmptyState
+              title={query.trim() ? 'No connector matches this search' : 'No connections yet'}
+              hint={
+                query.trim()
+                  ? 'Try another app name or clear the search query.'
+                  : 'Switch to All to connect Google Calendar or browse available apps.'
+              }
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setQuery('');
+                    setScope('all');
+                  }}
+                >
+                  Show all connectors
+                </Button>
+              }
+            />
+          ) : (
+            <ConnectShelfGrid
+              shelves={shelves}
+              liveItems={live.items}
+              sampleItems={sampleItems}
+              forceExpand={Boolean(query.trim()) || scope === 'connected'}
+            />
+          )}
         </div>
-
-        {total === 0 ? (
-          <EmptyState
-            title="No connections"
-            hint="Nothing is connected. Reconnection needs the provider."
-            action={<Link to={routes.connectDiscover()} className={s.linkArrow}>Browse Discover</Link>}
-          />
-        ) : (
-          <ul className={s.rows}>
-            {live.items.map((item) => {
-              const app = appOf(item.appId);
-              return (
-                <li key={item.id}>
-                  <Link
-                    className={s.row}
-                    to={routes.connectIntegration(item.id)}
-                    data-integration-row={item.id}
-                    data-live-integration
-                  >
-                    <AppMark appId={item.appId} />
-                    <span className={s.rowMain}>
-                      <span className={s.rowTitle}>
-                        {app?.name ?? item.appId}
-                        <span className={s.liveBadge}>LIVE</span>
-                        <Badge>{AUTH_LABEL[app?.auth ?? 'oauth'].toUpperCase()}</Badge>
-                      </span>
-                      <span className={s.rowMeta}>
-                        {item.account} · read-only · local encrypted store
-                      </span>
-                    </span>
-                    <span className={s.rowAside}>
-                      <span className={s.scopeBadge}>PERSONAL</span>
-                      <span className={s.rowWhen}>
-                        {item.lastAccessedAt ? `accessed ${new Date(item.lastAccessedAt).toLocaleDateString()}` : 'just connected'}
-                      </span>
-                    </span>
-                    <IntegrationStatus status={item.status} />
-                  </Link>
-                </li>
-              );
-            })}
-            {integrations.map((integration) => {
-              const app = appOf(integration.appId);
-              return (
-                <li key={integration.id}>
-                  <Link className={s.row} to={routes.connectIntegration(integration.id)} data-integration-row={integration.id}>
-                    <AppMark appId={integration.appId} />
-                    <span className={s.rowMain}>
-                      <span className={s.rowTitle}>
-                        {app?.name ?? integration.appId}
-                        <Badge>{AUTH_LABEL[app?.auth ?? 'none'].toUpperCase()}</Badge>
-                      </span>
-                      <span className={s.rowMeta}>
-                        {integration.account} · connected {integration.connected}
-                      </span>
-                    </span>
-                    <span className={s.rowAside}>
-                      <ScopeBadge integration={integration} />
-                      <span className={s.rowWhen}>
-                        {integration.lastAccessed ? `accessed ${integration.lastAccessed}` : 'never accessed'}
-                      </span>
-                    </span>
-                    <IntegrationStatus />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <p className={s.footNote}>Only granted scopes apply.</p>
-      </ConnectShell>
-    </PlainLayout>
+      </div>
+    </main>
   );
+}
+
+/* ---- Default /connect (Unified Editorial Shelf Gallery) ------------------ */
+
+export function ConnectConnected() {
+  return <ConnectGallery defaultScope="all" />;
+}
+
+/* ---- /connect/discover (Available / Unconnected Gallery) ----------------- */
+
+export function ConnectDiscover() {
+  return <ConnectGallery onlyUnconnected />;
 }
 
 /* ---- Integration detail -------------------------------------------------- */
@@ -157,7 +186,7 @@ function SampleIntegrationDetail({ integrationId }: { integrationId: string | un
           <EmptyState
             title="No such connection"
             hint="Disconnected connections do not come back here."
-            action={<Link to={routes.connect()} className={s.linkArrow}>Back to Connected</Link>}
+            action={<Link to={routes.connect()} className={s.linkArrow}>Back to Connect</Link>}
           />
         </ConnectShell>
       </PlainLayout>
@@ -177,7 +206,7 @@ function SampleIntegrationDetail({ integrationId }: { integrationId: string | un
       <ConnectShell
         title={app?.name ?? integration.appId}
         sub={`${integration.account} · ${integration.scope === 'org' ? `shared with ${integration.owner}` : 'personal connection'}`}
-        actions={<Link to={routes.connect()} className={s.backLink}>Connected</Link>}
+        actions={<Link to={routes.connect()} className={s.backLink}>← All connectors</Link>}
       >
         <header className={s.detailHead}>
           <AppMark appId={integration.appId} />
@@ -207,16 +236,14 @@ function SampleIntegrationDetail({ integrationId }: { integrationId: string | un
           {scopes.length === 0 ? (
             <p className={s.sectionNote}>No scopes.</p>
           ) : (
-            <>
-              <div className={s.scopeList}>
-                {scopes.map((scope) => (
-                  <div key={scope.id} className={s.scopeRow}>
-                    <span className={s.scopeLabel}>{scope.label}</span>
-                    <span className={s.scopeDetail}>{scope.detail}</span>
-                  </div>
-                ))}
-              </div>
-            </>
+            <div className={s.scopeList}>
+              {scopes.map((scope) => (
+                <div key={scope.id} className={s.scopeRow}>
+                  <span className={s.scopeLabel}>{scope.label}</span>
+                  <span className={s.scopeDetail}>{scope.detail}</span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
@@ -322,113 +349,6 @@ function SampleIntegrationDetail({ integrationId }: { integrationId: string | un
   );
 }
 
-/* ---- Discover ------------------------------------------------------------ */
-
-const CATEGORIES: (AppCategory | 'all')[] = [
-  'all',
-  'development',
-  'productivity',
-  'storage',
-  'communication',
-  'design',
-  'calendar',
-  'research',
-];
-
-export function ConnectDiscover() {
-  useConnect();
-  const live = useLiveIntegrations();
-  const connected = [
-    ...live.items.map((i) => i.appId),
-    ...integrationsView().map((i) => i.appId),
-  ];
-  const [filter, setFilter] = useState(EMPTY_CATALOG_FILTER);
-  const visible = filterCatalog(CATALOG, filter, connected);
-  const groups = catalogByCategory(visible);
-
-  return (
-    <PlainLayout wide>
-      <ConnectShell
-        title="Discover"
-        sub="Available, connected, coming soon, unsupported."
-      >
-        <div className={s.toolbar}>
-          <div className={s.toolbarMain}>
-            <input
-              className={s.search}
-              type="search"
-              aria-label="Search applications"
-              placeholder="Search applications"
-              value={filter.query}
-              onChange={(e) => setFilter({ ...filter, query: e.target.value })}
-            />
-            <div className={s.chipRow} role="group" aria-label="Filter by category">
-              {CATEGORIES.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  className={[s.chip, filter.category === category ? s.chipOn : ''].join(' ')}
-                  onClick={() => setFilter({ ...filter, category })}
-                  aria-pressed={filter.category === category}
-                >
-                  {category === 'all' ? 'All' : APP_CATEGORY_LABEL[category]}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {groups.length === 0 ? (
-          <EmptyState
-            title="No app matches this search"
-            hint="Connected apps live in Connected."
-            action={
-              <Button size="sm" onClick={() => setFilter(EMPTY_CATALOG_FILTER)}>
-                Clear search
-              </Button>
-            }
-          />
-        ) : (
-          groups.map((group) => (
-            <section key={group.category} className={s.providerGroup} aria-labelledby={`cat-${group.category}`}>
-              <h2 className={s.groupTitle} id={`cat-${group.category}`}>
-                {APP_CATEGORY_LABEL[group.category]}
-              </h2>
-              <ul className={s.providerList}>
-                {group.apps.map((app) => (
-                  <li key={app.id} className={s.providerRow} data-app-row={app.id} data-tier={app.tier}>
-                    <div className={s.providerIdentity}>
-                      <AppMark appId={app.id} />
-                      <div className={s.providerText}>
-                        <span className={s.providerTitle}>
-                          {app.name}
-                          <Badge>{AUTH_LABEL[app.auth].toUpperCase()}</Badge>
-                        </span>
-                        <span className={s.providerBlurb}>{app.blurb}</span>
-                      {app.tierNote ? <span className={s.planned}>{app.tierNote}</span> : null}
-                      </div>
-                    </div>
-
-                    <div className={s.providerSide}>
-                      {app.tier === 'available' ? (
-                        <Link to={routes.connectApp(app.id)} className={s.linkArrow} data-app-open={app.id}>
-                          Set up
-                        </Link>
-                      ) : app.tier === 'unsupported' ? (
-                        <span className={s.planned}>No flow to open</span>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))
-        )}
-      </ConnectShell>
-    </PlainLayout>
-  );
-}
-
 /* ---- App detail ---------------------------------------------------------- */
 
 export function ConnectAppDetail() {
@@ -443,7 +363,7 @@ export function ConnectAppDetail() {
           <EmptyState
             title="No such application"
             hint="Not in the catalog."
-            action={<Link to={routes.connectDiscover()} className={s.linkArrow}>Back to Discover</Link>}
+            action={<Link to={routes.connect()} className={s.linkArrow}>Back to Connect</Link>}
           />
         </ConnectShell>
       </PlainLayout>
@@ -455,7 +375,7 @@ export function ConnectAppDetail() {
       <ConnectShell
         title={app.name}
         sub={app.blurb}
-        actions={<Link to={routes.connectDiscover()} className={s.backLink}>Discover</Link>}
+        actions={<Link to={routes.connect()} className={s.backLink}>← All connectors</Link>}
       >
         <header className={s.detailHead}>
           <AppMark appId={app.id} />

@@ -1,8 +1,391 @@
-/* Connect — the integration center. Same grammar as Compute: one shell, tabs,
-   hairline rows, two-letter marks, accent only for state. Wide, not console:
-   rows of prose and badges, no six-column tables. */
+/* Connect — pitch-black, borderless 2-column shelf gallery on /connect and
+   /connect/discover, with floating full-color vector brand icons, single-glyph
+   `+` / `⋮` actions, and clean detail / live OAuth / custom integration views. */
 
-/* ---- frame --------------------------------------------------------------- */
+@keyframes connectPop {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- Pure Editorial Shelf Gallery (/connect & /connect/discover) --------- */
+
+.galleryStage {
+  flex: 1 1 auto;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--bg-app);
+  color: var(--ink);
+}
+
+.galleryInner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 44px 96px;
+}
+
+.galleryHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+}
+
+.galleryTitleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.galleryTitle {
+  font: var(--t-page);
+  font-family: var(--ui);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.gallerySub {
+  font: var(--t-meta);
+  color: var(--ink-3);
+  max-width: 60ch;
+}
+
+.galleryControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.searchBox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  width: 244px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.searchBox:focus-within {
+  border-color: var(--line-strong);
+  color: var(--ink-2);
+}
+
+.searchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: var(--t-ui-table);
+  color: var(--ink);
+}
+
+.searchInput::placeholder {
+  color: var(--ink-3);
+}
+
+.tabsBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabsTrailing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+}
+
+.scopeSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+}
+
+.scopePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font: var(--t-caption);
+  color: var(--ink-3);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.scopePill:hover {
+  color: var(--ink-2);
+}
+
+.scopePillOn {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--rim-top);
+}
+
+.scopePillCount {
+  font: var(--t-mono-s);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.scopePillOn .scopePillCount {
+  color: var(--ink-2);
+}
+
+.galleryBody {
+  padding-top: 38px;
+}
+
+/* ---- Shelves & Borderless 2-Column Grid ---------------------------------- */
+
+.shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 54px;
+}
+
+.shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.shelfHead {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.shelfTitle {
+  font: var(--t-section);
+  color: var(--ink);
+  letter-spacing: -0.012em;
+}
+
+.shelfSub {
+  font: var(--t-meta);
+  color: var(--ink-3);
+}
+
+.shelfGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  row-gap: 16px;
+}
+
+.shelfItem {
+  min-width: 0;
+}
+
+/* Completely borderless at rest; gentle rounded hover pill */
+.shelfTile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px;
+  margin: -10px -12px;
+  border-radius: 12px;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.shelfTileClickable {
+  cursor: pointer;
+}
+
+.shelfTileClickable:hover {
+  background: var(--tint-hover);
+}
+
+.shelfTileMuted {
+  opacity: 0.56;
+}
+
+.tileIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+}
+
+.tileText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.tileNameRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.tileName {
+  font: var(--t-ui-strong);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--ok);
+  flex: 0 0 auto;
+}
+
+.liveDotWarn {
+  background: var(--warn);
+}
+
+.tileBlurb {
+  font: var(--t-meta);
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tileAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.glyphBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--ink-3);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.shelfTileClickable:hover .glyphBtn,
+.glyphBtn:hover,
+.glyphBtnActive {
+  color: var(--ink);
+}
+
+.glyphBtn:hover,
+.glyphBtnActive {
+  background: var(--tint-sel);
+}
+
+.tileStatusLabel {
+  font: var(--t-mono-s);
+  color: var(--ink-3);
+  padding: 0 6px;
+}
+
+.seeMoreBtn {
+  align-self: flex-start;
+  padding: 4px 2px;
+  font: var(--t-meta);
+  color: var(--ink-3);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.seeMoreBtn:hover {
+  color: var(--ink);
+}
+
+/* ---- Portaled `⋮` Action Popover ----------------------------------------- */
+
+.tileMenu {
+  position: fixed;
+  z-index: var(--z-palette);
+  width: 196px;
+  padding: 5px;
+  border-radius: 11px;
+  background: var(--bg-float);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  animation: connectPop var(--dur-fast) var(--ease);
+}
+
+.tileMenuRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font: var(--t-ui-table);
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.tileMenuRow:hover {
+  background: var(--tint-sel);
+  color: var(--ink);
+}
+
+.tileMenuDanger:hover {
+  color: var(--error);
+}
+
+.tileMenuSep {
+  height: 1px;
+  margin: 4px;
+  background: var(--line);
+}
+
+.brandMarkWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 760px) {
+  .galleryInner {
+    padding: 28px 20px 72px;
+  }
+
+  .shelfGrid {
+    grid-template-columns: 1fr;
+    row-gap: 12px;
+  }
+
+  .searchBox {
+    width: 100%;
+  }
+}
+
+/* ---- frame (Detail & Custom pages) --------------------------------------- */
 
 .head {
   display: flex;
@@ -24,7 +407,8 @@
 .title {
   margin-top: 4px;
   font: var(--t-page);
-  letter-spacing: var(--track-page);
+  font-family: var(--ui);
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
@@ -47,7 +431,6 @@
   display: flex;
   align-items: stretch;
   gap: 2px;
-  border-bottom: 1px solid var(--line);
 }
 
 .tab {
