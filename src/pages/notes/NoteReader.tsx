@@ -6,8 +6,9 @@ import type { Note } from '../../data/types';
 import s from '../notes.module.css';
 
 /**
- * Reading mode. Blocks come from `parseBlocks`, links from `resolveLinks`, and
- * no HTML is ever injected: the document is shown as the lines that were typed.
+ * Reading mode styled directly after Notion's calm dark/light document canvas:
+ * clean sans-serif hierarchy, borderless flow, clickable `[[wiki]]` chips,
+ * and the signature `Type [ / ] for commands...` trigger when empty.
  */
 
 function inline(
@@ -53,25 +54,32 @@ export function NoteReader({
   all,
   onOpen,
   onCreate,
+  onStartEdit,
 }: {
   note: Note;
   all: Note[];
   onOpen: (id: string) => void;
   /** A dangling chip is not a dead end: it offers to write the note it names. */
   onCreate: (title: string) => void;
+  onStartEdit?: () => void;
 }) {
   const titles = titlesFor(note, all);
   const blocks = parseBlocks(note.body);
   const words = note.body.trim() === '' ? 0 : note.body.trim().split(/\s+/).length;
 
   return (
-    <div className={s.prose}>
+    <div className={s.prose} data-notion-prose>
       {blocks.length === 0 ? (
-        <p className={s.p}>
-          <span className={s.placeholder}>
-            This note is empty.
-          </span>
-        </p>
+        <button
+          type="button"
+          className={s.emptySlashPrompt}
+          onClick={onStartEdit}
+          data-note-empty-prompt
+        >
+          <span>Type</span>
+          <kbd className={s.slashKbd}>/</kbd>
+          <span>for commands...</span>
+        </button>
       ) : null}
       {blocks.map((block, i) => {
         const key = `${block.kind}-${i}`;

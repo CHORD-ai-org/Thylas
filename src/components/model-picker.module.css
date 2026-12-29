@@ -143,10 +143,8 @@
   flex-direction: column;
   border-radius: 16px;
   background: var(--bg-float);
-  box-shadow:
-    var(--shadow-float),
-    inset 0 1px 0 var(--rim-top),
-    inset 0 0 0 1px var(--rim);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
   overflow: hidden;
   animation: modelPopUp 130ms var(--ease);
 }
@@ -314,10 +312,8 @@
   padding: 6px;
   border-radius: 16px;
   background: var(--bg-float);
-  box-shadow:
-    var(--shadow-float),
-    inset 0 1px 0 var(--rim-top),
-    inset 0 0 0 1px var(--rim);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
   gap: 4px;

@@ -4,11 +4,14 @@ import { routes } from '../lib/routes';
 import { relativeTime } from '../lib/relative';
 import { buildBacklinks, outgoing } from '../lib/markdown/backlinks';
 import { getWorkspace } from '../data/selectors';
+import { USER } from '../data/mock';
 import { createNote, getNoteById, removeNote, renameNote, saveNote, useNotes } from '../state/notes';
 import { isBookmarked, toggleBookmark, useBookmarks } from '../state/bookmarks';
 import { setNotesView, useNotesUi, type NotesView } from '../state/notesUi';
+import { displayNameOf, useUser } from '../state/user';
 import type { Note } from '../data/types';
 import { useApp, useRegisterTab } from '../state/app';
+import { RecentGlyph } from '../components/RecentGlyph';
 import { Button, EmptyState, Field } from '../components/ui';
 import { IconChevron, IconPanel, IconPlus, IconSearch } from '../components/icons';
 import { TabStrip } from '../shell/TabStrip';
@@ -45,9 +48,11 @@ export function NotesPage() {
   const { noteId } = useParams();
   const navigate = useNavigate();
   const { panelOpen, togglePanel, markDirty } = useApp();
+  const user = useUser();
   const all = useNotes();
   useBookmarks();
   const ui = useNotesUi();
+  const userInitial = (displayNameOf(user, USER.name).trim()[0] ?? 'C').toUpperCase();
   const [scope, setScope] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -505,31 +510,87 @@ export function NotesPage() {
               </div>
 
               <div className={s.readerWrap}>
-                <article className={s.reader}>
-                  <p className={s.eyebrow}>{scopeLabel(note)}</p>
+                <article className={s.reader} data-notion-doc>
+                  {/* Signature Notion folded-page icon above the document title */}
+                  <div className={s.docGlyph} aria-hidden>
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M6.2 2.8h7.2L19 8.4v11.2a1.6 1.6 0 0 1-1.6 1.6H6.2a1.6 1.6 0 0 1-1.6-1.6V4.4a1.6 1.6 0 0 1 1.6-1.6Z"
+                        stroke="currentColor"
+                        strokeWidth="1.65"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M13.2 2.8v5.8H19"
+                        stroke="currentColor"
+                        strokeWidth="1.65"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
 
-                  {editing ? (
-                    <input
-                      className={s.titleInput}
-                      value={titleDraft}
-                      aria-label="Note title"
-                      onChange={(e) => setTitleDraft(e.target.value)}
-                      onBlur={commitTitle}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          commitTitle();
-                          e.currentTarget.blur();
-                        }
-                      }}
-                    />
-                  ) : (
-                    <h1 className={s.title}>{note.title}</h1>
-                  )}
+                  {/* Title row + quiet right-aligned "+ Add page" ghost control */}
+                  <div className={s.docTitleRow}>
+                    {editing ? (
+                      <input
+                        className={s.titleInput}
+                        value={titleDraft}
+                        placeholder="New document"
+                        aria-label="Note title"
+                        onChange={(e) => setTitleDraft(e.target.value)}
+                        onBlur={commitTitle}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            commitTitle();
+                            editor.current?.focus();
+                          }
+                        }}
+                      />
+                    ) : (
+                      <h1
+                        className={[
+                          s.title,
+                          note.title === 'Untitled' || note.title === 'New document'
+                            ? s.titlePlaceholder
+                            : '',
+                        ]
+                          .join(' ')
+                          .trim()}
+                        onClick={startEdit}
+                        title="Click to edit title"
+                      >
+                        {note.title}
+                      </h1>
+                    )}
 
-                  <p className={s.meta} data-save={editing ? saved : undefined}>
-                    {editing ? saveLabel : `Edited ${relativeTime(note.updatedAt)}`} · {words} words · v
-                    {note.version}
+                    <button
+                      type="button"
+                      className={s.addPageBtn}
+                      onClick={() => addNote()}
+                      data-note-add-page
+                    >
+                      <IconPlus size={13} />
+                      <span>Add page</span>
+                    </button>
+                  </div>
+
+                  {/* Quiet Notion byline: tiny avatar + Created/Edited timestamp */}
+                  <p className={s.byline} data-save={editing ? saved : undefined}>
+                    <span className={s.bylineAvatar} aria-hidden>
+                      {userInitial}
+                    </span>
+                    <span>
+                      {editing
+                        ? saveLabel
+                        : note.version <= 1
+                          ? `Created ${relativeTime(note.updatedAt)}`
+                          : `Edited ${relativeTime(note.updatedAt)}`}
+                    </span>
+                    <span className={s.bylineSep} aria-hidden>
+                      ·
+                    </span>
+                    <span>{scopeLabel(note)}</span>
                   </p>
 
                   {titleError ? (
@@ -580,33 +641,33 @@ export function NotesPage() {
                     </div>
                   ) : null}
 
-                  <div className={s.rule} />
-
-                  {editing ? (
-                    <>
-                      <Suspense fallback={<p className={s.editorHint}>Loading the editor…</p>}>
-                        <NoteEditor
-                          key={note.id}
-                          ref={editor}
-                          initialBody={note.body}
-                          onChange={onChange}
-                          onEscape={exitEdit}
-                          linkTitles={linkTitles}
-                        />
-                      </Suspense>
-                      <p className={s.editorHint}>
-                        Markdown · saves {SAVE_IDLE} ms after you stop typing · type <kbd>[[</kbd> to link
-                        a note · <kbd>Esc</kbd> leaves the editor
-                      </p>
-                    </>
-                  ) : (
-                    <NoteReader
-                      note={note}
-                      all={all}
-                      onOpen={openNote}
-                      onCreate={(title) => addNote(title)}
-                    />
-                  )}
+                  <div className={s.docBody}>
+                    {editing ? (
+                      <>
+                        <Suspense fallback={<p className={s.editorHint}>Loading the editor…</p>}>
+                          <NoteEditor
+                            key={note.id}
+                            ref={editor}
+                            initialBody={note.body}
+                            onChange={onChange}
+                            onEscape={exitEdit}
+                            linkTitles={linkTitles}
+                          />
+                        </Suspense>
+                        <p className={s.editorHint}>
+                          Markdown · saves automatically · <kbd>/</kbd> commands · <kbd>[[</kbd> link note · <kbd>Esc</kbd> done
+                        </p>
+                      </>
+                    ) : (
+                      <NoteReader
+                        note={note}
+                        all={all}
+                        onOpen={openNote}
+                        onCreate={(title) => addNote(title)}
+                        onStartEdit={startEdit}
+                      />
+                    )}
+                  </div>
                 </article>
               </div>
             </>
@@ -712,6 +773,9 @@ export function NotesPage() {
                         className={s.indexRow}
                         onClick={() => openNote(n.id)}
                       >
+                        <span className={s.indexGlyph}>
+                          <RecentGlyph kind="note" size={18} />
+                        </span>
                         <div className={s.indexRowMain}>
                           <span className={s.indexRowTitle}>{n.title}</span>
                           <span className={s.indexRowExcerpt}>{excerptOf(n.body)}</span>

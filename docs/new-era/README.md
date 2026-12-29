@@ -14,7 +14,7 @@
 | **1 · 对话系统 MVP** | [`chat-mvp/MVP-BOUNDARY-SPEC.md`](chat-mvp/MVP-BOUNDARY-SPEC.md)<br>[`chat-mvp/MVP-DESIGN.md`](chat-mvp/MVP-DESIGN.md)<br>[`chat-mvp/plans/INDEX.md`](chat-mvp/plans/INDEX.md) | 🟠 **M1 界面完成，M2 待编码** | M1 视觉已达标；M2-1 ~ M2-4（契约/字节级上下文组装/SpaceOverview/三组消融与 G1 检查点）与 M3 已拆成可执行子计划 |
 | **2 · Coworker 系统 v2.0** | [`coworkers/SYSTEM-DESIGN.md`](coworkers/SYSTEM-DESIGN.md)<br>[`coworkers/DETAIL-UI-DESIGN.md`](coworkers/DETAIL-UI-DESIGN.md)<br>[`coworkers/AVATAR-VISUAL-SYSTEM.md`](coworkers/AVATAR-VISUAL-SYSTEM.md) | 🟢 **设计 100% · UI/头像已落地 · 运行时待建** | Living Desk + 3 镜头 UI、双层头像生成管线（v3.0）已上线验收；v2.0 后台运行时 / 记忆 / 真实组件操作层待排期 |
 | **3 · 真实连接器底座** | [`connectors/CONNECTOR-FOUNDATION.md`](connectors/CONNECTOR-FOUNDATION.md) | ✅ **M0–M2 已交付** | 通用 AES-256-GCM 加密存储 + OAuth 2.0 PKCE 底座 + Google Calendar 只读连接器已上线并通过 19 个单测与实机验收；可直接泛化接入 GitHub / Drive / Notion / Linear |
-| **4 · UI/UX 质感跃升** | [`ui-ux/claude-craft-generalization-plan.md`](ui-ux/claude-craft-generalization-plan.md)<br>[`ui-ux/ui-ux-elevation-plan.md`](ui-ux/ui-ux-elevation-plan.md) | ✅ **主体已完成** | 已交付全局材质/原语、Coworker Living Desk、Recently/⌘K、ChatGPT 风格侧栏 Workspaces、悬浮实体质感 Library、GitHub 风格 52 周贡献热力图、双栏 Settings Studio |
+| **4 · UI/UX 质感跃升** | [`ui-ux/claude-craft-generalization-plan.md`](ui-ux/claude-craft-generalization-plan.md)<br>[`ui-ux/ui-ux-elevation-plan.md`](ui-ux/ui-ux-elevation-plan.md)<br>[`ui-ux/overview-v2-redesign.md`](ui-ux/overview-v2-redesign.md) | 🟢 **主线已完成 · Overview v2 待实施** | 已交付全局材质/原语、Coworker Living Desk、Recently/⌘K、Inbox、Connect 展廊、自动收缩侧栏、级联模型选择器；Overview v2.0 布局原型与材质规范已存档 |
 
 ---
 
@@ -51,7 +51,8 @@ docs/new-era/
 │   └── CONNECTOR-FOUNDATION.md
 └── ui-ux/                                    ← 跨应用视觉质感与交互升级计划
     ├── claude-craft-generalization-plan.md
-    └── ui-ux-elevation-plan.md
+    ├── ui-ux-elevation-plan.md
+    └── overview-v2-redesign.md               ← Overview v2.0 布局原型与抛光磨砂/渐变色盘设计规范
 ```
 
 ---

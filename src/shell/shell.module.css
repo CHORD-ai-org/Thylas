@@ -482,7 +482,8 @@
   padding: 6px;
   border-radius: 13px;
   background: var(--bg-float);
-  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -765,7 +766,8 @@
   padding: 6px;
   border-radius: 13px;
   background: var(--bg-float);
-  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1357,7 +1359,8 @@
   padding: 10px 8px 8px;
   border-radius: 14px;
   background: var(--bg-float);
-  box-shadow: var(--shadow-float), inset 0 1px 0 var(--rim-top), inset 0 0 0 1px var(--rim);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
   gap: 4px;

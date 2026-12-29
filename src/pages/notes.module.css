@@ -1,7 +1,8 @@
-/* Notes — Claude-style single-canvas document library and reader/editor.
-   No permanent extra sidebars beside the App Rail: /notes is a calm document
-   index on --bg-paper; /notes/:noteId is a quiet centered reading/writing
-   canvas with an on-demand floating Notes switcher popover. */
+/* Notes — Pure Notion visual system.
+   Calm dark/warm/light document ground, folded-page icon above a crisp
+   sans-serif title, right-aligned "+ Add page", avatar byline, zero divider
+   rules inside the document, and the signature `Type [ / ] for commands...`
+   prompt. */
 
 .body {
   display: flex;
@@ -111,9 +112,8 @@
   flex-direction: column;
   border-radius: 14px;
   background: var(--bg-float);
-  box-shadow:
-    inset 0 0 0 1px var(--rim-strong),
-    var(--shadow-float);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
   overflow: hidden;
 }
 
@@ -435,31 +435,35 @@
 .indexList {
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .indexItem {
   position: relative;
-  border-bottom: 1px solid var(--line);
-}
-
-.indexItem:first-child {
-  border-top: 1px solid var(--line);
 }
 
 .indexRow {
   composes: focusInside from '../styles/grammar.module.css';
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s5);
+  gap: 12px;
   width: 100%;
-  padding: 15px 38px 15px 10px;
+  padding: 11px 38px 11px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   text-align: left;
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease);
+}
+
+.indexGlyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
 }
 
 .indexRow:hover {
@@ -475,7 +479,8 @@
 }
 
 .indexRowTitle {
-  font: var(--t-ui-strong);
+  font: 500 15px/21px var(--serif);
+  font-optical-sizing: auto;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -501,93 +506,208 @@
   padding: var(--s8) 0;
 }
 
-/* ---------------- reader ---------------- */
+/* ---------------- Notion Document Canvas ---------------- */
 
 .readerWrap {
   flex: 1;
   min-width: 0;
   display: flex;
   justify-content: center;
-  padding: 20px var(--s6) 120px;
+  padding: 44px var(--s8) 128px;
 }
 
 .reader {
   width: 100%;
-  max-width: 720px;
+  max-width: 780px;
   background: transparent;
   padding: 0;
   align-self: flex-start;
 }
 
-.eyebrow {
-  font: var(--t-meta);
+.docGlyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--ink-3);
+  margin-bottom: 14px;
+  opacity: 0.82;
+}
+
+.docTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
 }
 
 .title {
-  margin-top: 8px;
-  font: var(--t-display);
-  letter-spacing: -0.015em;
+  margin: 0;
+  font: 400 40px/1.18 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+  cursor: text;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.titlePlaceholder {
+  color: var(--ink-3);
+  opacity: 0.65;
+}
+
+.addPageBtn {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font: var(--t-ui);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.addPageBtn:hover {
+  background: var(--tint-hover);
   color: var(--ink);
 }
 
-.meta {
+.byline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 10px;
   font: var(--t-caption);
+  font-size: 13px;
   color: var(--ink-3);
 }
 
-.rule {
-  height: 1px;
-  background: var(--line);
-  margin: 20px 0 26px;
+.bylineAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #c27848 0%, #7d452c 100%);
+  color: #fff6ee;
+  font: 600 10px/1 var(--ui);
+  flex: 0 0 auto;
+}
+
+.bylineSep {
+  opacity: 0.5;
+}
+
+.byline[data-save='dirty'] {
+  color: var(--ink-2);
+}
+
+.byline[data-save='conflict'] {
+  color: var(--error);
+}
+
+.docBody {
+  margin-top: 34px;
 }
 
 .prose {
   color: var(--ink);
+  font-family: var(--serif);
+  font-optical-sizing: auto;
 }
 
-/* A note is a document, not a UI: serif, wider leading, one step up. */
 .p {
-  font: var(--t-prose);
-  letter-spacing: 0;
-  margin-bottom: 18px;
+  font: 400 17px/1.72 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.002em;
+  color: var(--ink);
+  margin-bottom: 14px;
 }
 
 .h2 {
-  font: 400 21px/28px var(--serif);
-  letter-spacing: -0.004em;
+  font: 400 26px/1.3 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.012em;
+  color: var(--ink);
   margin: 30px 0 10px;
 }
 
 .quote {
-  margin: 22px 0;
+  margin: 20px 0;
   padding: 2px 0 2px 16px;
-  border-left: 2px solid var(--accent);
-  font: var(--t-prose);
+  border-left: 2px solid var(--ink-3);
+  font: 400 17px/1.7 var(--serif);
   font-style: italic;
   color: var(--ink-2);
 }
 
 .list2 {
   margin: 0 0 16px;
-  padding-left: 18px;
+  padding-left: 20px;
   list-style: disc;
 }
 
 .list2 li {
-  font: var(--t-prose);
-  margin-bottom: 8px;
+  font: 400 17px/1.7 var(--serif);
+  margin-bottom: 6px;
 }
 
 .code {
-  margin: 0 0 18px;
-  padding: 12px 14px;
+  margin: 14px 0 20px;
+  padding: 16px 18px;
   background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   font: var(--t-mono);
+  font-size: 13px;
+  line-height: 1.55;
   overflow-x: auto;
+}
+
+.emptySlashPrompt {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  font: 400 17px/28px var(--serif);
+  font-optical-sizing: auto;
+  color: var(--ink-3);
+  opacity: 0.78;
+  cursor: text;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.emptySlashPrompt:hover {
+  opacity: 1;
+}
+
+.slashKbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  font: 400 11.5px/1 var(--mono);
+  color: var(--ink-3);
 }
 
 .endMark {
@@ -595,7 +715,7 @@
   height: 4px;
   margin: var(--s8) auto 0;
   border-radius: 50%;
-  background: var(--line-strong);
+  background: transparent;
 }
 
 /* ---------------- reader: links and empty bodies ---------------- */
@@ -604,23 +724,25 @@
   display: inline;
   padding: 1px 6px;
   border: 0;
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
-  border-radius: 6px;
+  border-radius: 5px;
   font: var(--t-ui);
   color: var(--ink);
-  background: var(--bg-surface);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  text-decoration: underline;
+  text-decoration-color: var(--rim-strong);
+  text-underline-offset: 2px;
   cursor: pointer;
 }
 
 .chip:hover {
-  background: var(--bg-elevated);
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
 }
 
 .chipOff {
   display: inline;
   padding: 1px 6px;
   border: 1px dashed var(--line-strong);
-  border-radius: 6px;
+  border-radius: 5px;
   font: var(--t-ui);
   color: var(--ink-3);
   background: transparent;
@@ -634,40 +756,49 @@
 /* ---------------- editor ---------------- */
 
 .titleInput {
+  flex: 1;
+  min-width: 0;
   width: 100%;
-  margin-top: 8px;
-  font: var(--t-page);
-  letter-spacing: var(--track-page);
+  margin: 0;
+  font: 400 40px/1.18 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.018em;
   color: var(--ink);
   background: transparent;
   border: 0;
-  border-bottom: 1px solid transparent;
-  padding: 0 0 2px;
+  padding: 0;
   text-overflow: ellipsis;
 }
 
-.titleInput:hover {
-  border-bottom-color: var(--line);
+.titleInput::placeholder {
+  color: var(--ink-3);
+  opacity: 0.65;
 }
 
 .titleInput:focus {
   outline: none;
-  border-bottom-color: var(--line-strong);
-}
-
-.meta[data-save='dirty'] {
-  color: var(--ink);
-}
-
-.meta[data-save='conflict'] {
-  color: var(--error);
 }
 
 .editorHint {
-  margin-top: var(--s5);
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
+  margin-top: var(--s8);
   font: var(--t-caption);
+  font-size: 12px;
+  color: var(--ink-3);
+  opacity: 0.72;
+}
+
+.editorHint kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 4px;
+  margin: 0 1px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font: 400 11px/1 var(--mono);
   color: var(--ink-3);
 }
 
