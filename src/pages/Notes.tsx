@@ -8,15 +8,18 @@ import { USER } from '../data/mock';
 import { createNote, getNoteById, removeNote, renameNote, saveNote, useNotes } from '../state/notes';
 import { isBookmarked, toggleBookmark, useBookmarks } from '../state/bookmarks';
 import { setNotesView, useNotesUi, type NotesView } from '../state/notesUi';
+import { saveNoteSnapshot } from '../state/noteSnapshots';
+import { pushToast } from '../state/toast';
 import { displayNameOf, useUser } from '../state/user';
 import type { Note } from '../data/types';
 import { useApp, useRegisterTab } from '../state/app';
 import { RecentGlyph } from '../components/RecentGlyph';
-import { Button, EmptyState, Field } from '../components/ui';
+import { Button, EmptyState } from '../components/ui';
 import { IconChevron, IconPanel, IconPlus, IconSearch } from '../components/icons';
 import { TabStrip } from '../shell/TabStrip';
 import { ContextPanel } from '../shell/ContextPanel';
 import { NoteReader } from './notes/NoteReader';
+import { NoteWorkbenchPanel } from './notes/NoteWorkbenchPanel';
 import type { NoteEditorHandle } from './notes/NoteEditor';
 import g from '../styles/grammar.module.css';
 import s from './notes.module.css';
@@ -71,7 +74,6 @@ export function NotesPage() {
   const [showTheirs, setShowTheirs] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const [titleError, setTitleError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const timer = useRef<number | null>(null);
   const editor = useRef<NoteEditorHandle | null>(null);
   const baseVersion = useRef(0);
@@ -146,6 +148,7 @@ export function NotesPage() {
     }
     const result = saveNote(id, body, baseVersion.current);
     if (result.ok) {
+      saveNoteSnapshot(id, current.version, current.body);
       baseVersion.current = result.note.version;
       setSaved('saved');
       setConflict(null);
@@ -220,7 +223,6 @@ export function NotesPage() {
   const openNote = (id: string) => {
     if (editing && note) flush(note.id, draft);
     setEditing(false);
-    setConfirmDelete(false);
     setSwitcherOpen(false);
     navigate(routes.note(id));
   };
@@ -287,7 +289,35 @@ export function NotesPage() {
     ? all.filter((n) => scopeOf(n) === scopeOf(note) && n.id !== note.id).map((n) => n.title)
     : [];
 
-  const words = note && note.body.trim() !== '' ? note.body.trim().split(/\s+/).length : 0;
+  const updateBodyFromWorkbench = (nextBody: string, reason: string) => {
+    if (!note) return;
+    if (editing) {
+      setDraft(nextBody);
+      editor.current?.replaceBody(nextBody);
+      flush(note.id, nextBody);
+      return;
+    }
+    saveNoteSnapshot(note.id, note.version, note.body, reason);
+    const res = saveNote(note.id, nextBody, note.version);
+    if (res.ok) {
+      baseVersion.current = res.note.version;
+      setSaved('saved');
+    } else {
+      pushToast({ message: 'Could not apply change — note changed elsewhere', tone: 'warn' });
+    }
+  };
+
+  const duplicateCurrentNote = () => {
+    if (!note) return;
+    const copy = createNote({
+      scope: note.scope,
+      ...(note.wsId === undefined ? {} : { wsId: note.wsId }),
+      title: `${note.title} (Copy)`,
+    });
+    saveNote(copy.id, editing ? draft : note.body, copy.version);
+    pushToast({ message: `Duplicated as “${copy.title}”`, tone: 'ok' });
+    navigate(routes.note(copy.id));
+  };
 
   const saveLabel =
     saved === 'dirty'
@@ -802,72 +832,20 @@ export function NotesPage() {
         </main>
 
         {panelOpen && note ? (
-          <ContextPanel ctx="notes" title="Note">
-            <div className={s.panelInner}>
-              <div className={s.panelFields}>
-                <Field label="Home">{scopeLabel(note)}</Field>
-                <Field label="Edited">{relativeTime(note.updatedAt)}</Field>
-                <Field label="Length">{words} words</Field>
-                <Field label="Version">{note.version}</Field>
-              </div>
-
-              <div className={s.panelSection}>
-                <div className={s.panelHead}>Links out ({outgoingNotes.length})</div>
-                {outgoingNotes.length === 0 ? (
-                  <p className={s.panelNote}>
-                    This note names no other note yet. Type <kbd>[[</kbd> in the editor to link one.
-                  </p>
-                ) : (
-                  <ul className={s.linkList}>
-                    {outgoingNotes.map((n) => (
-                      <li key={n.id}>
-                        <button type="button" className={s.linkRow} onClick={() => openNote(n.id)}>
-                          <span className={s.linkTitle}>{n.title}</span>
-                          <span className={s.linkMeta}>{scopeLabel(n)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className={s.panelSection}>
-                <div className={s.panelHead}>Linked from ({incoming.length})</div>
-                {incoming.length === 0 ? (
-                  <p className={s.panelNote}>Nothing links here yet.</p>
-                ) : (
-                  <ul className={s.linkList}>
-                    {incoming.map((n) => (
-                      <li key={n.id}>
-                        <button type="button" className={s.linkRow} onClick={() => openNote(n.id)}>
-                          <span className={s.linkTitle}>{n.title}</span>
-                          <span className={s.linkMeta}>{scopeLabel(n)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className={s.panelSection}>
-                <div className={s.panelHead}>Delete</div>
-                {confirmDelete ? (
-                  <div className={s.deleteRow}>
-                    <p className={s.panelNote}>This note is removed from this browser. There is no undo.</p>
-                    <Button size="sm" variant="ghost" onClick={deleteNote}>
-                      Delete permanently
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
-                      Keep it
-                    </Button>
-                  </div>
-                ) : (
-                  <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)}>
-                    Delete note…
-                  </Button>
-                )}
-              </div>
-            </div>
+          <ContextPanel ctx="notes" title="Workbench">
+            <NoteWorkbenchPanel
+              note={note}
+              all={all}
+              liveBody={editing ? draft : note.body}
+              incoming={incoming}
+              outgoing={outgoingNotes}
+              scopeLabelOf={scopeLabel}
+              onOpenNote={openNote}
+              onCreateNote={(title) => addNote(title)}
+              onUpdateBody={updateBodyFromWorkbench}
+              onDuplicateNote={duplicateCurrentNote}
+              onDeleteNote={deleteNote}
+            />
           </ContextPanel>
         ) : null}
       </div>

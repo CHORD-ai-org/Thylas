@@ -1,0 +1,810 @@
+/* ============================================================
+   Notes Workbench Right Sidebar — Antigravity / Notion Obsidian
+   - Whisper-thin 1px matte hairlines (zero glossy bevels)
+   - Segmented 4-tab bar: Outline | Graph | AI | Info
+   - Interactive radial SVG knowledge graph + dot grid
+   - Offline-resilient Coworker AI drawer + local snapshot diffs
+   ============================================================ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 14px;
+}
+
+/* ---------- Top 4-tab switcher ---------- */
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+.tabBtn {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  border-radius: 6px;
+  font: var(--t-caption);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.tabBtn:hover {
+  color: var(--ink-2);
+}
+
+.tabBtnOn {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.tabBadge {
+  font: var(--t-mono-s);
+  font-size: 9.5px;
+  color: #60a5fa;
+  font-variant-numeric: tabular-nums;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------- Section scaffolding ---------- */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.sectionFirst {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.secHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.secTitle {
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.secCount {
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.mutedText {
+  font: var(--t-caption);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  margin: 0;
+}
+
+/* ---------- Reading Progress & Stats ---------- */
+
+.progressCard {
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progressRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressTrack {
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #34d399 0%, #60a5fa 100%);
+  transition: width 100ms linear;
+}
+
+.statStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.statPill {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 7px;
+  border-radius: 7px;
+  background: var(--bg-paper);
+  border: 1px solid var(--line);
+}
+
+.statVal {
+  font: var(--t-mono-s);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.statLbl {
+  font: var(--t-caption);
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+/* ---------- Interactive Outline ---------- */
+
+.outlineList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.outlineBtn {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  text-align: left;
+  font: var(--t-ui);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  border-left: 2px solid transparent;
+  transition: background-color 110ms var(--ease), color 110ms var(--ease), border-color 110ms var(--ease);
+}
+
+.outlineBtn:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.outlineBtnOn {
+  background: rgba(96, 165, 250, 0.08);
+  border-left-color: #60a5fa;
+  color: var(--ink);
+}
+
+.outlineIdx {
+  font: var(--t-mono-s);
+  font-size: 10px;
+  color: var(--ink-3);
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.outlineTxt {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Unlinked Mentions & Dangling Links ---------- */
+
+.mentionCard {
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mentionTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mentionTitle {
+  font: var(--t-ui);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mentionSnippet {
+  font: var(--t-caption);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.miniActionBtn {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: rgba(96, 165, 250, 0.11);
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: #60a5fa;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  transition: background-color 110ms var(--ease);
+}
+
+.miniActionBtn:hover {
+  background: rgba(96, 165, 250, 0.2);
+}
+
+.miniWarnBtn {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.25);
+  color: #f59e0b;
+}
+
+.miniWarnBtn:hover {
+  background: rgba(245, 158, 11, 0.18);
+}
+
+/* ---------- Mini Knowledge Graph ---------- */
+
+.graphCard {
+  position: relative;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background-color: var(--bg-paper);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+  background-size: 16px 16px;
+  overflow: hidden;
+}
+
+.graphSvg {
+  display: block;
+  width: 100%;
+  height: 210px;
+}
+
+.graphNodeBtn {
+  cursor: pointer;
+}
+
+.graphLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-surface);
+  font: var(--t-mono-s);
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legendDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.linkList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.linkRow {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  text-align: left;
+  transition: background-color 110ms var(--ease);
+}
+
+.linkRow:hover {
+  background: var(--tint-hover);
+}
+
+.linkTitle {
+  font: var(--t-ui);
+  font-size: 12.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linkMeta {
+  flex: 0 0 auto;
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.toggleMini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  font: var(--t-mono-s);
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.toggleMiniOn {
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.08);
+}
+
+/* ---------- AI Copilot Tab ---------- */
+
+.cwPicker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.cwTrigger {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 9px 0 6px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  font: var(--t-ui);
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.cwTrigger:hover {
+  border-color: var(--line-strong);
+}
+
+.cwTriggerName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.cwChevron {
+  color: var(--ink-3);
+  flex: 0 0 auto;
+}
+
+.cwScrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+}
+
+.cwMenu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  z-index: calc(var(--z-overlay) + 1);
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-float);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cwOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 31px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font: var(--t-ui);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  text-align: left;
+}
+
+.cwOption:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.cwOptionOn {
+  background: var(--bg-elevated);
+  color: var(--ink);
+}
+
+.cwCheck {
+  margin-left: auto;
+  color: #60a5fa;
+  font-size: 11px;
+}
+
+.chipGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.aiChip {
+  composes: focusInside from '../../styles/grammar.module.css';
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  font: var(--t-caption);
+  font-size: 11px;
+  color: var(--ink-2);
+  transition: border-color 110ms var(--ease), color 110ms var(--ease);
+}
+
+.aiChip:hover {
+  border-color: rgba(96, 165, 250, 0.35);
+  color: var(--ink);
+}
+
+.aiStream {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1 1 auto;
+  min-height: 160px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.aiMsg {
+  padding: 9px 11px;
+  border-radius: 9px;
+  font: var(--t-ui);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.aiMsgUser {
+  align-self: flex-end;
+  max-width: 90%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.aiMsgBot {
+  align-self: flex-start;
+  width: 100%;
+  background: rgba(96, 165, 250, 0.055);
+  border: 1px solid rgba(96, 165, 250, 0.16);
+  color: var(--ink);
+}
+
+.aiMsgActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.aiComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+}
+
+.aiTextarea {
+  width: 100%;
+  min-height: 46px;
+  max-height: 100px;
+  resize: none;
+  border: 0;
+  background: transparent;
+  font: var(--t-ui);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.aiTextarea:focus {
+  outline: none;
+}
+
+.aiComposerFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.aiModelWrap {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.aiSendRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.aiHintTiny {
+  font: var(--t-mono-s);
+  font-size: 9.5px;
+  color: var(--ink-3);
+  opacity: 0.72;
+}
+
+.aiAskBtn {
+  flex: 0 0 auto;
+}
+
+.aiMdHeading {
+  font: var(--t-ui-strong);
+  font-size: 12px;
+  color: var(--ink);
+  margin: 4px 0 2px;
+}
+
+.aiMdBullet {
+  padding-left: 10px;
+  position: relative;
+}
+
+.aiMdBullet::before {
+  content: '·';
+  position: absolute;
+  left: 2px;
+  color: #60a5fa;
+  font-weight: 700;
+}
+
+.aiMdText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  white-space: pre-wrap;
+}
+
+/* ---------- Info, Snapshots & Diff ---------- */
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.metaCell {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metaKey {
+  font: var(--t-mono-s);
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.metaVal {
+  font: var(--t-ui);
+  font-size: 12.5px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.actionRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.actionTile {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  transition: border-color 110ms var(--ease), color 110ms var(--ease);
+}
+
+.actionTile:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.snapCard {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.snapRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.snapTitle {
+  font: var(--t-mono-s);
+  font-size: 11px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.snapMeta {
+  font: var(--t-mono-s);
+  font-size: 10px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.deltaAdd {
+  color: #34d399;
+}
+
+.deltaDel {
+  color: #f87171;
+}
+
+.diffBox {
+  max-height: 140px;
+  overflow-y: auto;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--bg-paper);
+  border: 1px solid var(--line);
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.diffLineAdd {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.08);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.diffLineDel {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.08);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.diffLineSame {
+  color: var(--ink-3);
+  padding: 0 4px;
+}
+
+.deleteBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dangerBtn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  background: rgba(248, 113, 113, 0.08);
+  font: var(--t-caption);
+  font-size: 12px;
+  color: #f87171;
+  align-self: flex-start;
+}
+
+.dangerBtn:hover {
+  background: rgba(248, 113, 113, 0.16);
+}

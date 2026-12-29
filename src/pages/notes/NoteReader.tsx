@@ -83,7 +83,14 @@ export function NoteReader({
       ) : null}
       {blocks.map((block, i) => {
         const key = `${block.kind}-${i}`;
-        if (block.kind === 'h2') return <h2 key={key} className={s.h2}>{block.text}</h2>;
+        if (block.kind === 'h2') {
+          const headingIdx = blocks.slice(0, i).filter((b) => b.kind === 'h2').length;
+          return (
+            <h2 key={key} className={s.h2} data-note-heading={headingIdx}>
+              {block.text}
+            </h2>
+          );
+        }
         if (block.kind === 'quote') {
           return (
             <blockquote key={key} className={s.quote}>
