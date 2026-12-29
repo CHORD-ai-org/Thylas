@@ -109,6 +109,10 @@ export type Conversation = {
   context: ContextSource[];
   /** Optional Project association (Thread MVP; null/undefined = workspace-level). */
   projectId?: string | null;
+  /** Optional Coworker owner when created in Coworker desk/studio. */
+  coworkerId?: string | null;
+  /** Optional Crew/Team association for multi-coworker threads. */
+  crewId?: string | null;
   /** ISO timestamp when archived; null/undefined = active. */
   archivedAt?: string | null;
 };
@@ -265,6 +269,8 @@ export function isConversation(value: unknown): value is Conversation {
   if (typeof value !== 'object' || value === null) return false;
   const c = value as Partial<Conversation>;
   if (c.projectId !== undefined && c.projectId !== null && typeof c.projectId !== 'string') return false;
+  if (c.coworkerId !== undefined && c.coworkerId !== null && typeof c.coworkerId !== 'string') return false;
+  if (c.crewId !== undefined && c.crewId !== null && typeof c.crewId !== 'string') return false;
   if (c.archivedAt !== undefined && c.archivedAt !== null && typeof c.archivedAt !== 'string') return false;
   return (
     typeof c.id === 'string' &&

@@ -4,7 +4,7 @@ import type { Coworker } from '../../data/coworkers';
 import { getWorkspace } from '../../data/selectors';
 import { routes } from '../../lib/routes';
 import { artifactById } from '../../state/artifacts';
-import { useChat } from '../../state/chat';
+import { conversationsForCoworker, useChat } from '../../state/chat';
 import { coworkersLog } from '../../state/coworkers';
 import { CoworkerAvatar } from '../../components/CoworkerAvatar';
 import { Button, IconButton, SelectMenu } from '../../components/ui';
@@ -85,11 +85,8 @@ export function WorkFootprintLens({
 
   const pinned = coworker.pinnedArtifactIds.map((id) => artifactById(id)).filter(Boolean);
   const threads = useMemo(
-    () =>
-      chat.conversations.filter((conv) =>
-        conv.context.some((ctx) => ctx.name.toLowerCase() === coworker.name.toLowerCase()),
-      ),
-    [chat.conversations, coworker.name],
+    () => conversationsForCoworker(chat.conversations, coworker),
+    [chat.conversations, coworker],
   );
   const log = coworkersLog().slice(0, 12);
 

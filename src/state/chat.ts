@@ -215,6 +215,29 @@ export function conversationNow(id: string): Conversation | undefined {
   return snapshot.conversations.find((c) => c.id === id);
 }
 
+/** Most recent activity timestamp on a conversation (last turn or creation). */
+export function conversationLastAt(c: Conversation): number {
+  const last = c.messages.at(-1);
+  return last ? last.at : c.createdAt;
+}
+
+/** Conversations belonging to a specific Coworker (explicit coworkerId first,
+    falling back to legacy declared-context name match for older records). */
+export function conversationsForCoworker(
+  conversations: readonly Conversation[],
+  coworker: { id: string; name: string },
+): Conversation[] {
+  const lower = coworker.name.toLowerCase();
+  return conversations
+    .filter((conv) => {
+      if (conv.coworkerId !== undefined && conv.coworkerId !== null) {
+        return conv.coworkerId === coworker.id;
+      }
+      return conv.context.some((ctx) => ctx.name.toLowerCase() === lower);
+    })
+    .sort((a, b) => conversationLastAt(b) - conversationLastAt(a));
+}
+
 /** The plain-text turns a streaming request may carry as history. */
 export function historyOf(conversation: Conversation, beforeMessageId?: string): { role: 'user' | 'assistant'; text: string }[] {
   const turns: { role: 'user' | 'assistant'; text: string }[] = [];
@@ -245,18 +268,25 @@ function updateConversation(state: State, id: string, update: (c: Conversation) 
   };
 }
 
-export function newConversation(): Conversation {
+export function newConversation(options?: {
+  coworkerId?: string | null;
+  crewId?: string | null;
+  title?: string;
+  activate?: boolean;
+}): Conversation {
   const conversation: Conversation = {
     id: nextId('conv'),
-    title: 'New conversation',
+    title: options?.title?.trim().slice(0, 60) || 'New conversation',
     createdAt: Date.now(),
     messages: [],
     context: [],
+    ...(options?.coworkerId ? { coworkerId: options.coworkerId } : {}),
+    ...(options?.crewId ? { crewId: options.crewId } : {}),
   };
   commit({
     ...snapshot,
     conversations: [conversation, ...snapshot.conversations].slice(0, MAX_CONVERSATIONS),
-    activeId: conversation.id,
+    activeId: options?.activate === false ? snapshot.activeId : conversation.id,
   });
   return conversation;
 }
@@ -291,6 +321,36 @@ export function archiveConversation(id: string, archived: boolean): void {
 
 export function setConversationProject(id: string, projectId: string | null): void {
   commit(updateConversation(snapshot, id, (c) => ({ ...c, projectId })));
+}
+
+/** Update the decision state on an interactive proposal/diff/approval block. */
+export function decideConversationBlock(
+  conversationId: string,
+  messageId: string,
+  blockIndex: number,
+  decision: 'accepted' | 'rejected',
+): void {
+  commit(
+    updateConversation(snapshot, conversationId, (c) => ({
+      ...c,
+      messages: c.messages.map((m) => {
+        if (m.id !== messageId) return m;
+        return {
+          ...m,
+          blocks: m.blocks.map((b, idx) => {
+            if (idx !== blockIndex) return b;
+            if (b.kind === 'proposal' || b.kind === 'diff') {
+              return { ...b, status: decision };
+            }
+            if (b.kind === 'approval') {
+              return { ...b, state: decision === 'accepted' ? 'approved' : 'rejected' };
+            }
+            return b;
+          }),
+        };
+      }),
+    })),
+  );
 }
 
 export function clearConversation(id: string): void {

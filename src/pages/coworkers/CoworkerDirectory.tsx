@@ -1,41 +1,73 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { routes } from '../../lib/routes';
 import { coworkersView, useCoworkers } from '../../state/coworkers';
+import { setDirectoryMode, useCoworkerDirectoryUi, type CoworkerDirectoryMode } from '../../state/coworkersUi';
 import { PlainLayout } from '../../shell/layouts';
 import { Button, EmptyState } from '../../components/ui';
 import { IconPlus } from '../../components/icons';
 import { CoworkerAvatar } from '../../components/CoworkerAvatar';
 import { avatarFontOf } from '../../lib/coworker-avatar';
 import { COWORKER_TEAMS } from '../../data/coworkerTeams';
+import { CoworkerListWorkbench } from './CoworkerListWorkbench';
 import { TeamGallery } from './TeamGallery';
 import a from '../artifacts/artifacts.module.css';
 import c from './coworker.module.css';
 
 /**
- * The Directory — list-first, one orientation line, view chips, search.
- * A row answers: who is this, what are they for, where do they work, what
- * state are they in.
+ * Coworkers entry surface — dual-mode directory:
+ * - List mode (default): full-height split-pane Colleague Desk (Pinned top-3 +
+ *   roster stream on left; live multi-thread conversation, visual lenses &
+ *   GovernanceDrawer on right).
+ * - Grid mode / Teams: calm editorial portrait gallery and Norse preset teams.
  */
-
-const DAY = 86_400_000;
-
 export function CoworkerDirectory() {
   useCoworkers();
+  const ui = useCoworkerDirectoryUi();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [perspective, setPerspective] = useState<'coworkers' | 'teams'>('coworkers');
   const [view, setView] = useState<'all' | 'active' | 'archived'>('all');
-  const [mode, setMode] = useState<'list' | 'grid'>('list');
   const [query, setQuery] = useState('');
+
+  const urlView = searchParams.get('view');
+  const mode: CoworkerDirectoryMode =
+    urlView === 'grid' ? 'grid' : urlView === 'list' ? 'list' : ui.mode;
+
+  const allCoworkers = coworkersView();
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return coworkersView().filter((cw) => {
+    return allCoworkers.filter((cw) => {
       if (view === 'active' && cw.status !== 'active') return false;
       if (view === 'archived' && cw.status !== 'archived') return false;
       if (!q) return true;
       return `${cw.name} ${cw.description} ${cw.responsibilities.forWork}`.toLowerCase().includes(q);
     });
-  }, [view, query]);
+  }, [allCoworkers, view, query]);
+
+  const handleSwitchMode = (next: CoworkerDirectoryMode) => {
+    setDirectoryMode(next);
+    const params = new URLSearchParams(searchParams);
+    if (next === 'grid') {
+      params.set('view', 'grid');
+      params.delete('cw');
+      params.delete('thread');
+      params.delete('pane');
+    } else {
+      params.delete('view');
+    }
+    setSearchParams(params, { replace: true });
+  };
+
+  if (perspective === 'coworkers' && mode === 'list') {
+    return (
+      <CoworkerListWorkbench
+        allCoworkers={allCoworkers}
+        onSwitchMode={handleSwitchMode}
+        onSwitchPerspective={setPerspective}
+      />
+    );
+  }
 
   return (
     <PlainLayout size="console">
@@ -55,7 +87,7 @@ export function CoworkerDirectory() {
                 className={[a.modeBtn, mode === 'list' ? a.modeBtnOn : ''].join(' ')}
                 aria-label="List view"
                 aria-pressed={mode === 'list'}
-                onClick={() => setMode('list')}
+                onClick={() => handleSwitchMode('list')}
               >
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
                   <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
@@ -66,7 +98,7 @@ export function CoworkerDirectory() {
                 className={[a.modeBtn, mode === 'grid' ? a.modeBtnOn : ''].join(' ')}
                 aria-label="Grid view"
                 aria-pressed={mode === 'grid'}
-                onClick={() => setMode('grid')}
+                onClick={() => handleSwitchMode('grid')}
               >
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
                   <rect x="2.5" y="2.5" width="4.6" height="4.6" />
@@ -166,7 +198,7 @@ export function CoworkerDirectory() {
             }
           />
         )
-      ) : mode === 'grid' ? (
+      ) : (
         <ul className={c.tileGrid} data-coworker-grid>
           {visible.map((cw) => (
             <li key={cw.id}>
@@ -192,39 +224,7 @@ export function CoworkerDirectory() {
             </li>
           ))}
         </ul>
-      ) : (
-        <ul className={a.rows}>
-          {visible.map((cw) => (
-            <li key={cw.id}>
-              <Link
-                className={[a.row, c.rowHover].join(' ')}
-                to={routes.coworker(cw.id)}
-                data-coworker-row={cw.id}
-              >
-                <CoworkerAvatar id={cw.id} size={28} className={c.avatarMark} />
-                <span className={a.rowMain}>
-                  <span className={[a.rowTitle, c[`font${avatarFontOf(cw.id)}`]].join(' ')}>{cw.name}</span>
-                  <span className={[a.rowMeta, c.rowBrief].join(' ')}>
-                    {cw.responsibilities.forWork || cw.description}
-                  </span>
-                </span>
-                <span className={a.rowAside}>
-                  <span className={c.statusChip} data-status={cw.status}>
-                    {cw.status}
-                  </span>
-                  <span className={a.updated}>
-                    {cw.memberships.length} workspace{cw.memberships.length === 1 ? '' : 's'}
-                  </span>
-                  <span className={a.updated}>
-                    {Date.now() - cw.createdAt < DAY ? 'new' : ''}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
       )}
-
     </PlainLayout>
   );
 }

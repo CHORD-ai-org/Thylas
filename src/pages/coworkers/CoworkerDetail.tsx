@@ -93,7 +93,7 @@ export function CoworkerDetail() {
   const memoryCount = coworker.pinnedArtifactIds.length + 2 + coworker.memberships.length + 1;
 
   const startThread = (initialPrompt?: string) => {
-    const created = newConversation();
+    const created = newConversation({ coworkerId: coworker.id });
     addContextSource(created.id, {
       kind: 'note',
       name: coworker.name,
