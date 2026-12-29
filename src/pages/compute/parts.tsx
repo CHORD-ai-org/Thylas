@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { routes } from '../../lib/routes';
+import { ComputeBrandIcon } from '../../components/ComputeBrandIcon';
 import { Chip, StatusDot } from '../../components/ui';
 import {
   BACKEND_STATUS_WORD,
-  BACKEND_TYPE_LABEL,
   availabilityOf,
   type Availability,
   type Backend,
@@ -99,7 +99,7 @@ export function Mark({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }
 }
 
 export function BackendMark({ backend, size = 'md' }: { backend: Backend; size?: 'sm' | 'md' }) {
-  return <Mark name={BACKEND_TYPE_LABEL[backend.type]} size={size} />;
+  return <ComputeBrandIcon kind={backend.type} size={size === 'sm' ? 14 : 18} framed />;
 }
 
 /** A utilization bar exists only when the number does. No bar, no guess. */

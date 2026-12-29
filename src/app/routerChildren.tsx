@@ -23,6 +23,7 @@ import { UserPage } from '../pages/user/UserPage';
 import { ProfileInit } from '../pages/user/ProfileInit';
 import { SettingsPage } from '../pages/settings/SettingsPage';
 import { ComputeOverview } from '../pages/compute/ComputeOverview';
+import { ComputeSetPage } from '../pages/compute/ComputeSetPage';
 import { ComputeBackends } from '../pages/compute/ComputeBackends';
 import { ComputeAddBackend } from '../pages/compute/ComputeAddBackend';
 import { ComputeBackendDetail } from '../pages/compute/ComputeBackendDetail';
@@ -78,6 +79,8 @@ export const routerChildren = [
   /* `backends/new` before the dynamic detail route: React Router prefers a
      static segment, but the order says what was meant. */
   { path: 'compute', element: <ComputeOverview /> },
+  { path: 'compute/sets/:setId', element: <ComputeSetPage /> },
+  { path: 'compute/sets/:setId/:tab', element: <ComputeSetPage /> },
   { path: 'compute/backends', element: <ComputeBackends /> },
   { path: 'compute/backends/new', element: <ComputeAddBackend /> },
   { path: 'compute/backends/:backendId', element: <ComputeBackendDetail /> },

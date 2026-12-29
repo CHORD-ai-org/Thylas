@@ -59,6 +59,8 @@ export const routes = {
   /* Compute v2 (D-050): execution environments first. One pool of backends,
      the Run selection in the middle, machines and history as support. */
   compute: () => '/compute',
+  computeSet: (setId: Id) => `/compute/sets/${setId}`,
+  computeSetTab: (setId: Id, tab: string) => `/compute/sets/${setId}/${tab}`,
   computeBackends: () => '/compute/backends',
   computeAddBackend: () => '/compute/backends/new',
   computeBackend: (backendId: Id) => `/compute/backends/${backendId}`,

@@ -1,131 +1,412 @@
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { routes } from '../../lib/routes';
-import { BACKEND_CATALOG, BACKEND_TYPE_LABEL } from '../../data/compute';
+import { matchComputeSets, type ComputeSet } from '../../lib/compute-sets';
+import { backendsView, useCompute } from '../../state/compute';
 import {
-  backendsView,
-  defaultBackendId,
-  instancesView,
-  setDefaultBackend,
-  useCompute,
-  workloadsView,
-} from '../../state/compute';
-import { PlainLayout } from '../../shell/layouts';
+  createCustomComputeSet,
+  forkComputeSet,
+  useComputeSets,
+} from '../../state/computeSets';
+import { pushToast } from '../../state/toast';
 import { Button } from '../../components/ui';
-import { BackendMark, ComputeShell, Section } from './parts';
-import s from './compute.module.css';
+import { IconBranch, IconClose, IconPlus } from '../../components/icons';
+import { PlainLayout } from '../../shell/layouts';
+import s from './computeSets.module.css';
+
+type HomeMode = 'marketplace' | 'mybase';
+
+function SparkIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d="M8 1.8 9.5 6.5 14.2 8 9.5 9.5 8 14.2 6.5 9.5 1.8 8 6.5 6.5 8 1.8Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
 
 /**
- * Compute home: what is running, where runs go by default, what is configured,
- * and what else can be added. Every control here is real — the default select
- * writes to the store, "View history" opens Activity, "Set up" opens the flow
- * that exists for that type. Nothing claims to start work.
+ * Compute v3 Home (`Compute 组合万物`):
+ * - AI semantic demand-matching search bar with inline match reasons
+ * - Marketplace (Official + Community) | MyBase (Custom + Forked) switcher
+ * - Every Compute Set card supports one-click Fork / Remix (改造)
+ * - Quiet footer links preserve full access to existing Compute v2 screens
  */
 export function ComputeOverview() {
+  const navigate = useNavigate();
+  const { sets, instances } = useComputeSets();
   useCompute();
   const backends = backendsView();
-  const instances = instancesView();
-  const workloads = workloadsView();
-  const running = workloads.filter((w) => w.state === 'running');
-  const configuredTypes = new Set(backends.map((b) => b.type));
-  const options = BACKEND_CATALOG.filter((c) => !configuredTypes.has(c.type));
-  const currentDefault = defaultBackendId() ?? backends[0]?.id ?? '';
+
+  const [mode, setMode] = useState<HomeMode>('marketplace');
+  const [query, setQuery] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newSub, setNewSub] = useState('');
+  const [newBackendId, setNewBackendId] = useState(backends[0]?.id ?? 'b-local');
+
+  const trimmedQuery = query.trim();
+  const matches = useMemo(
+    () => (trimmedQuery ? matchComputeSets(sets, trimmedQuery) : []),
+    [sets, trimmedQuery],
+  );
+
+  const officialSets = useMemo(() => sets.filter((item) => item.origin === 'official'), [sets]);
+  const communitySets = useMemo(() => sets.filter((item) => item.origin === 'community'), [sets]);
+  const myBaseSets = useMemo(() => sets.filter((item) => item.origin === 'custom'), [sets]);
+
+  const instanceCountBySet = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const inst of instances) {
+      map.set(inst.setId, (map.get(inst.setId) ?? 0) + 1);
+    }
+    return map;
+  }, [instances]);
+
+  const handleFork = (set: ComputeSet) => {
+    const forked = forkComputeSet(set.id);
+    if (!forked) return;
+    pushToast({
+      message: `Forked “${set.name}” to MyBase`,
+      detail: 'Ready to customize nodes, prompts & devices',
+      tone: 'ok',
+    });
+    navigate(routes.computeSetTab(forked.id, 'architecture'));
+  };
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const created = createCustomComputeSet(
+      newName.trim() || trimmedQuery || 'Untitled Compute Set',
+      newSub.trim(),
+      newBackendId,
+    );
+    setNewName('');
+    setNewSub('');
+    setCreateOpen(false);
+    pushToast({ message: `Created “${created.name}” in MyBase`, tone: 'ok' });
+    navigate(routes.computeSet(created.id));
+  };
+
+  const renderCard = (set: ComputeSet, reason?: string) => {
+    const instCount = instanceCountBySet.get(set.id) ?? 0;
+    return (
+      <article
+        key={set.id}
+        className={s.setCard}
+        data-origin={set.origin}
+        data-compute-set-card={set.id}
+      >
+        <div className={s.setCardTop}>
+          <span className={s.originBadge}>
+            <span className={s.originDot} data-origin={set.origin} aria-hidden />
+            <span>
+              {set.origin === 'official'
+                ? 'Official'
+                : set.origin === 'community'
+                  ? 'Community'
+                  : 'MyBase'}
+            </span>
+          </span>
+          <span className={s.versionMono}>{set.version}</span>
+        </div>
+
+        <div className={s.setCardBody}>
+          <button
+            type="button"
+            className={s.setCardTitle}
+            onClick={() => navigate(routes.computeSet(set.id))}
+          >
+            {set.name}
+          </button>
+          <p className={s.setCardSub}>{set.subtitle}</p>
+          {reason ? <span className={s.matchReason}>{reason}</span> : null}
+          {set.forkedFrom ? (
+            <span className={s.forkLineage}>forked from {set.forkedFrom.name}</span>
+          ) : null}
+        </div>
+
+        <div className={s.setCardFoot}>
+          <span className={s.setStats}>
+            {set.nodes.length} nodes · {instCount} inst · {set.boundBackendIds.length} dev
+          </span>
+          <button
+            type="button"
+            className={s.forkBtn}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleFork(set);
+            }}
+            data-compute-fork={set.id}
+          >
+            <IconBranch size={12} />
+            <span>{set.origin === 'custom' ? 'Duplicate' : 'Remix'}</span>
+          </button>
+        </div>
+      </article>
+    );
+  };
 
   return (
     <PlainLayout size="console">
-      <ComputeShell
-        sub="Execution environments. Nothing here starts or provisions."
-        actions={
-          <Link to={routes.computeRun()} className={s.linkArrow}>
-            Run something
-          </Link>
-        }
-      >
-        <Section
-          title="Running instances"
-          aside={
-            <span className={s.sectionActions}>
-              <Button size="sm" onClick={() => window.location.reload()} data-compute-refresh>
-                Refresh
-              </Button>
-              <Link to={routes.computeActivity()} className={s.linkArrow}>
-                View history
-              </Link>
+      <div className={s.homeWrap} data-compute-v3>
+        {/* Top bar: Title · AI Semantic Search · Marketplace | MyBase */}
+        <header className={s.homeHeader}>
+          <div className={s.brandGroup}>
+            <h1 className={s.homeTitle}>Compute</h1>
+            <span className={s.homeTag}>组合万物</span>
+          </div>
+
+          <div className={s.searchShell} role="search">
+            <span className={s.searchSpark} aria-hidden>
+              <SparkIcon size={13} />
             </span>
-          }
-        >
-          {running.length === 0 ? (
-            <div className={s.runningCard} data-compute-running-empty>Nothing running right now.</div>
-          ) : (
-            <div className={s.runningCard}>
-            <ul className={s.rows} data-compute-running>
-              {running.map((w) => {
-                const instance = instances.find((i) => i.id === w.instanceId);
-                return (
-                  <li key={w.id}>
-                    <Link className={s.row} to={routes.computeWorkload(w.id)}>
-                      <span className={s.rowMain}>
-                        <span className={s.rowTitle}>{w.name}</span>
-                        <span className={s.rowMeta}>{instance ? `on ${instance.name}` : 'targeting the environment'}</span>
-                      </span>
-                      <span className={s.rowState}>{w.duration}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-            </div>
-          )}
-        </Section>
-
-        <Section title="Default destination">
-          <select
-            className={s.destinationSelect}
-            aria-label="Default destination"
-            value={currentDefault}
-            onChange={(e) => setDefaultBackend(e.target.value)}
-            data-compute-default
-          >
-            {backends.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
-          <p className={s.sectionNote}>New runs use this destination unless another backend is specified.</p>
-        </Section>
-
-        <Section title="Configured">
-          <div className={s.tileGrid} data-compute-configured>
-            {backends.map((b) => (
-              <Link key={b.id} className={s.tile} to={routes.computeBackend(b.id)} data-configured-card={b.id}>
-                <span className={s.tileMark}><BackendMark backend={b} size="sm" /></span>
-                <span className={s.tileName}>{b.name}</span>
-                <span className={s.tileBlurb}>{b.blurb}</span>
-                <span className={s.tileMeta}>{BACKEND_TYPE_LABEL[b.type]} · {b.status}</span>
-                {b.isDefault ? <span className={s.tileFoot}>Default</span> : null}
-              </Link>
-            ))}
+            <input
+              type="text"
+              className={s.searchInput}
+              placeholder="Describe what you need (e.g. 多卡训练, 文献综述, SSH)…"
+              aria-label="Semantic search compute sets"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              data-compute-search
+            />
+            {query ? (
+              <button
+                type="button"
+                className={s.searchClear}
+                aria-label="Clear search"
+                onClick={() => setQuery('')}
+              >
+                <IconClose size={11} />
+              </button>
+            ) : null}
           </div>
-        </Section>
 
-        <Section title="More compute options">
-          <div className={s.tileGrid} data-compute-options>
-            {options.map((c) => (
-              <div key={c.id} className={s.tile} data-option-card={c.id}>
-                <span className={s.tileMark}><BackendMark backend={c} size="sm" /></span>
-                <span className={s.tileName}>{c.name}</span>
-                <span className={s.tileBlurb}>{c.blurb}</span>
-                <span className={s.tileMeta}>{c.configured ? 'Configuration saved' : 'Not configured'}</span>
-                {c.configured ? (
-                  <Link className={s.tileAction} to={`${routes.computeAddBackend()}?type=${c.type}`}>
-                    Set up <span aria-hidden>→</span>
-                  </Link>
-                ) : (
-                  <span className={s.tileActionMuted}>No flow to open</span>
-                )}
+          <div className={s.modeSeg} role="tablist" aria-label="Compute catalog mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'marketplace'}
+              className={[s.modeSegBtn, mode === 'marketplace' ? s.modeSegBtnOn : ''].join(' ').trim()}
+              onClick={() => setMode('marketplace')}
+              data-compute-mode="marketplace"
+            >
+              Marketplace
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'mybase'}
+              className={[s.modeSegBtn, mode === 'mybase' ? s.modeSegBtnOn : ''].join(' ').trim()}
+              onClick={() => setMode('mybase')}
+              data-compute-mode="mybase"
+            >
+              MyBase
+            </button>
+          </div>
+        </header>
+
+        {/* AI Semantic Search Results View */}
+        {trimmedQuery ? (
+          <section className={s.section} aria-label="AI matched compute sets">
+            <div className={s.sectionHead}>
+              <div className={s.sectionTitleWrap}>
+                <h2 className={s.sectionTitle}>AI matched Compute Sets</h2>
+                <span className={s.sectionMeta}>{matches.length} found</span>
               </div>
-            ))}
-          </div>
-        </Section>
-      </ComputeShell>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setNewName(trimmedQuery);
+                  setNewSub(`Custom workflow synthesized for: ${trimmedQuery}`);
+                  setCreateOpen(true);
+                }}
+              >
+                + Build custom for “{trimmedQuery.slice(0, 18)}”
+              </Button>
+            </div>
+
+            {matches.length === 0 ? (
+              <div className={s.searchEmpty}>
+                <p className={s.instName}>No exact match yet for “{trimmedQuery}”</p>
+                <p className={s.setCardSub}>
+                  Create a fresh MyBase Compute Set tailored to this workflow and bind any local,
+                  SSH, or cluster device.
+                </p>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    setNewName(trimmedQuery);
+                    setNewSub(`Custom environment for ${trimmedQuery}`);
+                    setCreateOpen(true);
+                  }}
+                >
+                  Create custom Compute Set
+                </Button>
+              </div>
+            ) : (
+              <div className={s.setGrid} data-compute-search-results>
+                {matches.map((m) => renderCard(m.set, m.reason))}
+              </div>
+            )}
+          </section>
+        ) : mode === 'marketplace' ? (
+          <>
+            <section className={s.section} aria-label="Official compute sets" data-compute-official>
+              <div className={s.sectionHead}>
+                <div className={s.sectionTitleWrap}>
+                  <h2 className={s.sectionTitle}>官方计算集 · Official</h2>
+                  <span className={s.sectionMeta}>
+                    {officialSets.length} {officialSets.length === 1 ? 'set' : 'sets'}
+                  </span>
+                </div>
+              </div>
+              <div className={s.setGrid}>
+                {officialSets.map((set) => renderCard(set))}
+              </div>
+            </section>
+
+            <section className={s.section} aria-label="Community compute sets" data-compute-community>
+              <div className={s.sectionHead}>
+                <div className={s.sectionTitleWrap}>
+                  <h2 className={s.sectionTitle}>第三方计算集 · Community</h2>
+                  <span className={s.sectionMeta}>
+                    {communitySets.length} {communitySets.length === 1 ? 'set' : 'sets'}
+                  </span>
+                </div>
+              </div>
+              <div className={s.setGrid}>
+                {communitySets.map((set) => renderCard(set))}
+              </div>
+            </section>
+          </>
+        ) : (
+          <section className={s.section} aria-label="MyBase custom compute sets" data-compute-mybase>
+            <div className={s.sectionHead}>
+              <div className={s.sectionTitleWrap}>
+                <h2 className={s.sectionTitle}>MyBase · 自定义计算集</h2>
+                <span className={s.sectionMeta}>
+                  {myBaseSets.length} {myBaseSets.length === 1 ? 'set' : 'sets'}
+                </span>
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                icon={<IconPlus size={13} />}
+                onClick={() => {
+                  setNewName('');
+                  setNewSub('');
+                  setCreateOpen(true);
+                }}
+                data-compute-new-set
+              >
+                New Compute Set
+              </Button>
+            </div>
+
+            <div className={s.setGrid}>
+              <button
+                type="button"
+                className={s.createCard}
+                onClick={() => {
+                  setNewName('');
+                  setNewSub('');
+                  setCreateOpen(true);
+                }}
+              >
+                <span className={s.createIcon}>
+                  <IconPlus size={15} />
+                </span>
+                <div>
+                  <p className={s.instName}>Create custom Compute Set</p>
+                  <p className={s.setCardSub}>
+                    Assemble a new workflow DAG and bind local, SSH, or cloud backends.
+                  </p>
+                </div>
+              </button>
+
+              {myBaseSets.map((set) => renderCard(set))}
+            </div>
+          </section>
+        )}
+
+        {/* Quiet compatibility strip to existing Compute v2 screens */}
+        <footer className={s.legacyStrip} aria-label="Infrastructure views">
+          <span className={s.legacyLabel}>Infrastructure</span>
+          <Link className={s.legacyLink} to={routes.computeBackends()}>
+            Backends ({backends.length})
+          </Link>
+          <Link className={s.legacyLink} to={routes.computeInstances()}>
+            Machines
+          </Link>
+          <Link className={s.legacyLink} to={routes.computeActivity()}>
+            Activity log
+          </Link>
+          <Link className={s.legacyLink} to={routes.computeRun()}>
+            Quick Run
+          </Link>
+        </footer>
+      </div>
+
+      {/* Create Custom Compute Set modal */}
+      {createOpen ? (
+        <div
+          className={s.modalBackdrop}
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setCreateOpen(false);
+          }}
+        >
+          <form className={s.modalCard} onSubmit={handleCreate} role="dialog" aria-label="Create Compute Set">
+            <h2 className={s.modalTitle}>New MyBase Compute Set</h2>
+            <label className={s.fieldLabel}>
+              Name
+              <input
+                className={s.fieldInput}
+                autoFocus
+                placeholder="e.g. Audio Research Pipeline"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+              />
+            </label>
+            <label className={s.fieldLabel}>
+              Purpose &amp; summary
+              <textarea
+                className={s.fieldTextarea}
+                rows={3}
+                placeholder="What workflow or environment does this set provide?"
+                value={newSub}
+                onChange={(e) => setNewSub(e.target.value)}
+              />
+            </label>
+            <label className={s.fieldLabel}>
+              Default device / backend
+              <select
+                className={s.fieldSelect}
+                value={newBackendId}
+                onChange={(e) => setNewBackendId(e.target.value)}
+              >
+                {backends.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} ({b.type})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className={s.modalFoot}>
+              <Button size="sm" variant="ghost" onClick={() => setCreateOpen(false)}>
+                Cancel
+              </Button>
+              <Button size="sm" variant="primary" type="submit">
+                Create in MyBase
+              </Button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </PlainLayout>
   );
 }

@@ -33,6 +33,9 @@ describe('routes', () => {
     expect(routes.connectApp('app-1')).toBe('/connect/apps/app-1');
     expect(routes.preview()).toBe('/preview');
     expect(routes.previewItem('coworkercot')).toBe('/preview/coworkercot');
+    expect(routes.compute()).toBe('/compute');
+    expect(routes.computeSet('cs-ablation')).toBe('/compute/sets/cs-ablation');
+    expect(routes.computeSetTab('cs-ablation', 'devices')).toBe('/compute/sets/cs-ablation/devices');
   });
 
   it('names the room behind a path, including object details', () => {
@@ -75,6 +78,8 @@ describe('routes', () => {
       routes.previewItem('coworkercot'),
       routes.inbox(),
       routes.inboxItem('ib-1'),
+      routes.computeSet('cs-ablation'),
+      routes.computeSetTab('cs-ablation', 'architecture'),
     ];
     for (const path of all) expect(path).not.toMatch(/\/\//);
   });
