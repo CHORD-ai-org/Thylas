@@ -53,6 +53,7 @@ export function buildAnthropicRequest(
   model: string,
   messages: ChatMessage[],
   stream: boolean,
+  options?: { maxTokens?: number },
 ): UpstreamRequest {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
@@ -61,7 +62,12 @@ export function buildAnthropicRequest(
   };
   if (stream) headers.accept = 'text/event-stream';
 
-  const maxTokens = provider.maxTokens > 0 ? provider.maxTokens : DEFAULT_MAX_TOKENS;
+  const maxTokens =
+    options?.maxTokens && options.maxTokens > 0
+      ? options.maxTokens
+      : provider.maxTokens > 0
+        ? provider.maxTokens
+        : DEFAULT_MAX_TOKENS;
 
   return {
     url: `${provider.baseUrl}/v1/messages`,

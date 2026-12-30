@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { routes } from '../../lib/routes';
 import { streamChat } from '../../services/ai/stream';
-import { useAiSelection } from '../../state/ai';
+import { getAiEffort, useAiSelection } from '../../state/ai';
 import {
   addContextSource,
   addUserMessage,
@@ -127,6 +127,7 @@ export function CoworkerDetail() {
       controller.signal,
       (chunk) => appendDelta(created.id, assistant.id, chunk),
       selection,
+      getAiEffort(),
     ).then((result) => {
       if (result.ok) {
         finishAssistantMessage(

@@ -1,11 +1,16 @@
 import {
+  AI_CONFIG_PATH,
   AI_MAX_PROMPT,
   AI_PATH,
   AI_STATUS_PATH,
+  AI_TEST_PATH,
   failure,
   isAiStatusBody,
+  isAiTestResult,
+  type AiProviderConfigPatch,
   type AiSelection,
   type AiStatusBody,
+  type AiTestResult,
 } from '../../lib/ai';
 import { toAnswer } from './map';
 import type { AskResult } from './types';
@@ -39,6 +44,7 @@ export async function ask(
   prompt: string,
   signal?: AbortSignal,
   selection?: AiSelection | null,
+  effort?: string,
 ): Promise<AskResult> {
   /* Refused here rather than at the server so the reader is not charged a round
      trip for a request that cannot succeed. The same numbers, one message. */
@@ -60,6 +66,7 @@ export async function ask(
       body: JSON.stringify({
         prompt,
         ...(selection ? { provider: selection.provider, model: selection.model } : {}),
+        ...(effort ? { effort } : {}),
       }),
       signal,
     });
@@ -85,4 +92,129 @@ export async function ask(
   }
 
   return toAnswer(body);
+}
+
+export type ConfigMutationResult =
+  | { ok: true; status: AiStatusBody }
+  | { ok: false; message: string };
+
+async function readConfigMutation(res: Response): Promise<ConfigMutationResult> {
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    return { ok: false, message: `Server answered ${res.status} without JSON.` };
+  }
+  if (!res.ok) {
+    const msg =
+      body && typeof body === 'object' && typeof (body as { message?: unknown }).message === 'string'
+        ? (body as { message: string }).message
+        : `Server answered ${res.status}.`;
+    return { ok: false, message: msg };
+  }
+  if (!isAiStatusBody(body)) {
+    return { ok: false, message: 'Server returned an unexpected AI status payload.' };
+  }
+  return { ok: true, status: body };
+}
+
+export async function saveProviderConfig(
+  patch: AiProviderConfigPatch,
+): Promise<ConfigMutationResult> {
+  try {
+    const res = await fetch(AI_CONFIG_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    return await readConfigMutation(res);
+  } catch {
+    return { ok: false, message: 'Could not reach the local server.' };
+  }
+}
+
+export async function resetProviderConfig(provider: string): Promise<ConfigMutationResult> {
+  try {
+    const res = await fetch(AI_CONFIG_PATH, {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ provider }),
+    });
+    return await readConfigMutation(res);
+  } catch {
+    return { ok: false, message: 'Could not reach the local server.' };
+  }
+}
+
+export async function setServerDefaultModel(
+  selection: AiSelection,
+): Promise<ConfigMutationResult> {
+  try {
+    const res = await fetch(AI_CONFIG_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        action: 'set_default',
+        provider: selection.provider,
+        defaultModel: selection.model,
+      }),
+    });
+    return await readConfigMutation(res);
+  } catch {
+    return { ok: false, message: 'Could not reach the local server.' };
+  }
+}
+
+export type ProviderTestRequest = {
+  provider: string;
+  model?: string;
+  apiKey?: string;
+  baseUrl?: string;
+};
+
+export async function testProviderConnection(
+  req: ProviderTestRequest,
+): Promise<AiTestResult> {
+  try {
+    const res = await fetch(AI_TEST_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(req),
+    });
+    let body: unknown = null;
+    try {
+      body = await res.json();
+    } catch {
+      return {
+        ok: false,
+        provider: req.provider,
+        model: req.model ?? '',
+        kind: 'upstream',
+        message: `Server answered ${res.status} without JSON.`,
+        ms: 0,
+      };
+    }
+    if (isAiTestResult(body)) return body;
+    const msg =
+      body && typeof body === 'object' && typeof (body as { message?: unknown }).message === 'string'
+        ? (body as { message: string }).message
+        : `Server answered ${res.status}.`;
+    return {
+      ok: false,
+      provider: req.provider,
+      model: req.model ?? '',
+      kind: res.status === 400 ? 'contract' : 'upstream',
+      message: msg,
+      ms: 0,
+    };
+  } catch {
+    return {
+      ok: false,
+      provider: req.provider,
+      model: req.model ?? '',
+      kind: 'network',
+      message: 'Could not reach the local server. Is npm run dev running?',
+      ms: 0,
+    };
+  }
 }

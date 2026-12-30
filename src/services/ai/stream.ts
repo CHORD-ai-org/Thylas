@@ -33,6 +33,7 @@ export async function streamChat(
   signal: AbortSignal | undefined,
   onDelta: (chunk: string) => void,
   selection?: AiSelection | null,
+  effort?: string,
 ): Promise<StreamResult> {
   const stopped = () => signal?.aborted ?? false;
 
@@ -54,6 +55,7 @@ export async function streamChat(
         prompt,
         history,
         ...(selection ? { provider: selection.provider, model: selection.model } : {}),
+        ...(effort ? { effort } : {}),
       }),
       signal,
     });

@@ -35,6 +35,23 @@ export const AI_MAX_HISTORY_ITEM = 4000;
  */
 export const AI_STATUS_PATH = '/api/ai/status';
 
+/**
+ * Runtime provider configuration endpoint (Settings → Models). Never returns
+ * raw API keys: GET/POST/DELETE return safe summaries (`keyHint`, `source`,
+ * `baseUrl`, `models`, `defaultModel`). Keys saved through the UI are
+ * encrypted at rest on disk inside `.tmp/ai-providers/`.
+ */
+export const AI_CONFIG_PATH = '/api/ai/config';
+
+/**
+ * Lightweight live upstream connectivity probe for a provider/model pair.
+ * Accepts an optional draft `apiKey` / `baseUrl` so users can verify settings
+ * before saving them to disk.
+ */
+export const AI_TEST_PATH = '/api/ai/test';
+
+export type AiKeySource = 'env' | 'runtime' | 'none';
+
 export type AiProviderSummary = {
   id: string;
   label: string;
@@ -42,7 +59,52 @@ export type AiProviderSummary = {
   models: string[];
   /** Whether the server holds a key for it. Never the key itself. */
   configured: boolean;
+  /** Current effective upstream origin (safe to display, never contains secrets). */
+  baseUrl?: string;
+  /** Shipped official endpoint for resetting custom base URLs. */
+  defaultBaseUrl?: string;
+  /** Active default model for this provider. */
+  defaultModel?: string;
+  /** Corresponding `.env.local` variable name. */
+  keyEnv?: string;
+  /** Masked preview of the configured key (`sk-…abcd`), never the raw key. */
+  keyHint?: string;
+  /** Where the effective key came from. */
+  source?: AiKeySource;
+  /** True when a UI-saved override exists for this provider. */
+  hasRuntimeOverride?: boolean;
 };
+
+export type AiProviderConfigPatch = {
+  provider: string;
+  /** `undefined` = keep current; `""` = explicitly clear/disable key; non-empty = save new key. */
+  apiKey?: string;
+  /** `undefined` = keep current; `""` = reset to official default; URL = custom endpoint. */
+  baseUrl?: string;
+  /** Replacement allowlist of model IDs for this provider. */
+  models?: string[];
+  /** Default model inside this provider. */
+  defaultModel?: string;
+};
+
+export type AiTestOk = {
+  ok: true;
+  provider: string;
+  model: string;
+  ms: number;
+  reply?: string;
+};
+
+export type AiTestErr = {
+  ok: false;
+  provider: string;
+  model: string;
+  kind: AiErrorKind;
+  message: string;
+  ms: number;
+};
+
+export type AiTestResult = AiTestOk | AiTestErr;
 
 /** A named pair: which provider, which model of it. */
 export type AiSelection = { provider: string; model: string };
@@ -166,7 +228,34 @@ export function isAiProviderSummary(value: unknown): value is AiProviderSummary 
   if (typeof value.id !== 'string' || value.id === '') return false;
   if (typeof value.label !== 'string') return false;
   if (typeof value.configured !== 'boolean') return false;
-  return Array.isArray(value.models) && value.models.every((m) => typeof m === 'string');
+  if (!Array.isArray(value.models) || !value.models.every((m) => typeof m === 'string')) return false;
+  if (value.baseUrl !== undefined && typeof value.baseUrl !== 'string') return false;
+  if (value.defaultBaseUrl !== undefined && typeof value.defaultBaseUrl !== 'string') return false;
+  if (value.defaultModel !== undefined && typeof value.defaultModel !== 'string') return false;
+  if (value.keyEnv !== undefined && typeof value.keyEnv !== 'string') return false;
+  if (value.keyHint !== undefined && typeof value.keyHint !== 'string') return false;
+  if (
+    value.source !== undefined &&
+    value.source !== 'env' &&
+    value.source !== 'runtime' &&
+    value.source !== 'none'
+  ) {
+    return false;
+  }
+  if (value.hasRuntimeOverride !== undefined && typeof value.hasRuntimeOverride !== 'boolean') {
+    return false;
+  }
+  return true;
+}
+
+export function isAiTestResult(value: unknown): value is AiTestResult {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') return false;
+  if (typeof value.provider !== 'string' || typeof value.model !== 'string') return false;
+  if (typeof value.ms !== 'number' || !Number.isFinite(value.ms)) return false;
+  if (value.ok) {
+    return value.reply === undefined || typeof value.reply === 'string';
+  }
+  return isAiErrorKind(value.kind) && typeof value.message === 'string';
 }
 
 /** A selection read off the wire or out of storage; anything odd is null. */

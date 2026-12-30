@@ -17,7 +17,7 @@ import { parseInvokeToken, toContextSource, type InvokeItem, type InvokeToken } 
 import { routes } from '../../lib/routes';
 import { historyFor, streamChat } from '../../services/ai/stream';
 import { captureSnapshot, detectSnapshotDrift, formatLatency } from '../../services/chat/snapshot';
-import { useAiSelection } from '../../state/ai';
+import { getAiEffort, useAiSelection } from '../../state/ai';
 import { artifactById } from '../../state/artifacts';
 import {
   addContextSource,
@@ -261,6 +261,7 @@ export function CoworkerStreamPane({
         controller.signal,
         (chunk) => appendDelta(conversationId, assistant.id, chunk),
         selection,
+        getAiEffort(),
       ).then((result) => {
         controllers.delete(conversationId);
         if (result.ok) {

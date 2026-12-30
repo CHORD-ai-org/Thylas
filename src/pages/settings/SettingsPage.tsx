@@ -8,6 +8,7 @@ import { RECENT, USER } from '../../data/mock';
 import { recent } from '../../data/selectors';
 import type { Workspace } from '../../data/types';
 import {
+  applyAiStatus,
   chooseAiModel,
   refreshAiStatus,
   togglePinModel,
@@ -16,6 +17,8 @@ import {
   useAiStatus,
   usePinnedModels,
 } from '../../state/ai';
+import { setServerDefaultModel, testProviderConnection } from '../../services/ai/client';
+import type { AiTestResult } from '../../lib/ai';
 import { useChat } from '../../state/chat';
 import { instancesView, useCompute } from '../../state/compute';
 import { coworkersLog, coworkersView, useCoworkers } from '../../state/coworkers';
@@ -43,6 +46,7 @@ import {
 import { ContributionHeatmap } from '../../components/ContributionHeatmap';
 import { ProviderBrandIcon } from '../../components/ProviderBrandIcon';
 import { Button, EmptyState, SelectMenu } from '../../components/ui';
+import { ProviderConfigPanel } from './ProviderConfigPanel';
 import s from './settings.module.css';
 
 type SettingsSectionId =
@@ -141,7 +145,7 @@ const SEARCH_INDEX: readonly SearchIndexItem[] = [
   { title: 'Contribution heatmap', hint: 'Show 52-week GitHub-style activity heatmap.', section: 'appearance', sectionLabel: 'Appearance' },
   { title: 'Keyboard Shortcuts', hint: 'Command palette, dock toggle, composer send, and list navigation.', section: 'shortcuts', sectionLabel: 'Keyboard Shortcuts' },
   { title: 'Notification preferences', hint: 'Needs-input alerts, completed runs, and weekly digests.', section: 'notifications', sectionLabel: 'Notifications' },
-  { title: 'Default AI provider & model', hint: 'Pick DeepSeek, OpenAI, Anthropic, OpenRouter, or Kimi.', section: 'models', sectionLabel: 'Models' },
+  { title: 'Default AI provider & model', hint: 'Configure API keys, endpoints, and models for DeepSeek, OpenAI, Anthropic, OpenRouter, Kimi, or Google Gemini.', section: 'models', sectionLabel: 'Models' },
   { title: 'Plan, credits & storage', hint: 'Monthly usage meters and 52-week workspace activity.', section: 'usage', sectionLabel: 'Usage' },
   { title: 'Agent action confirmation gate', hint: 'Require human approval before writes, workflows, or cross-object edits.', section: 'permissions', sectionLabel: 'Permissions' },
   { title: 'Sessions & API keys', hint: 'Active browser session and CHORD identity provider status.', section: 'permissions', sectionLabel: 'Permissions' },
@@ -266,6 +270,27 @@ export function SettingsPage() {
   const [searchCursor, setSearchCursor] = useState(0);
   const [showAllWs, setShowAllWs] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [expandedProvider, setExpandedProvider] = useState<string | null>(null);
+  const [testingProvider, setTestingProvider] = useState<string | null>(null);
+  const [providerTestResults, setProviderTestResults] = useState<Record<string, AiTestResult>>({});
+  const [heroTesting, setHeroTesting] = useState(false);
+
+  const runProviderTest = async (providerId: string, model?: string) => {
+    setTestingProvider(providerId);
+    try {
+      const result = await testProviderConnection({ provider: providerId, model });
+      setProviderTestResults((prev) => ({ ...prev, [providerId]: result }));
+      pushToast({
+        message: result.ok
+          ? `${providerMetaOf(providerId).shortLabel} connected (${result.ms} ms)`
+          : result.message,
+        tone: result.ok ? 'ok' : 'warn',
+      });
+      return result;
+    } finally {
+      setTestingProvider((cur) => (cur === providerId ? null : cur));
+    }
+  };
 
   useEffect(() => {
     document.documentElement.style.setProperty(
@@ -1095,8 +1120,8 @@ export function SettingsPage() {
                                 {activeMeta
                                   ? `${activeProviderMeta?.label ?? activeMeta.provider} · ${activeMeta.tagline}`
                                   : isOnline
-                                    ? 'Add at least one provider API key in .env.local and re-probe.'
-                                    : 'Could not reach /api/ai/status. Start the local dev server to enable live models.'}
+                                  ? 'Add an API key on any provider card below to enable live models.'
+                                  : 'Could not reach /api/ai/status. Start the local dev server to enable live models.'}
                               </p>
                               {activeMeta ? (
                                 <span className={s.modelHeroId}>{activeMeta.key}</span>
@@ -1119,6 +1144,21 @@ export function SettingsPage() {
                                   ? 'No keys set'
                                   : 'Offline'}
                             </span>
+                            {activeMeta && isConfigured ? (
+                              <Button
+                                size="sm"
+                                disabled={heroTesting}
+                                onClick={() => {
+                                  setHeroTesting(true);
+                                  void runProviderTest(activeMeta.provider, activeMeta.model).finally(
+                                    () => setHeroTesting(false),
+                                  );
+                                }}
+                                data-models-test-active
+                              >
+                                {heroTesting ? 'Testing…' : 'Test active'}
+                              </Button>
+                            ) : null}
                             <Button
                               size="sm"
                               disabled={aiProbing}
@@ -1163,9 +1203,10 @@ export function SettingsPage() {
                           <div className={s.rowText}>
                             <p className={s.rowLabel}>Waiting for local AI server</p>
                             <p className={s.rowHint}>
-                              Run <code>npm run dev</code> and configure keys in <code>.env.local</code>{' '}
-                              (e.g. <code>DEEPSEEK_API_KEY</code>, <code>OPENAI_API_KEY</code>,{' '}
-                              <code>ANTHROPIC_API_KEY</code>, <code>KIMI_API_KEY</code>), then click Re-probe.
+                              Run <code>npm run dev</code> to configure provider API keys, custom endpoints,
+                              and models right here — or set variables like <code>DEEPSEEK_API_KEY</code>,{' '}
+                              <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, and{' '}
+                              <code>GEMINI_API_KEY</code> in <code>.env.local</code>.
                             </p>
                           </div>
                         </div>
@@ -1176,12 +1217,21 @@ export function SettingsPage() {
                           .sort((a, b) => Number(b.configured) - Number(a.configured))
                           .map((provider) => {
                             const pMeta = providerMetaOf(provider.id, provider.label);
+                            const isExpanded = expandedProvider === provider.id;
+                            const isTesting = testingProvider === provider.id;
+                            const lastTest = providerTestResults[provider.id];
+                            const sourceLabel = provider.configured
+                              ? provider.source === 'runtime'
+                                ? 'Saved'
+                                : '.env.local'
+                              : null;
+
                             return (
                               <div
                                 key={provider.id}
                                 className={[
                                   s.providerCard,
-                                  !provider.configured ? s.providerCardMuted : '',
+                                  !provider.configured && !isExpanded ? s.providerCardMuted : '',
                                 ]
                                   .join(' ')
                                   .trim()}
@@ -1196,27 +1246,92 @@ export function SettingsPage() {
                                       tone={provider.configured ? 'brand' : 'mono'}
                                     />
                                     <div className={s.providerHeadText}>
-                                      <span className={s.providerName}>{pMeta.label}</span>
+                                      <div className={s.providerNameRow}>
+                                        <span className={s.providerName}>{pMeta.label}</span>
+                                        {sourceLabel ? (
+                                          <span className={s.sourceTag}>{sourceLabel}</span>
+                                        ) : null}
+                                        {provider.configured && provider.keyHint ? (
+                                          <code className={s.keyHintCode}>{provider.keyHint}</code>
+                                        ) : null}
+                                      </div>
                                       <span className={s.providerTagline}>{pMeta.tagline}</span>
                                     </div>
                                   </div>
 
                                   <div className={s.providerHeadRight}>
                                     {!provider.configured ? (
-                                      <code className={s.envCode}>{pMeta.keyEnv}</code>
+                                      <code className={s.envCode}>{provider.keyEnv ?? pMeta.keyEnv}</code>
                                     ) : null}
-                                    <span
-                                      className={[
-                                        s.statusPill,
-                                        provider.configured ? s.statusPillOk : '',
-                                      ]
-                                        .join(' ')
-                                        .trim()}
+                                    {lastTest ? (
+                                      <span
+                                        className={[
+                                          s.statusPill,
+                                          lastTest.ok ? s.statusPillOk : s.statusPillErr,
+                                        ].join(' ')}
+                                        title={lastTest.ok ? `Replied: ${lastTest.reply ?? 'OK'}` : lastTest.message}
+                                        data-provider-latency={provider.id}
+                                      >
+                                        {lastTest.ok ? `${lastTest.ms} ms` : 'Failed'}
+                                      </span>
+                                    ) : (
+                                      <span
+                                        className={[
+                                          s.statusPill,
+                                          provider.configured ? s.statusPillOk : '',
+                                        ]
+                                          .join(' ')
+                                          .trim()}
+                                      >
+                                        {provider.configured ? 'Ready' : 'Not set'}
+                                      </span>
+                                    )}
+                                    {provider.configured ? (
+                                      <Button
+                                        size="sm"
+                                        disabled={isTesting}
+                                        onClick={() => void runProviderTest(provider.id, provider.defaultModel)}
+                                        data-provider-test={provider.id}
+                                      >
+                                        {isTesting ? 'Testing…' : 'Test'}
+                                      </Button>
+                                    ) : null}
+                                    <Button
+                                      size="sm"
+                                      variant={isExpanded ? 'primary' : undefined}
+                                      onClick={() =>
+                                        setExpandedProvider((cur) =>
+                                          cur === provider.id ? null : provider.id,
+                                        )
+                                      }
+                                      data-provider-configure={provider.id}
                                     >
-                                      {provider.configured ? 'Ready' : 'Missing key'}
-                                    </span>
+                                      {isExpanded ? 'Close' : provider.configured ? 'Edit' : 'Configure'}
+                                    </Button>
                                   </div>
                                 </div>
+
+                                {lastTest && !lastTest.ok && !isExpanded ? (
+                                  <div className={s.providerInlineErr} role="alert">
+                                    {lastTest.message}
+                                  </div>
+                                ) : null}
+
+                                {isExpanded ? (
+                                  <ProviderConfigPanel
+                                    key={`${provider.id}-${provider.source ?? 'none'}-${provider.models.join(',')}-${provider.baseUrl ?? ''}`}
+                                    provider={provider}
+                                    onStatusUpdated={(next) => applyAiStatus(next)}
+                                    onClose={() => setExpandedProvider(null)}
+                                    onToast={(message, tone) => pushToast({ message, tone })}
+                                    onTestResult={(res) =>
+                                      setProviderTestResults((prev) => ({
+                                        ...prev,
+                                        [provider.id]: res,
+                                      }))
+                                    }
+                                  />
+                                ) : null}
 
                                 <div className={s.modelCardGrid}>
                                   {provider.models.map((modelId) => {
@@ -1245,6 +1360,9 @@ export function SettingsPage() {
                                           data-settings-model={mMeta.key}
                                           onClick={() => {
                                             chooseAiModel(sel);
+                                            void setServerDefaultModel(sel).then((res) => {
+                                              if (res.ok) applyAiStatus(res.status);
+                                            });
                                             pushToast({
                                               message: `Default model set to ${mMeta.displayName}`,
                                               detail: mMeta.key,

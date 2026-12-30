@@ -5,7 +5,14 @@
  * to `next()` so Vite can serve the SPA; the standalone host passes a final 404.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { AI_PATH, AI_STATUS_PATH, AI_STREAM_PATH, failure } from '../src/lib/ai.ts';
+import {
+  AI_CONFIG_PATH,
+  AI_PATH,
+  AI_STATUS_PATH,
+  AI_STREAM_PATH,
+  AI_TEST_PATH,
+  failure,
+} from '../src/lib/ai.ts';
 import { CHAT_STATE_PATH } from '../src/lib/chat.ts';
 import { CONVERSATIONS_PATH } from '../src/lib/conversations.ts';
 import { BOARDS_PATH } from '../src/lib/boards.ts';
@@ -17,6 +24,7 @@ import { PROFILE_PATH } from '../src/lib/profile.ts';
 import { USER_PATH } from '../src/lib/user.ts';
 import { INTEGRATIONS_PATH } from '../src/lib/integrations.ts';
 import { createAiHandlers } from './ai-handler.ts';
+import { createRuntimeAiStore } from './ai/runtimeConfig.ts';
 import type { ServerConfig } from './config.ts';
 import { sendJson } from './http.ts';
 import { createDb } from './persistence/client.ts';
@@ -41,7 +49,8 @@ export type ApiRouter = (
 ) => void;
 
 export function createApiRouter(config: ServerConfig): ApiRouter {
-  const ai = createAiHandlers(config);
+  const runtimeAiStore = createRuntimeAiStore(config);
+  const ai = createAiHandlers(config, { runtimeStore: runtimeAiStore });
   const sessionSource = createSessionSource(config);
   const session = createSessionHandler(sessionSource);
   const db = createDb(config);
@@ -60,6 +69,8 @@ export function createApiRouter(config: ServerConfig): ApiRouter {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
 
     if (path === AI_STATUS_PATH) return ai.status(req, res);
+    if (path === AI_CONFIG_PATH) return ai.config(req, res);
+    if (path === AI_TEST_PATH) return ai.test(req, res);
     if (path === AI_STREAM_PATH) return ai.stream(req, res);
     if (path === AI_PATH) return ai.completion(req, res);
     if (path === SESSION_PATH) return session(req, res);

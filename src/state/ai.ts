@@ -87,6 +87,13 @@ const getStatusSnapshot = (): AiStatusBody | null => status;
 const getProbingSnapshot = (): boolean => probing;
 const getPinsSnapshot = (): readonly string[] => pinned;
 
+/** Immediately apply an updated AI status returned by `/api/ai/config`. */
+export function applyAiStatus(next: AiStatusBody): void {
+  probed = true;
+  status = next;
+  emitStatus();
+}
+
 /** Re-probe `/api/ai/status` on demand (e.g. after updating `.env.local`). */
 export function refreshAiStatus(): Promise<AiStatusBody | null> {
   if (inflight) return inflight;
@@ -170,6 +177,10 @@ export function isModelPinned(
   list: readonly string[] = pinned,
 ): boolean {
   return list.includes(modelSelectionKey(selection));
+}
+
+export function getAiEffort(): ModelEffort {
+  return effort;
 }
 
 /** Current reasoning effort stop (`minimal` .. `max`), persisted locally. */

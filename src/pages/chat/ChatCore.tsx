@@ -3,7 +3,7 @@ import { historyFor, streamChat } from '../../services/ai/stream';
 import { captureSnapshot, detectSnapshotDrift, formatLatency } from '../../services/chat/snapshot';
 import type { AiErr } from '../../lib/ai';
 import { formatMessageModel } from '../../lib/models';
-import { useAiSelection } from '../../state/ai';
+import { getAiEffort, useAiSelection } from '../../state/ai';
 import { useNotes } from '../../state/notes';
 import { useWorkspaces } from '../../state/workspaces';
 import { useSpaceOverview } from '../../state/spaceOverview';
@@ -136,6 +136,7 @@ export function ChatCore({
           appendDelta(conversationId, assistant.id, chunk);
         },
         selection,
+        getAiEffort(),
       ).then((result) => {
         controllers.delete(conversationId);
         if (result.ok) {

@@ -8,8 +8,15 @@
  * request can therefore redirect a key to an address the operator did not
  * name.
  */
-import type { AiErrorKind } from '../../../src/lib/ai.ts';
-import type { ProviderConfig, ServerConfig } from '../../config.ts';
+import type { AiErrorKind, AiProviderSummary } from '../../../src/lib/ai.ts';
+import {
+  defaultBaseUrlFor,
+  maskApiKey,
+  type ProviderConfig,
+  type ProviderId,
+  type ServerConfig,
+} from '../../config.ts';
+import type { ProviderRuntimeMeta } from '../runtimeConfig.ts';
 
 export type ProviderChoice = {
   provider: ProviderConfig;
@@ -34,7 +41,7 @@ function notConfigured(provider: ProviderConfig): ResolveResult {
   return {
     ok: false,
     kind: 'not_configured',
-    message: `No ${provider.label} key on the server. Put ${provider.keyEnv} in .env.local and restart the dev server.`,
+    message: `No ${provider.label} key configured. Open Settings → Models to add one, or set ${provider.keyEnv} in .env.local.`,
   };
 }
 
@@ -126,17 +133,25 @@ export function resolveProvider(
   return { ok: true, choice: { provider: fallback, model: config.defaultModel } };
 }
 
-/** The status answer: enough for a picker, never enough to leak a key. */
-export function providerSummaries(config: ServerConfig): {
-  id: string;
-  label: string;
-  models: string[];
-  configured: boolean;
-}[] {
-  return config.providers.map((p) => ({
-    id: p.id,
-    label: p.label,
-    models: p.models,
-    configured: p.apiKey !== '',
-  }));
+/** The status answer: enough for a picker and Model Studio, never enough to leak a key. */
+export function providerSummaries(
+  config: ServerConfig,
+  runtimeMeta?: Partial<Record<ProviderId, ProviderRuntimeMeta>>,
+): AiProviderSummary[] {
+  return config.providers.map((p) => {
+    const meta = runtimeMeta?.[p.id];
+    return {
+      id: p.id,
+      label: p.label,
+      models: p.models,
+      configured: p.apiKey !== '',
+      baseUrl: p.baseUrl,
+      defaultBaseUrl: meta?.defaultBaseUrl ?? defaultBaseUrlFor(p.id),
+      defaultModel: p.defaultModel,
+      keyEnv: p.keyEnv,
+      keyHint: meta?.keyHint ?? maskApiKey(p.apiKey),
+      source: meta?.source ?? (p.apiKey !== '' ? 'env' : 'none'),
+      hasRuntimeOverride: meta?.hasRuntimeOverride ?? false,
+    };
+  });
 }

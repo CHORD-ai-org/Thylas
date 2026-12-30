@@ -16,7 +16,7 @@
 
 export type Env = Record<string, string | undefined>;
 
-export type ProviderId = 'deepseek' | 'openai' | 'anthropic' | 'openrouter' | 'kimi';
+export type ProviderId = 'deepseek' | 'openai' | 'anthropic' | 'openrouter' | 'kimi' | 'gemini';
 
 export type ProviderConfig = {
   id: ProviderId;
@@ -102,6 +102,7 @@ const DEFAULT_MODELS: Record<ProviderId, string[]> = {
   anthropic: ['claude-sonnet-4-5', 'claude-haiku-4-5'],
   openrouter: ['openai/gpt-4o-mini', 'deepseek/deepseek-chat'],
   kimi: ['kimi-k2.6', 'kimi-k2.5'],
+  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro'],
 };
 
 type ProviderSpec = {
@@ -158,15 +159,45 @@ const KIMI_SPEC: ProviderSpec = {
   timeoutEnv: 'KIMI_TIMEOUT_MS',
 };
 
+const GEMINI_SPEC: ProviderSpec = {
+  id: 'gemini',
+  label: 'Google Gemini',
+  keyEnv: 'GEMINI_API_KEY',
+  defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+  modelsEnv: 'GEMINI_MODELS',
+  timeoutEnv: 'GEMINI_TIMEOUT_MS',
+};
+
 const SPECS: ProviderSpec[] = [
   DEEPSEEK_SPEC,
   OPENAI_SPEC,
   ANTHROPIC_SPEC,
   OPENROUTER_SPEC,
   KIMI_SPEC,
+  GEMINI_SPEC,
 ];
 
-const PROVIDER_IDS = SPECS.map((s) => s.id);
+export const PROVIDER_IDS: ProviderId[] = SPECS.map((s) => s.id);
+
+export function defaultBaseUrlFor(id: ProviderId): string {
+  return SPECS.find((s) => s.id === id)?.defaultBaseUrl ?? DEFAULT_BASE_URL;
+}
+
+/**
+ * Display-safe masked hint for a configured API key. Never reveals the full
+ * secret — at most a short prefix and the last 4 characters for long keys.
+ */
+export function maskApiKey(key: string): string {
+  const trimmed = key.trim();
+  if (!trimmed) return '';
+  if (trimmed.length <= 10) return '••••••••';
+  const tail = trimmed.slice(-4);
+  if (trimmed.startsWith('sk-ant-')) return `sk-ant-…${tail}`;
+  if (trimmed.startsWith('sk-or-')) return `sk-or-…${tail}`;
+  if (trimmed.startsWith('sk-')) return `sk-…${tail}`;
+  if (trimmed.startsWith('AIza')) return `AIza…${tail}`;
+  return `${trimmed.slice(0, 3)}…${tail}`;
+}
 
 function readPositiveInt(env: Env, name: string, fallback: number, max = Number.MAX_SAFE_INTEGER): number {
   const raw = Number(env[name]);
@@ -181,17 +212,23 @@ function readPositiveInt(env: Env, name: string, fallback: number, max = Number.
  */
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
+export function isValidBaseUrl(value: string): boolean {
+  const trimmed = value.trim().replace(/\/+$/, '');
+  if (trimmed === '') return true;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol === 'https:') return true;
+    if (url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname)) return true;
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 export function safeBaseUrl(value: string | undefined, fallback: string): string {
   const trimmed = (value ?? '').trim().replace(/\/+$/, '');
   if (trimmed === '') return fallback;
-  try {
-    const url = new URL(trimmed);
-    if (url.protocol === 'https:') return trimmed;
-    if (url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname)) return trimmed;
-  } catch {
-    /* not a URL at all */
-  }
-  return fallback;
+  return isValidBaseUrl(trimmed) ? trimmed : fallback;
 }
 
 /** A comma-separated list; empty means "use the shipped default". */
@@ -254,6 +291,7 @@ export function readConfig(env: Env): ServerConfig {
     buildProvider(env, ANTHROPIC_SPEC),
     buildProvider(env, OPENROUTER_SPEC),
     buildProvider(env, KIMI_SPEC),
+    buildProvider(env, GEMINI_SPEC),
   ];
   const defaultProvider = pickDefaultProvider(env, providers);
 

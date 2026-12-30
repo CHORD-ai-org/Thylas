@@ -774,9 +774,9 @@
   justify-content: space-between;
   gap: 18px;
   padding: 18px 20px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim-strong), inset 0 1px 0 var(--rim-top);
+  border: 1px solid var(--line);
 }
 
 .modelHeroMain {
@@ -851,14 +851,19 @@
 }
 
 .providerCard {
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 var(--rim-top);
+  border: 1px solid var(--line);
   overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease);
 }
 
 .providerCardMuted {
-  opacity: 0.72;
+  opacity: 0.78;
+}
+
+.providerCardMuted:hover {
+  opacity: 1;
 }
 
 .providerCardHead {
@@ -868,6 +873,7 @@
   gap: 14px;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
 }
 
 .providerIdentity {
@@ -880,14 +886,267 @@
 .providerHeadText {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
+}
+
+.providerNameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .providerName {
   font: var(--t-ui-strong);
   font-size: 13.5px;
   color: var(--ink);
+}
+
+.sourceTag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  font: var(--t-caption);
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+
+.keyHintCode {
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.providerInlineErr {
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--err) 8%, transparent);
+  color: var(--err);
+  font: var(--t-caption);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.configDrawer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-paper);
+}
+
+.configField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.configLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.configLabel {
+  font: var(--t-ui-strong);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.configLabelMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.configKeySource {
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.configKeyCleared {
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--warn);
+}
+
+.configInputRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.configInput {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  font: var(--t-mono-s);
+  font-size: 12px;
+  color: var(--ink);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.configInput:focus {
+  outline: none;
+  border-color: var(--ink-3);
+}
+
+.configInput::placeholder {
+  color: var(--ink-3);
+}
+
+.configGhostBtn {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  font: var(--t-caption);
+  font-size: 12px;
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.configGhostBtn:hover:not(:disabled) {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.configDangerBtn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--err) 35%, var(--line));
+  background: transparent;
+  font: var(--t-caption);
+  font-size: 12px;
+  color: var(--err);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.configDangerBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--err) 10%, transparent);
+}
+
+.configInlineLink {
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.configInlineLink:hover {
+  color: var(--ink);
+}
+
+.configHint {
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.configHint code {
+  font: var(--t-mono-s);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.configModelChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.configModelChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 4px 0 9px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  font: var(--t-mono-s);
+  font-size: 11.5px;
+  color: var(--ink);
+}
+
+.configModelChipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.configModelChipRemove:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.configBanner {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font: var(--t-caption);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.configBanner[data-tone='ok'] {
+  border-color: color-mix(in srgb, var(--ok) 35%, var(--line));
+  background: color-mix(in srgb, var(--ok) 9%, transparent);
+  color: var(--ok);
+}
+
+.configBanner[data-tone='err'] {
+  border-color: color-mix(in srgb, var(--err) 35%, var(--line));
+  background: color-mix(in srgb, var(--err) 9%, transparent);
+  color: var(--err);
+}
+
+.configBanner code {
+  font: var(--t-mono-s);
+  font-size: 11px;
+}
+
+.configActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  flex-wrap: wrap;
+}
+
+.configActionsLeft,
+.configActionsRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .providerTagline {
@@ -1148,6 +1407,11 @@
 .statusPillOk {
   color: var(--ok);
   background: color-mix(in srgb, var(--ok) 14%, var(--bg-elevated));
+}
+
+.statusPillErr {
+  color: var(--err);
+  background: color-mix(in srgb, var(--err) 14%, var(--bg-elevated));
 }
 
 .meterTrack {

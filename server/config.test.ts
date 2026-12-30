@@ -61,6 +61,7 @@ describe('readConfig — providers', () => {
       'anthropic',
       'openrouter',
       'kimi',
+      'gemini',
     ]);
     expect(c.providers[0]?.label).toBe('DeepSeek');
   });
