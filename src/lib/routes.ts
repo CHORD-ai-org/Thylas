@@ -10,6 +10,7 @@ export const routes = {
   inbox: () => '/inbox',
   inboxItem: (itemId: Id) => `/inbox/${itemId}`,
   recently: () => '/recently',
+  calendar: () => '/calendar',
   workspace: (wsId: Id) => `/w/${wsId}`,
   projects: (wsId: Id) => `/w/${wsId}/projects`,
   projectDetail: (wsId: Id, projectId: Id) => `/w/${wsId}/p/${projectId}`,

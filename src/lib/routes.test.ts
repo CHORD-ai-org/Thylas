@@ -22,6 +22,7 @@ describe('routes', () => {
     expect(routes.inbox()).toBe('/inbox');
     expect(routes.inboxItem('ib-1')).toBe('/inbox/ib-1');
     expect(routes.recently()).toBe('/recently');
+    expect(routes.calendar()).toBe('/calendar');
     expect(routes.notes()).toBe('/notes');
     expect(routes.note('n-1')).toBe('/notes/n-1');
     expect(routes.user()).toBe('/user/identity');
@@ -78,6 +79,7 @@ describe('routes', () => {
       routes.previewItem('coworkercot'),
       routes.inbox(),
       routes.inboxItem('ib-1'),
+      routes.calendar(),
       routes.computeSet('cs-ablation'),
       routes.computeSetTab('cs-ablation', 'architecture'),
     ];

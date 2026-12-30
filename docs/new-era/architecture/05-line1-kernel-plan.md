@@ -27,14 +27,14 @@
 
 ## W2 · 首批 5 个内置组件落地（~1.5 h）
 
-- [ ] `server/components/core/purposeDoc.ts`（`core.purpose-doc`：直接复用 `src/lib/space-overview.ts`，支持 `propose / apply / rollback` + `strong` revision）
-- [ ] `server/components/connectors/googleCalendar.ts`（`connector.google-calendar`：直接包装 `server/integrations/googleCalendar.ts`，`weak` revision + `oauth_revoked → degraded`）
-- [ ] `server/components/core/thread.ts`（`core.thread`：消息读写、显式绑定/解绑、`capture_snapshot`、归档/重开）
-- [ ] `server/components/core/files.ts`（`core.files`：列出/stat/按预算切片读取/重命名/移动 + `InverseHandle`）
-- [ ] `server/components/core/note.ts`（`core.note`：带 `provenance` 的笔记读写/提案/更新/回滚/归档）
-- [ ] `server/components/core/builtins.test.ts`（5 个组件全部接入 `runComponentConformanceSuite` + 领域专项测试）
+- [x] `server/components/core/purposeDoc.ts`（`core.purpose-doc`：直接复用 `src/lib/space-overview.ts`，支持 `propose / apply / rollback` + `strong` revision）
+- [x] `server/components/connectors/googleCalendar.ts`（`connector.google-calendar`：直接包装 `server/integrations/googleCalendar.ts`，`weak` revision + `oauth_revoked → degraded`）
+- [x] `server/components/core/thread.ts`（`core.thread`：消息读写、显式绑定/解绑、`capture_snapshot`、归档/重开）
+- [x] `server/components/core/files.ts`（`core.files`：列出/stat/按预算切片读取/重命名/移动 + `InverseHandle`）
+- [x] `server/components/core/note.ts`（`core.note`：带 `provenance` 的笔记读写/提案/更新/回滚/归档）
+- [x] `server/components/core/builtins.test.ts`（5 个组件全部接入 `runComponentConformanceSuite` + 领域专项测试）
 
-**W2 过关门禁**：5 个内置组件全部 **100% 通过 8 条 Conformance 套件**（含 `googleCalendar` 离线 Mock 降级与零 Token 泄漏审计）。
+**W2 过关门禁**：5 个内置组件全部 **100% 通过 8 条 Conformance 套件**（含 `googleCalendar` 离线 Mock 降级与零 Token 泄漏审计）。✅ **已通过（44/44 全绿；含 W1 共 63/63 通过）**
 
 ---
 
@@ -76,6 +76,6 @@
 | 波次 | 关键产物 | 自动化门禁 | 状态 |
 | --- | --- | --- | --- |
 | **W1** | `component.ts` + Registry + Idempotency + Conformance Suite | 8 条 Conformance 全绿 | ✅ 已完成（19/19） |
-| **W2** | 5 个内置组件（`purpose-doc / gcal / thread / files / note`） | 5×8 套件 + 领域单测全绿 | ⬜ 待启动 |
+| **W2** | 5 个内置组件（`purpose-doc / gcal / thread / files / note`） | 5×8 套件 + 领域单测全绿 | ✅ 已完成（44/44） |
 | **W3** | `bus.ts` + Ring 0 六模块（AuthZ / Gov / Undo / Event / Audit） | 10 条 Ring 0 不变量全绿 | ⬜ 待启动 |
 | **W4** | `aggregate.ts` + Manager/Health/Wiring/Facade + 3 模板 | 8 条不变量 + E2E 冒烟 + 全仓 Build 全绿 | ⬜ 待启动 |

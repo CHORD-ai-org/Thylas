@@ -160,7 +160,21 @@ function isFreshWhen(when: string): boolean {
  * `Recently` displays a live Notion-style quick-access list directly inside
  * the More popover; append additional entries here as new tools are added.
  */
-const MORE_EXTRA_ITEMS: readonly RailMoreEntry[] = [];
+const MORE_EXTRA_ITEMS: readonly RailMoreEntry[] = [
+  {
+    id: 'calendar',
+    label: '日历',
+    description: '日程、跨天排期与农历视图',
+    path: routes.calendar(),
+    icon: (
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="2" y="3" width="12" height="11" rx="2" />
+        <path d="M5 1.8v2.4M11 1.8v2.4M2 6.4h12" />
+      </svg>
+    ),
+    match: (pathname) => pathname === routes.calendar() || pathname.startsWith(`${routes.calendar()}/`),
+  },
+];
 
 function RailMore({
   collapsed,
