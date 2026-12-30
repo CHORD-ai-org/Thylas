@@ -46,6 +46,7 @@ import {
   IconTrash,
 } from '../../components/icons';
 import { ModelSwitcher } from '../../shell/ModelSwitcher';
+import { ComputeTopologyCard } from './ComputeTopologyCard';
 import s from './computeSets.module.css';
 
 /* ---- Minimal precision SVG icons for the Google AI–style right rail ---- */
@@ -455,6 +456,13 @@ function SetOverviewView({
 
   return (
     <>
+      <ComputeTopologyCard
+        set={set}
+        instances={instances}
+        backends={backends}
+        onGoTab={onGoTab}
+      />
+
       <section className={s.briefCard} data-set-agent-brief>
         <div className={s.briefHead}>
           <span className={s.briefEyebrow}>
@@ -764,6 +772,30 @@ function SetArchitectureView({ set, onFork }: { set: ComputeSet; onFork: () => v
       <div className={s.dagCanvas} data-set-dag>
         <div className={s.dagStage} style={{ width: stageW }}>
           <svg className={s.dagSvg} viewBox={`0 0 ${stageW} 274`} aria-hidden>
+            <defs>
+              <marker
+                id="dag-arrow-muted"
+                viewBox="0 0 8 8"
+                refX="7"
+                refY="4"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto"
+              >
+                <path d="M 0 1 L 7 4 L 0 7 Z" fill="rgba(148,163,184,0.52)" />
+              </marker>
+              <marker
+                id="dag-arrow-lit"
+                viewBox="0 0 8 8"
+                refX="7"
+                refY="4"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto"
+              >
+                <path d="M 0 1 L 7 4 L 0 7 Z" fill="#3b82f6" />
+              </marker>
+            </defs>
             {set.edges.map((edge) => {
               const fromNode = set.nodes.find((n) => n.id === edge.from);
               const toNode = set.nodes.find((n) => n.id === edge.to);
@@ -772,20 +804,29 @@ function SetArchitectureView({ set, onFork }: { set: ComputeSet; onFork: () => v
               const b = coords(toNode);
               const x1 = a.x + NODE_W;
               const y1 = a.y + NODE_H / 2;
-              const x2 = b.x;
+              const x2 = b.x - 1;
               const y2 = b.y + NODE_H / 2;
+              const midX = Math.round((x1 + x2) / 2);
               const isVertical = fromNode.col === toNode.col;
-              const d = isVertical
-                ? `M ${a.x + NODE_W / 2} ${a.y + NODE_H} L ${b.x + NODE_W / 2} ${b.y}`
-                : `M ${x1} ${y1} C ${x1 + 36} ${y1}, ${x2 - 36} ${y2}, ${x2} ${y2}`;
+              const r = 8;
+              let d = '';
+              if (isVertical) {
+                d = `M ${a.x + NODE_W / 2} ${a.y + NODE_H} L ${b.x + NODE_W / 2} ${b.y - 1}`;
+              } else if (Math.abs(y2 - y1) < 2) {
+                d = `M ${x1} ${y1} H ${x2}`;
+              } else {
+                const dir = y2 > y1 ? 1 : -1;
+                d = `M ${x1} ${y1} H ${midX - r} Q ${midX} ${y1} ${midX} ${y1 + dir * r} V ${y2 - dir * r} Q ${midX} ${y2} ${midX + r} ${y2} H ${x2}`;
+              }
               const highlighted = selected?.id === edge.from || selected?.id === edge.to;
               return (
                 <path
                   key={edge.id}
                   d={d}
                   fill="none"
-                  stroke={highlighted ? '#60a5fa' : 'rgba(148,163,184,0.34)'}
-                  strokeWidth={highlighted ? 1.8 : 1.25}
+                  stroke={highlighted ? '#3b82f6' : 'rgba(148,163,184,0.42)'}
+                  strokeWidth={highlighted ? 1.65 : 1.25}
+                  markerEnd={highlighted ? 'url(#dag-arrow-lit)' : 'url(#dag-arrow-muted)'}
                 />
               );
             })}
@@ -803,14 +844,18 @@ function SetArchitectureView({ set, onFork }: { set: ComputeSet; onFork: () => v
                 data-dag-node={node.id}
                 onClick={() => setSelectedId(node.id)}
               >
-                <div className={s.dagNodeHead}>
-                  <span className={s.dagCode}>{node.code}</span>
-                  <span className={s.dagRole} data-role={node.role}>
-                    {node.role}
+                <span className={s.dagNodeInner}>
+                  <span className={s.dagNodeHead}>
+                    <span className={s.dagCode}>{node.code}</span>
+                    <span className={s.dagRole} data-role={node.role}>
+                      {node.role}
+                    </span>
                   </span>
-                </div>
-                <span className={s.dagLabel}>{node.label}</span>
-                <span className={s.dagRuntime}>{node.runtime}</span>
+                  <span className={s.dagNodeBody}>
+                    <span className={s.dagLabel}>{node.label}</span>
+                    <span className={s.dagRuntime}>{node.runtime}</span>
+                  </span>
+                </span>
               </button>
             );
           })}

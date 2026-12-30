@@ -1,0 +1,442 @@
+/* ============================================================
+   Cloudflare Workers–Grade Compute Topology Architecture
+   - Double-framed recessed outer tray + crisp elevated inner card
+   - Smooth rounded orthogonal SVG bus connectors with arrowheads
+   - Observability horizontal leader rows with semantic status pills
+   - Adapts seamlessly across dark obsidian, warm, and light themes
+   ============================================================ */
+
+.canvas {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background-color: var(--bg-paper);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+  padding: 26px 24px;
+  overflow-x: auto;
+}
+
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) 44px minmax(256px, 1.32fr) 44px minmax(210px, 1.05fr);
+  align-items: center;
+  min-width: 780px;
+  gap: 0;
+}
+
+/* ---- Double-framed recessed outer tray (signature Cloudflare look) ---- */
+
+.tray {
+  padding: 3px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 3.5%, var(--bg-surface));
+  border: 1px solid var(--line);
+  transition: border-color 140ms var(--ease);
+}
+
+.tray:hover,
+.trayActive {
+  border-color: var(--line-strong);
+}
+
+.innerCard {
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+:global(:root[data-theme='light']) .tray {
+  background: #f6f6f7;
+  border-color: #e4e4e7;
+}
+
+:global(:root[data-theme='light']) .innerCard {
+  background: #ffffff;
+  border-color: #e4e4e7;
+}
+
+/* ---- Left Accordion Stack ---- */
+
+.leftStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.accHeader {
+  composes: focusInside from '../../styles/grammar.module.css';
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--ink);
+  font: var(--t-ui-strong);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease);
+}
+
+.accHeader:hover {
+  background: var(--tint-hover);
+}
+
+.accLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.countPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font: var(--t-mono-s);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink-2);
+}
+
+.countPillActive {
+  background: color-mix(in srgb, var(--ink) 14%, var(--bg-surface));
+  color: var(--ink);
+}
+
+.chevron {
+  display: inline-flex;
+  color: var(--ink-3);
+  transition: transform 140ms var(--ease);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.accBody {
+  border-top: 1px solid var(--line);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg-paper);
+}
+
+.accRow {
+  composes: focusInside from '../../styles/grammar.module.css';
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  text-align: left;
+  font: var(--t-caption);
+  font-size: 12px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 110ms var(--ease), color 110ms var(--ease);
+}
+
+.accRow:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.accRowLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.accRowMeta {
+  font: var(--t-mono-s);
+  font-size: 10px;
+  color: var(--ink-3);
+  flex: 0 0 auto;
+}
+
+.accEmpty {
+  padding: 6px 8px;
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+/* ---- Orthogonal Rounded-Corner Connectors ---- */
+
+.connectorCol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 150px;
+}
+
+.connectorSvg {
+  display: block;
+  width: 44px;
+  height: 100%;
+  min-height: 140px;
+  overflow: visible;
+}
+
+.connectorRightSvg {
+  display: block;
+  width: 44px;
+  height: 24px;
+  overflow: visible;
+}
+
+/* ---- Center Core Compute Set Card ---- */
+
+.coreHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.coreIdentity {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.coreGlyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  flex: 0 0 auto;
+}
+
+.coreTitle {
+  font: var(--t-ui-strong);
+  font-size: 13.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pulsing blue halo status dot (signature Cloudflare active node dot) */
+.corePulseWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.2);
+  flex: 0 0 auto;
+}
+
+.corePulseDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #3b82f6;
+}
+
+.coreBody {
+  padding: 12px 14px 14px;
+  background: var(--bg-paper);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.obsEyebrow {
+  font: var(--t-caption);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+/* Dotted/hairline horizontal leader rows */
+.leaderRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-caption);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.leaderLabel {
+  flex: 0 0 auto;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.leaderLine {
+  flex: 1;
+  min-width: 14px;
+  height: 1px;
+  background: var(--line-strong);
+  opacity: 0.7;
+}
+
+.statusPill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  font: var(--t-caption);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.statusPillOn {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.pillDotGreen {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #10b981;
+}
+
+.pillDotBlue {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #3b82f6;
+}
+
+.pillDotAmber {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #f59e0b;
+}
+
+/* ---- Right Bindings / Devices Card ---- */
+
+.bindHeaderBtn {
+  composes: focusInside from '../../styles/grammar.module.css';
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--ink);
+  font: var(--t-ui-strong);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bindActionRow {
+  composes: focusInside from '../../styles/grammar.module.css';
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-paper);
+  font: var(--t-caption);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 110ms var(--ease), color 110ms var(--ease);
+}
+
+.bindActionRow:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.bindSection {
+  border-top: 1px solid var(--line);
+  padding: 10px 12px 12px;
+  background: var(--bg-paper);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bindGroupLabel {
+  font: var(--t-caption);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.bindDeviceRow {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  margin: 0 -6px;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 110ms var(--ease);
+}
+
+.bindDeviceRow:hover {
+  background: var(--tint-hover);
+}
+
+.bindDeviceLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bindDeviceName {
+  font: var(--t-mono-s);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bindDefaultTag {
+  font: var(--t-mono-s);
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(52, 211, 153, 0.12);
+  color: #34d399;
+  flex: 0 0 auto;
+}
