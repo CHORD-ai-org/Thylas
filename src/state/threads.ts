@@ -16,7 +16,7 @@ import {
   type ThreadRecord,
 } from '../lib/threads';
 
-const STORAGE_KEY = 'thylas:threads:v1';
+const STORAGE_KEY = 'thylas:threads:v2';
 
 type Envelope = {
   version: 1;

@@ -7,6 +7,7 @@ import {
 } from '../../components/icons';
 import { routes } from '../../lib/routes';
 import {
+  MiniArtifactVisual,
   MiniComponentVisual,
   MiniCotVisual,
   MiniInboxVisual,
@@ -25,6 +26,8 @@ function renderIcon(visual: PreviewEntry['visual']) {
       return <IconSparkle size={16} />;
     case 'moveup':
       return <IconSwap size={16} />;
+    case 'artifact':
+      return <IconNote size={16} />;
     case 'component':
       return <IconLayers size={16} />;
     case 'memory':
@@ -40,6 +43,8 @@ function renderVisual(visual: PreviewEntry['visual']) {
       return <MiniCotVisual />;
     case 'moveup':
       return <MiniMoveUpVisual />;
+    case 'artifact':
+      return <MiniArtifactVisual />;
     case 'component':
       return <MiniComponentVisual />;
     case 'memory':

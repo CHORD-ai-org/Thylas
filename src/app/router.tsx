@@ -6,6 +6,7 @@ import { PreviewLayout } from '../pages/preview/PreviewLayout';
 import { PreviewIndex } from '../pages/preview/PreviewIndex';
 import { CoworkerCotPreview } from '../pages/preview/coworkercot/CoworkerCotPreview';
 import { MoveUpPreview } from '../pages/preview/moveup/MoveUpPreview';
+import { ArtifactCreationPreview } from '../pages/preview/artifacts/ArtifactCreationPreview';
 import { InboxPreview } from '../pages/preview/inbox/InboxPreview';
 import { RouteError } from './RouteError';
 import { routerChildren } from './routerChildren';
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
       { path: 'inbox', element: <InboxPreview /> },
       { path: 'coworkercot', element: <CoworkerCotPreview /> },
       { path: 'moveup', element: <MoveUpPreview /> },
+      { path: 'artifacts', element: <ArtifactCreationPreview /> },
     ],
   },
   {

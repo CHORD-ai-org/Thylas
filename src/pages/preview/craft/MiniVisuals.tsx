@@ -44,6 +44,25 @@ export function MiniMoveUpVisual() {
   );
 }
 
+export function MiniArtifactVisual() {
+  return (
+    <svg width="112" height="54" viewBox="0 0 112 54" fill="none" aria-hidden>
+      <rect x="6" y="8" width="24" height="38" rx="4" stroke="var(--pv-ink)" strokeOpacity="0.18" strokeWidth="1.1" />
+      <rect x="11" y="15" width="14" height="3" rx="1.5" fill="var(--pv-ink)" opacity="0.26" />
+      <rect x="11" y="22" width="10" height="3" rx="1.5" fill="var(--pv-ink)" opacity="0.16" />
+      <path d="M30 27h10" stroke="var(--pv-ink)" strokeOpacity="0.28" strokeWidth="1.1" strokeDasharray="2 2" />
+      <rect x="40" y="6" width="32" height="42" rx="4" stroke="var(--pv-ink)" strokeOpacity="0.45" strokeWidth="1.1" />
+      <rect x="46" y="14" width="20" height="3.5" rx="1.75" fill="var(--pv-ink)" opacity="0.6" />
+      <rect x="46" y="22" width="16" height="3" rx="1.5" fill="var(--pv-ink)" opacity="0.28" />
+      <rect x="46" y="29" width="20" height="3" rx="1.5" fill="var(--pv-ok)" opacity="0.65" />
+      <rect x="46" y="36" width="12" height="3" rx="1.5" fill="var(--pv-ink)" opacity="0.2" />
+      <path d="M72 27h10" stroke="var(--pv-ink)" strokeOpacity="0.28" strokeWidth="1.1" />
+      <rect x="82" y="11" width="24" height="32" rx="4" stroke="var(--pv-ok)" strokeOpacity="0.5" strokeWidth="1.1" />
+      <circle cx="94" cy="27" r="4" fill="var(--pv-ok)" opacity="0.72" />
+    </svg>
+  );
+}
+
 export function MiniComponentVisual() {
   return (
     <svg width="112" height="54" viewBox="0 0 112 54" fill="none" aria-hidden>

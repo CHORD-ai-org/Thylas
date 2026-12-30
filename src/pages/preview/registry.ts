@@ -4,7 +4,7 @@ export type PreviewEntry = {
   subtitle: string;
   status: 'live' | 'planned';
   updated: string;
-  visual: 'cot' | 'moveup' | 'inbox' | 'component' | 'memory';
+  visual: 'cot' | 'moveup' | 'inbox' | 'artifact' | 'component' | 'memory';
 };
 
 export const PREVIEW_ENTRIES: PreviewEntry[] = [
@@ -31,6 +31,14 @@ export const PREVIEW_ENTRIES: PreviewEntry[] = [
     status: 'live',
     updated: '2026-12-29',
     visual: 'moveup',
+  },
+  {
+    slug: 'artifacts',
+    title: 'Artifact Creation',
+    subtitle: 'How artifacts materialize across seconds, minutes, days, and weeks.',
+    status: 'live',
+    updated: '2026-12-30',
+    visual: 'artifact',
   },
   {
     slug: 'component',
