@@ -70,8 +70,6 @@ export class AggregateWiringController {
       if (sourceIds.length === 0) continue;
 
       if (rule.action.kind === 'invoke_member') {
-        const targetMembers = manifest.members.filter((m) => m.slot === rule.action.kind && false);
-        void targetMembers;
         const targetSlot = rule.action.targetSlot;
         const targets = manifest.members.filter((m) => m.slot === targetSlot);
         if (targets.length === 0) continue;
@@ -126,11 +124,8 @@ export class AggregateWiringController {
     event: BusEventEnvelope,
   ): Promise<void> {
     if (rule.action.kind === 'notify_steward') {
-      const bound = manifest.stewards.find((s) => s.slot === rule.action.kind && false);
-      void bound;
-      const steward = manifest.stewards.find(
-        (s) => s.slot === (rule.action as Extract<WiringRuleSpec['action'], { kind: 'notify_steward' }>).stewardSlot,
-      );
+      const stewardSlot = rule.action.stewardSlot;
+      const steward = manifest.stewards.find((s) => s.slot === stewardSlot);
       if (!steward) return;
       await this.onStewardNotify?.({
         aggregateId: manifest.id,

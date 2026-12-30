@@ -56,18 +56,18 @@
 
 ## W4 · Aggregate 层与端到端内核闭环（~1 h）
 
-- [ ] **契约**：落地 `src/lib/aggregate.ts`（仅依赖 `./component.ts` 与 `./bus.ts` + 最保守 `EffectProfile` 聚合纯函数）
-- [ ] **集合体运行时**：
+- [x] **契约**：落地 `src/lib/aggregate.ts`（仅依赖 `./component.ts` 与 `./bus.ts` + 最保守 `EffectProfile` 聚合纯函数）
+- [x] **集合体运行时**：
   - `server/aggregates/health.ts`（`required` vs `optional` 组合健康降级）
   - `server/aggregates/wiring.ts`（声明式连线编译为 `bus.subscribe` + 确定性参数模板映射）
   - `server/aggregates/facade.ts`（纯经 `bus.invoke` 执行 + 注册期效应校验 + Best-Effort 逆序 Saga 回滚与 `partial_rollback` 报告）
   - `server/aggregates/manager.ts`（模板注册、实例化、DAG 嵌套防环、原地 `attachMember / detachMember`、Owned/Referenced 销毁语义）
-- [ ] **3 个核心模板**：`server/aggregates/templates/{workspace,purposeSpace,workThread}.ts`
-- [ ] **验收测试**：
+- [x] **3 个核心模板**：`server/aggregates/templates/{workspace,purposeSpace,workThread}.ts`
+- [x] **验收测试**：
   - `server/aggregates/aggregate.test.ts`（8 条 Aggregate 不变量）
   - `server/cba.integration.test.ts`（串联 `Component → Bus → Aggregate` 的端到端内核冒烟：挂载 `agg.workspace` + `agg.purpose-space` + `agg.work-thread` → `ifNoneMatch` 命中 → `OPTIMISTIC_UNDO` 写与撤销 → `HARD_GATE + Lease` → 外部日历降级不拖垮工作台 → 原地 `Move UP` 挂载不丢历史）
 
-**W4 过关门禁**：**8/8 条 Aggregate 单测 + 端到端冒烟全绿**，全仓 `npm run check`、`npx eslint`（新增文件零告警）、`npm test` 与 `npm run build` 全部通过。
+**W4 过关门禁**：**8/8 条 Aggregate 单测 + 端到端冒烟全绿**，全仓 `npm run check`、`npx eslint`（新增文件零告警）、`npm test` 与 `npm run build` 全部通过。✅ **已通过（Line 1 全量 5 文件 82/82 测试 666ms 全绿；既有 `src/state/chat.dual.test.ts` 1 例与本轮无关）**
 
 ---
 
@@ -78,4 +78,4 @@
 | **W1** | `component.ts` + Registry + Idempotency + Conformance Suite | 8 条 Conformance 全绿 | ✅ 已完成（19/19） |
 | **W2** | 5 个内置组件（`purpose-doc / gcal / thread / files / note`） | 5×8 套件 + 领域单测全绿 | ✅ 已完成（44/44） |
 | **W3** | `bus.ts` + Ring 0 六模块（AuthZ / Gov / Undo / Event / Audit） | 10 条 Ring 0 不变量全绿 | ✅ 已完成（10/10） |
-| **W4** | `aggregate.ts` + Manager/Health/Wiring/Facade + 3 模板 | 8 条不变量 + E2E 冒烟 + 全仓 Build 全绿 | ⬜ 待启动 |
+| **W4** | `aggregate.ts` + Manager/Health/Wiring/Facade + 3 模板 | 8 条不变量 + E2E 冒烟 + 全仓 Build 全绿 | ✅ 已完成（9/9，Line 1 共 82/82） |

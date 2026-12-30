@@ -47,21 +47,22 @@
   align-items: stretch;
   height: 100%;
   padding: 0;
-  border: 0;
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   overflow: hidden;
   background: var(--bg-surface);
-  box-shadow: var(--card-rim);
   color: var(--ink);
   transition:
     background var(--dur-base) var(--ease),
-    box-shadow var(--dur-base) var(--ease);
+    border-color var(--dur-base) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 .tileCard:hover,
 .tileCard:focus-visible {
   background: var(--bg-elevated);
-  box-shadow: var(--card-rim-hover);
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
 }
 
 .tilePlate {

@@ -6,10 +6,10 @@
 
 .workbench {
   display: grid;
-  grid-template-columns: 294px minmax(0, 1fr);
-  gap: 6px;
+  grid-template-columns: 288px minmax(0, 1fr);
+  gap: 8px;
   height: 100%;
-  padding: 6px;
+  padding: 8px;
   background: var(--bg-app);
   color: var(--ink);
   overflow: hidden;
@@ -22,18 +22,17 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 var(--rim-top);
   overflow: hidden;
 }
 
 .rosterPane {
-  background: var(--bg-paper);
+  background: var(--bg-rail);
 }
 
 .deskPane {
-  background: var(--bg-surface);
+  background: var(--bg-paper);
 }
 
 /* ---- Left Roster Pane ----------------------------------------------------- */
@@ -107,7 +106,7 @@
   padding: 2px;
   border-radius: 999px;
   background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  border: 1px solid var(--line);
 }
 
 .modeIconBtn {
@@ -128,8 +127,8 @@
 
 .modeIconBtnOn {
   background: var(--bg-elevated);
-  box-shadow: var(--shadow-pill);
   color: var(--ink);
+  border: 1px solid var(--line);
 }
 
 .circleBtn {
@@ -137,28 +136,28 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 29px;
+  height: 29px;
   border-radius: 999px;
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  background: transparent;
+  border: 1px solid var(--line);
   color: var(--ink-2);
   transition:
     background var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
+    border-color var(--dur-fast) var(--ease);
 }
 
 .circleBtn:hover {
-  background: var(--bg-elevated);
+  background: var(--tint-hover);
   color: var(--ink);
-  box-shadow: var(--card-rim-hover);
+  border-color: var(--line-strong);
 }
 
 .circleBtnOn {
   background: var(--bg-elevated);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  border-color: var(--line-strong);
 }
 
 /* Inline collapsible roster search */
@@ -174,15 +173,15 @@
   gap: 7px;
   height: 32px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  border: 1px solid var(--line);
   color: var(--ink-3);
-  transition: box-shadow var(--dur-fast) var(--ease);
+  transition: border-color var(--dur-fast) var(--ease);
 }
 
 .searchField:focus-within {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  border-color: var(--line-strong);
 }
 
 .searchInput {
@@ -232,13 +231,14 @@
 .pinnedGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-  padding: 2px 2px 10px;
+  gap: 6px;
+  padding: 4px 2px 12px;
 }
 
 .pinnedSlot {
   position: relative;
   min-width: 0;
+  display: flex;
 }
 
 .pinnedCard {
@@ -246,28 +246,32 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 8px;
   width: 100%;
-  padding: 9px 5px 8px;
-  border-radius: 14px;
+  min-height: 112px;
+  padding: 11px 6px 10px;
+  border-radius: 12px;
   background: transparent;
+  border: 1px solid transparent;
   color: var(--ink);
   text-align: center;
-  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .pinnedCard:hover {
   background: var(--tint-hover);
+  border-color: var(--line);
 }
 
 .pinnedCardSelected {
   background: var(--bg-elevated);
-  box-shadow: var(--card-rim-hover), var(--shadow-pill);
+  border-color: var(--line-strong);
 }
 
 :global(:root[data-theme='light']) .pinnedCardSelected {
   background: #ECECE9;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.08);
 }
 
 .pinnedAvatarBox {
@@ -275,18 +279,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 16px;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
   background: var(--avatar-ground);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  border: 1px solid var(--line);
   overflow: visible;
 }
 
 .pinnedAvatarClip {
   width: 100%;
   height: 100%;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   display: flex;
 }
@@ -296,13 +300,18 @@
   font: var(--t-caption);
   font-size: 11.5px;
   font-weight: 500;
-  line-height: 1.25;
-  color: var(--ink);
+  line-height: 1.3;
+  color: var(--ink-2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: break-word;
+}
+
+.pinnedCardSelected .pinnedName,
+.pinnedCard:hover .pinnedName {
+  color: var(--ink);
 }
 
 .pinnedCardPaused .pinnedAvatarClip {
@@ -395,11 +404,12 @@
   width: 100%;
   min-height: 56px;
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
+  border: 1px solid transparent;
   color: var(--ink);
   text-align: left;
-  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .rosterRow:hover {
@@ -408,12 +418,12 @@
 
 .rosterRowSelected {
   background: var(--bg-elevated);
-  box-shadow: var(--card-rim);
+  border-color: var(--line);
 }
 
 :global(:root[data-theme='light']) .rosterRowSelected {
   background: #ECECE9;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.055);
+  border-color: rgba(0, 0, 0, 0.06);
 }
 
 .rowAvatarBox {
@@ -425,7 +435,7 @@
   height: 38px;
   border-radius: 11px;
   background: var(--avatar-ground);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  border: 1px solid var(--line);
   flex: 0 0 auto;
 }
 
@@ -573,23 +583,25 @@
 }
 
 .rosterHintAdd {
-  margin: 10px 4px 4px;
+  margin: 8px 4px 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 34px;
-  border-radius: 10px;
-  border: 1px dashed var(--line-strong);
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
   font: var(--t-caption);
-  color: var(--ink-3);
+  font-size: 12px;
+  color: var(--ink-2);
   transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
 .rosterHintAdd:hover {
   color: var(--ink);
-  border-color: var(--ink-3);
-  background: var(--tint-hover);
+  border-color: var(--line-strong);
+  background: var(--bg-elevated);
 }
 
 /* Roster bottom filter footer */
@@ -614,23 +626,27 @@
 .filterPill {
   composes: focusInside from '../../styles/grammar.module.css';
   height: 22px;
-  padding: 0 7px;
+  padding: 0 8px;
   border-radius: 999px;
+  border: 1px solid transparent;
   font: var(--t-caption);
   font-size: 11.5px;
-  color: var(--ink-3);
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  color: var(--ink-2);
+  opacity: 0.72;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
 }
 
 .filterPill:hover {
   color: var(--ink);
+  opacity: 1;
 }
 
 .filterPillOn {
   background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  border-color: var(--line);
   color: var(--ink);
   font-weight: 500;
+  opacity: 1;
 }
 
 .rosterCount {
@@ -705,8 +721,8 @@
   height: 26px;
   padding: 0 9px;
   border-radius: 999px;
-  background: var(--bg-paper);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
   font: var(--t-mono-s);
   font-size: 11px;
   color: var(--ink-2);
@@ -714,15 +730,15 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .scopePill:hover {
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  border-color: var(--line-strong);
 }
 
-/* Centered Floating Identity Pill (direct visual echo of reference) */
+/* Centered Floating Identity Pill (matte obsidian hairline) */
 
 .deskHeadCenter {
   position: relative;
@@ -735,19 +751,20 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 13px 0 6px;
+  height: 32px;
+  padding: 0 12px 0 6px;
   border-radius: 999px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-pill), inset 0 0 0 1px var(--rim-strong);
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
   font: var(--t-ui-strong);
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--ink);
-  transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
 .identityPill:hover {
-  box-shadow: var(--shadow-pill), inset 0 0 0 1px var(--line-strong);
+  background: var(--bg-elevated);
+  border-color: var(--line-strong);
 }
 
 .identityAvatarClip {
@@ -882,15 +899,16 @@
   gap: 2px;
   padding: 2px;
   border-radius: 999px;
-  background: var(--bg-paper);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
 }
 
 .paneBtn {
   composes: focusInside from '../../styles/grammar.module.css';
-  height: 25px;
-  padding: 0 7.5px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 999px;
+  border: 1px solid transparent;
   font: var(--t-caption);
   font-size: 11.5px;
   color: var(--ink-2);
@@ -904,7 +922,7 @@
 
 .paneBtnOn {
   background: var(--bg-elevated);
-  box-shadow: var(--shadow-pill), inset 0 0 0 1px var(--rim);
+  border-color: var(--line);
   color: var(--ink);
   font-weight: 500;
 }
@@ -915,19 +933,21 @@
   align-items: center;
   gap: 5px;
   height: 29px;
-  padding: 0 10px;
+  padding: 0 11px;
   border-radius: 999px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-pill), inset 0 0 0 1px var(--rim-strong);
+  background: transparent;
+  border: 1px solid var(--line);
   font: var(--t-caption);
   font-size: 12px;
   font-weight: 500;
-  color: var(--ink);
-  transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  color: var(--ink-2);
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .sharePill:hover {
-  box-shadow: var(--shadow-pill), inset 0 0 0 1px var(--line-strong);
+  background: var(--bg-elevated);
+  border-color: var(--line-strong);
+  color: var(--ink);
 }
 
 .sharePopover {
@@ -990,67 +1010,96 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 32px 16px 40px;
+  padding: 36px 20px 44px;
   gap: 14px;
+  background: radial-gradient(46% 36% at 50% 34%, color-mix(in srgb, var(--accent) 5.5%, transparent) 0%, transparent 100%);
 }
 
 .welcomePlate {
-  width: 72px;
-  height: 72px;
-  border-radius: 20px;
+  width: 78px;
+  height: 78px;
+  border-radius: 22px;
   overflow: hidden;
   background: var(--avatar-ground);
-  box-shadow: inset 0 0 0 1px var(--rim-strong), var(--shadow-pill);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
 }
 
 .welcomeTitle {
-  font: 400 28px/1.2 var(--serif);
-  letter-spacing: -0.015em;
+  font: 400 34px/1.18 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
   color: var(--ink);
-  margin: 0;
+  margin: 4px 0 0;
 }
 
 .welcomeBrief {
-  max-width: 52ch;
+  max-width: 50ch;
   font: var(--t-ui);
+  font-size: 14.5px;
   color: var(--ink-2);
-  line-height: 1.55;
+  line-height: 1.62;
   margin: 0;
 }
 
 .welcomeMeta {
   font: var(--t-mono-s);
+  font-size: 11px;
   color: var(--ink-3);
+  letter-spacing: 0.015em;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
 }
 
 .starterRow {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
-  max-width: 600px;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 12px;
+  width: 100%;
+  max-width: 480px;
 }
 
 .starterChip {
   composes: focusInside from '../../styles/grammar.module.css';
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
-  border-radius: 999px;
-  background: var(--bg-paper);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
-  font: var(--t-caption);
-  font-size: 12.5px;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 15px;
+  border-radius: 11px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  font: var(--t-ui);
+  font-size: 13px;
   color: var(--ink-2);
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.starterChip::after {
+  content: '↗';
+  font: var(--t-mono-s);
+  font-size: 11px;
+  color: var(--ink-3);
+  opacity: 0.5;
+  flex: 0 0 auto;
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
 .starterChip:hover {
   background: var(--bg-elevated);
   color: var(--ink);
-  box-shadow: var(--card-rim-hover);
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.starterChip:hover::after {
+  opacity: 1;
+  transform: translate(1px, -1px);
 }
 
 /* Centered Timestamp Divider */
@@ -1131,15 +1180,15 @@
 
 .assistantBubble {
   padding: 11px 16px;
-  border-radius: 18px 18px 18px 6px;
-  background: var(--bg-paper);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  border-radius: 16px 16px 16px 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
   color: var(--ink);
   max-width: 100%;
 }
 
 :global(:root[data-theme='dark']) .assistantBubble {
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
 }
 
 .assistantBubble :global(p) {
@@ -1209,13 +1258,13 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border-radius: 15px;
-  background: var(--bg-paper);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  border-radius: 13px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
 }
 
 :global(:root[data-theme='dark']) .gateCard {
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
 }
 
 .gateHead {
@@ -1357,8 +1406,8 @@
 
 .composerFloor {
   flex: 0 0 auto;
-  padding: 8px 20px 16px;
-  background: linear-gradient(to top, var(--bg-surface) 80%, transparent);
+  padding: 10px 24px 18px;
+  background: linear-gradient(to top, var(--bg-paper) 78%, transparent);
 }
 
 .composerContainer {
@@ -1384,10 +1433,10 @@
   align-items: flex-end;
   gap: 8px;
   padding: 7px 8px 7px 9px;
-  border-radius: 26px;
-  background: var(--bg-paper);
-  box-shadow: inset 0 0 0 1px var(--rim-strong), var(--shadow-pill);
-  transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  border-radius: 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
 :global(:root[data-theme='light']) .pillBar {
@@ -1395,11 +1444,12 @@
 }
 
 :global(:root[data-theme='dark']) .pillBar {
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
 }
 
 .pillBar:focus-within {
-  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-float);
+  border-color: var(--line-strong);
+  background: var(--bg-elevated);
 }
 
 .pillAddBtn {
@@ -1407,18 +1457,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  background: transparent;
+  border: 1px solid var(--line);
   color: var(--ink-2);
   flex: 0 0 auto;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .pillAddBtn:hover {
   background: var(--tint-hover);
+  border-color: var(--line-strong);
   color: var(--ink);
 }
 
@@ -1448,6 +1499,7 @@
 
 .pillInput::placeholder {
   color: var(--ink-3);
+  opacity: 0.92;
 }
 
 .pillRight {
@@ -1504,10 +1556,10 @@
 }
 
 .pillSendBtn:disabled {
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
   color: var(--ink-3);
-  opacity: 0.6;
+  opacity: 0.72;
   cursor: default;
 }
 
