@@ -12,12 +12,21 @@ import {
 } from '../data/selectors';
 import type { Process } from '../data/types';
 import type { ProjectDto } from '../lib/projects';
+import {
+  filterThreads,
+  formatThreadAge,
+  pendingDecisionCount,
+  pendingGateLabel,
+  threadSummaryLine,
+  type ThreadFilter,
+} from '../lib/threads';
 import { routes } from '../lib/routes';
 import { createProjectsClient } from '../services/projects/client';
-import { addContextSource, newConversation, openConversation, setDock, useChat } from '../state/chat';
+import { archiveThread, createThread, useThreads } from '../state/threads';
 import { coworkersView, useCoworkers } from '../state/coworkers';
 import { useNotes } from '../state/notes';
 import { useWorkspaces, workspaceAccentOf } from '../state/workspaces';
+import { pushToast } from '../state/toast';
 import { ArtifactCover, type CoverKind } from '../components/ArtifactCover';
 import { CoworkerAvatar } from '../components/CoworkerAvatar';
 import { Button, Chip, EmptyState, SectionLabel, StatusDot } from '../components/ui';
@@ -76,12 +85,14 @@ export function WorkspaceHomePage() {
   useWorkspaces();
   useNotes();
   useCoworkers();
-  const chat = useChat();
+  const allThreads = useThreads();
 
   const ws = getWorkspace(wsId);
   const [settingsOpen, setSettingsOpen] = useState(searchParams.get('settings') === '1');
   const [projects, setProjects] = useState<ProjectDto[]>([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
+  const [threadFilter, setThreadFilter] = useState<ThreadFilter>('all');
+  const [threadSearch, setThreadSearch] = useState('');
 
   useEffect(() => {
     if (searchParams.get('settings') === '1') {
@@ -121,20 +132,29 @@ export function WorkspaceHomePage() {
     [wsId],
   );
 
-  const wsThreads = useMemo(() => {
-    if (!ws) return [];
-    return chat.conversations
-      .filter(
-        (c) =>
-          !c.archivedAt &&
-          c.context.some(
-            (ctx) =>
-              ctx.kind === 'workspace' &&
-              (ctx.sourceId === ws.id || ctx.id === ws.id || ctx.name.toLowerCase() === ws.name.toLowerCase()),
-          ),
-      )
-      .slice(0, 4);
-  }, [chat.conversations, ws]);
+  const wsAllThreads = useMemo(
+    () => allThreads.filter((t) => t.wsId === wsId),
+    [allThreads, wsId],
+  );
+  const visibleThreads = useMemo(
+    () => filterThreads(wsAllThreads, threadFilter, threadSearch),
+    [wsAllThreads, threadFilter, threadSearch],
+  );
+  const activeCount = useMemo(
+    () => wsAllThreads.filter((t) => t.status !== 'archived').length,
+    [wsAllThreads],
+  );
+  const needsYouThreadsCount = useMemo(
+    () =>
+      wsAllThreads.filter(
+        (t) => t.status !== 'archived' && (t.status === 'needs_input' || pendingDecisionCount(t) > 0),
+      ).length,
+    [wsAllThreads],
+  );
+  const archivedCount = useMemo(
+    () => wsAllThreads.filter((t) => t.status === 'archived').length,
+    [wsAllThreads],
+  );
 
   if (!ws) {
     return (
@@ -160,15 +180,8 @@ export function WorkspaceHomePage() {
   const pendingCount = waitingHere(wsId).length;
 
   const startWorkspaceThread = () => {
-    const created = newConversation();
-    addContextSource(created.id, {
-      sourceId: ws.id,
-      kind: 'workspace',
-      name: ws.name,
-      detail: `${ws.scope === 'org' ? 'shared' : 'personal'} workspace`,
-    });
-    openConversation(created.id);
-    setDock(true);
+    const created = createThread({ wsId: ws.id, title: '新建 Thread' });
+    navigate(routes.thread(ws.id, created.id));
   };
 
   const closeSettings = () => {
@@ -224,37 +237,160 @@ export function WorkspaceHomePage() {
           </div>
         </header>
 
-        {/* 2. Spatial Room Doorways */}
+        {/* 2. Spatial Room Doorways (compact single row) */}
         <section className={s.doors} aria-label="Workspace rooms">
           <Link to={routes.projects(wsId)} className={s.doorCard}>
-            <span className={s.doorIcon}><IconCard size={15} /></span>
+            <span className={s.doorIcon}><IconCard size={14} /></span>
             <span className={s.doorTitle}>Projects</span>
             <span className={s.doorCount}>
-              {projectsLoaded ? plural(projects.length, 'project') : 'Open room'}
+              {projectsLoaded ? projects.length : '—'}
             </span>
           </Link>
           <Link to={routes.files(wsId)} className={s.doorCard}>
-            <span className={s.doorIcon}><IconFiles size={15} /></span>
+            <span className={s.doorIcon}><IconFiles size={14} /></span>
             <span className={s.doorTitle}>Files</span>
-            <span className={s.doorCount}>{plural(ws.counts.files, 'file')}</span>
+            <span className={s.doorCount}>{ws.counts.files}</span>
           </Link>
           <Link to={routes.boards(wsId)} className={s.doorCard}>
-            <span className={s.doorIcon}><IconBoards size={15} /></span>
+            <span className={s.doorIcon}><IconBoards size={14} /></span>
             <span className={s.doorTitle}>Whiteboard</span>
-            <span className={s.doorCount}>{plural(ws.counts.boards, 'board')}</span>
+            <span className={s.doorCount}>{ws.counts.boards}</span>
           </Link>
           <Link to={routes.processes(wsId)} className={s.doorCard}>
-            <span className={s.doorHeadRow}>
-              <span className={s.doorIcon}><IconProcesses size={15} /></span>
-              {pendingCount > 0 ? (
-                <Chip tone="warn">
-                  <StatusDot tone="warn" /> {pendingCount} needs you
-                </Chip>
-              ) : null}
-            </span>
+            <span className={s.doorIcon}><IconProcesses size={14} /></span>
             <span className={s.doorTitle}>Processes</span>
-            <span className={s.doorCount}>{plural(ws.counts.processes, 'run')}</span>
+            <span className={s.doorCount}>
+              {pendingCount > 0 ? `${pendingCount} waiting` : ws.counts.processes}
+            </span>
           </Link>
+        </section>
+
+        {/* 3. Primary Linear-Style Threads List */}
+        <section className={s.threadsSection} aria-label="Workspace Threads" data-ws-threads-list>
+          <div className={s.threadsBar}>
+            <div className={s.threadsTabs} role="tablist" aria-label="Filter threads">
+              {(
+                [
+                  { id: 'all', label: '全部', count: activeCount },
+                  { id: 'needs_input', label: '待确认', count: needsYouThreadsCount, warn: needsYouThreadsCount > 0 },
+                  { id: 'active', label: '进行中', count: activeCount },
+                  { id: 'archived', label: '已归档', count: archivedCount },
+                ] as { id: ThreadFilter; label: string; count: number; warn?: boolean }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={threadFilter === tab.id}
+                  data-thread-filter={tab.id}
+                  className={[
+                    s.threadTab,
+                    threadFilter === tab.id ? s.threadTabOn : '',
+                    tab.warn ? s.threadTabWarn : '',
+                  ]
+                    .join(' ')
+                    .trim()}
+                  onClick={() => setThreadFilter(tab.id)}
+                >
+                  <span>{tab.label}</span>
+                  <span className={s.threadTabCount}>{tab.count}</span>
+                </button>
+              ))}
+            </div>
+
+            <input
+              type="search"
+              className={s.threadSearch}
+              value={threadSearch}
+              onChange={(e) => setThreadSearch(e.target.value)}
+              placeholder="搜索 Thread 或产物…"
+              aria-label="Search threads"
+            />
+          </div>
+
+          {visibleThreads.length === 0 ? (
+            <div className={s.threadsEmpty}>
+              <p className={s.quietCopy}>
+                {threadSearch.trim()
+                  ? `没有匹配「${threadSearch.trim()}」的 Thread。`
+                  : threadFilter === 'archived'
+                    ? '暂无已归档的 Thread。'
+                    : '这个 Workspace 还没有 Thread，点击上方「New Thread」开始。'}
+              </p>
+              {!threadSearch.trim() && threadFilter !== 'archived' ? (
+                <Button size="sm" onClick={startWorkspaceThread}>
+                  + 新建 Thread
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <div className={s.threadRows}>
+              {visibleThreads.map((t) => {
+                const gateLabel = pendingGateLabel(t);
+                return (
+                  <div
+                    key={t.id}
+                    className={s.threadRow}
+                    data-ws-thread-row={t.id}
+                    role="link"
+                    tabIndex={0}
+                    onClick={() => navigate(routes.thread(wsId, t.id))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigate(routes.thread(wsId, t.id));
+                      }
+                    }}
+                  >
+                    <div className={s.threadRowLeft}>
+                      <span className={s.threadDot} data-status={t.status} aria-hidden />
+                      <div className={s.threadRowCopy}>
+                        <span className={s.threadRowTitle}>{t.title}</span>
+                        <span className={s.threadRowSub}>{threadSummaryLine(t)}</span>
+                      </div>
+                    </div>
+
+                    <div className={s.threadRowRight}>
+                      {gateLabel ? (
+                        <span className={s.threadGateTag}>{gateLabel}</span>
+                      ) : t.status === 'running' ? (
+                        <span className={s.threadLiveTag}>运行中</span>
+                      ) : null}
+
+                      {t.coworkerIds.length > 0 ? (
+                        <span className={s.threadAvatars}>
+                          {t.coworkerIds.slice(0, 3).map((cwId) => (
+                            <span key={cwId} className={s.threadAvatarWrap}>
+                              <CoworkerAvatar id={cwId} size={20} />
+                            </span>
+                          ))}
+                        </span>
+                      ) : null}
+
+                      <span className={s.threadAge}>{formatThreadAge(t.updatedAt)}</span>
+
+                      <button
+                        type="button"
+                        className={s.threadRowAction}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const nextArchived = t.status !== 'archived';
+                          archiveThread(t.id, nextArchived);
+                          pushToast({
+                            message: nextArchived ? '已归档' : '已恢复',
+                            detail: t.title,
+                            tone: 'plain',
+                          });
+                        }}
+                      >
+                        {t.status === 'archived' ? '恢复' : '归档'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* 3. Conditional Live / Waiting Run Banner (only shown when actually live/waiting) */}
@@ -399,62 +535,30 @@ export function WorkspaceHomePage() {
           )}
         </section>
 
-        {/* 6. Recent Threads + Activity Ledger */}
-        <div className={s.twoCol} style={{ marginTop: 32 }}>
-          <section className={s.panel} aria-label="Workspace Threads">
-            <SectionLabel aside={String(wsThreads.length)}>Workspace Threads</SectionLabel>
-            {wsThreads.length > 0 ? (
-              <ul className={s.compactList}>
-                {wsThreads.map((t) => (
-                  <li key={t.id}>
-                    <Link to={routes.chatConversation(t.id)} className={s.compactRow}>
-                      <span className={s.compactMain}>
-                        <span className={s.compactTitle}>{t.title}</span>
-                        <span className={s.compactSub}>
-                          {t.messages.length} message{t.messages.length === 1 ? '' : 's'}
-                        </span>
-                      </span>
-                      <span className={s.compactMeta}>Open ↗</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className={s.quietBox}>
-                <p className={s.quietCopy}>
-                  Start a Thread bound to {ws.name} to keep decisions scoped to this workspace.
-                </p>
-                <Button size="sm" onClick={startWorkspaceThread}>
-                  Start Thread
-                </Button>
-              </div>
-            )}
-          </section>
-
-          <section className={s.panel} aria-label="Recent changes">
-            <SectionLabel aside={String(events.length)}>Recent changes</SectionLabel>
-            {events.length === 0 ? (
-              <div className={s.quietBox}>
-                <p className={s.quietCopy}>No recent changes recorded in this workspace.</p>
-              </div>
-            ) : (
-              <ul className={s.ledger}>
-                {events.map((event) => (
-                  <li key={event.key}>
-                    <Link className={s.ledgerRow} to={event.route} data-event-kind={event.kind}>
-                      <span className={s.ledgerWhen}>{event.when}</span>
-                      <span className={s.ledgerMark} data-kind={event.kind} aria-hidden />
-                      <span className={s.ledgerLabel}>
-                        <span className={s.ledgerKind}>{event.kind}</span>
-                        {event.label}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+        {/* 6. Activity Ledger */}
+        <section className={s.block} aria-label="Recent changes">
+          <SectionLabel aside={String(events.length)}>Recent changes</SectionLabel>
+          {events.length === 0 ? (
+            <div className={s.quietBox}>
+              <p className={s.quietCopy}>No recent changes recorded in this workspace.</p>
+            </div>
+          ) : (
+            <ul className={s.ledger}>
+              {events.map((event) => (
+                <li key={event.key}>
+                  <Link className={s.ledgerRow} to={event.route} data-event-kind={event.kind}>
+                    <span className={s.ledgerWhen}>{event.when}</span>
+                    <span className={s.ledgerMark} data-kind={event.kind} aria-hidden />
+                    <span className={s.ledgerLabel}>
+                      <span className={s.ledgerKind}>{event.kind}</span>
+                      {event.label}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         {/* Additional waiting runs (if > 1) */}
         {waiting.length > 0 ? (

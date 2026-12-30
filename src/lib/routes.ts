@@ -12,6 +12,7 @@ export const routes = {
   recently: () => '/recently',
   calendar: () => '/calendar',
   workspace: (wsId: Id) => `/w/${wsId}`,
+  thread: (wsId: Id, threadId: Id) => `/w/${wsId}/t/${threadId}`,
   projects: (wsId: Id) => `/w/${wsId}/projects`,
   projectDetail: (wsId: Id, projectId: Id) => `/w/${wsId}/p/${projectId}`,
   files: (wsId: Id) => `/w/${wsId}/files`,
@@ -82,7 +83,8 @@ export type WorkspaceRoom = 'home' | 'projects' | 'files' | 'boards' | 'processe
 export function workspaceRoom(pathname: string): WorkspaceRoom | null {
   /* The room root is a room: /w/:id is the workspace's home, not "no room". */
   if (/^\/w\/[^/]+\/?$/.test(pathname)) return 'home';
-  const match = /^\/w\/[^/]+\/(projects|files|boards|processes)(?:\/|$)/.exec(pathname);
+  const match = /^\/w\/[^/]+\/(projects|files|boards|processes|t)(?:\/|$)/.exec(pathname);
+  if (match?.[1] === 't') return 'home';
   return (match?.[1] as WorkspaceRoom | undefined) ?? null;
 }
 

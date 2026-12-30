@@ -32,16 +32,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--ws-hue, var(--accent)) 18%, var(--bg-surface));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ws-hue, var(--accent)) 36%, transparent),
-    inset 0 1px 0 var(--rim-top);
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ws-hue, var(--accent)) 16%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--ws-hue, var(--accent)) 32%, var(--line));
   color: var(--ws-hue, var(--ink));
   font: var(--t-page);
-  font-size: 22px;
+  font-size: 19px;
   flex: 0 0 auto;
 }
 
@@ -129,18 +127,20 @@
 .doorCard {
   composes: focusInside from '../styles/grammar.module.css';
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
   background: var(--bg-surface);
-  box-shadow: var(--card-rim);
-  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  border: 1px solid var(--line);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .doorCard:hover {
   background: var(--bg-elevated);
-  box-shadow: var(--card-rim-hover);
+  border-color: var(--line-strong);
 }
 
 .doorHeadRow {
@@ -154,23 +154,25 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
   color: var(--ink-2);
+  flex: 0 0 auto;
 }
 
 .doorTitle {
   font: var(--t-ui-strong);
+  font-size: 13px;
   color: var(--ink);
-  margin-top: 4px;
+  flex: 1;
 }
 
 .doorCount {
   font: var(--t-mono-s);
+  font-size: 11px;
   color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- 3. Conditional Live / Waiting Strip -------------------------------- */
@@ -751,4 +753,271 @@
 
 .dangerBtn:hover {
   background: color-mix(in srgb, var(--error) 86%, black);
+}
+
+/* ---- Linear-Style Primary Threads List ---------------------------------- */
+
+.threadsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.threadsBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.threadsTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.threadTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font: var(--t-caption);
+  font-size: 12.5px;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.threadTab:hover {
+  background: var(--tint-hover);
+  color: var(--ink-2);
+}
+
+.threadTabOn {
+  background: var(--bg-surface);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.threadTabWarn {
+  color: var(--warn);
+}
+
+.threadTabCount {
+  font: var(--t-mono-s);
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.threadSearch {
+  height: 28px;
+  width: 210px;
+  max-width: 100%;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  font: var(--t-caption);
+  font-size: 12px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.threadSearch:focus {
+  border-color: var(--line-strong);
+}
+
+.threadSearch::placeholder {
+  color: var(--ink-3);
+}
+
+.threadsEmpty {
+  padding: 32px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+
+.threadRows {
+  display: flex;
+  flex-direction: column;
+}
+
+.threadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 10px;
+  margin: 0 -10px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.threadRow:hover {
+  background: var(--tint-hover);
+}
+
+.threadRow:focus-visible {
+  outline: 1px solid var(--line-strong);
+  outline-offset: -1px;
+}
+
+.threadRowLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.threadDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ink-3);
+  flex: 0 0 auto;
+}
+
+.threadDot[data-status='running'] {
+  background: var(--ok);
+}
+
+.threadDot[data-status='needs_input'] {
+  background: var(--warn);
+}
+
+.threadDot[data-status='archived'] {
+  background: var(--ink-3);
+  opacity: 0.4;
+}
+
+.threadRowCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.threadRowTitle {
+  font: var(--t-ui-strong);
+  font-size: 13.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.threadRowSub {
+  font: var(--t-caption);
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.threadRowRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.threadGateTag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--warn) 42%, var(--line));
+  font: var(--t-caption);
+  font-size: 11px;
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+.threadLiveTag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ok) 40%, var(--line));
+  font: var(--t-caption);
+  font-size: 11px;
+  color: var(--ok);
+  white-space: nowrap;
+}
+
+.threadAvatars {
+  display: inline-flex;
+  align-items: center;
+}
+
+.threadAvatarWrap {
+  display: inline-flex;
+  border-radius: 999px;
+  border: 1px solid var(--bg-paper);
+}
+
+.threadAvatarWrap + .threadAvatarWrap {
+  margin-left: -6px;
+}
+
+.threadAge {
+  font: var(--t-mono-s);
+  font-size: 11px;
+  color: var(--ink-3);
+  min-width: 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.threadRowAction {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  font: var(--t-caption);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.threadRow:hover .threadRowAction,
+.threadRowAction:focus-visible {
+  opacity: 1;
+}
+
+.threadRowAction:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+@media (max-width: 680px) {
+  .threadRow {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .threadRowAction {
+    opacity: 1;
+  }
 }

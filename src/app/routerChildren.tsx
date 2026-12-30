@@ -4,6 +4,7 @@ import { landingPath, useUser } from '../state/user';
 import { Overview } from '../pages/Overview';
 import { InboxPage } from '../pages/inbox/InboxPage';
 import { WorkspaceHomePage } from '../pages/WorkspaceHome';
+import { ThreadDetailPage } from '../pages/threads/ThreadDetailPage';
 import { Recently } from '../pages/Recently';
 import { CalendarPage } from '../pages/calendar/CalendarPage';
 import { FilesPage, FileDetailPage } from '../pages/Files';
@@ -58,6 +59,7 @@ export const routerChildren = [
   { path: 'recently', element: <Recently /> },
   { path: 'calendar', element: <CalendarPage /> },
   { path: 'w/:wsId', element: <WorkspaceHomePage /> },
+  { path: 'w/:wsId/t/:threadId', element: <ThreadDetailPage /> },
   { path: 'w/:wsId/projects', element: <ProjectsPage /> },
   { path: 'w/:wsId/p/:projectId', element: <ProjectDetailPage /> },
   { path: 'w/:wsId/files', element: <FilesPage /> },
