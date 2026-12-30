@@ -444,7 +444,7 @@
 }
 
 .eventBarDone {
-  opacity: 0.56;
+  opacity: 0.74;
   text-decoration: line-through;
 }
 
@@ -732,8 +732,9 @@
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--z-modal);
-  background: rgba(0, 0, 0, 0.56);
+  z-index: calc(var(--z-palette) + 20);
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -41,6 +41,7 @@ import {
   IconOverview,
   IconPencil,
   IconRail,
+  IconRecently,
   IconSearch,
   IconSettings,
   IconSkill,
@@ -163,11 +164,11 @@ function isFreshWhen(when: string): boolean {
 const MORE_EXTRA_ITEMS: readonly RailMoreEntry[] = [
   {
     id: 'calendar',
-    label: '日历',
-    description: '日程、跨天排期与农历视图',
+    label: 'Calendar',
+    description: '日历 · 跨天排期与农历视图',
     path: routes.calendar(),
     icon: (
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <rect x="2" y="3" width="12" height="11" rx="2" />
         <path d="M5 1.8v2.4M11 1.8v2.4M2 6.4h12" />
       </svg>
@@ -238,7 +239,7 @@ function RailMore({
     const rect = el.getBoundingClientRect();
     const railRight = el.closest('aside')?.getBoundingClientRect().right ?? rect.right;
     const menuWidth = 264;
-    const estHeight = 56 + visibleRecent.length * 36 + MORE_EXTRA_ITEMS.length * 42;
+    const estHeight = 112 + visibleRecent.length * 34 + MORE_EXTRA_ITEMS.length * 36;
     const left = Math.min(railRight + 8, window.innerWidth - menuWidth - 12);
     const top = Math.min(rect.top - 10, window.innerHeight - estHeight - 12);
     setPos({ top: Math.max(12, top), left: Math.max(12, left) });
@@ -358,20 +359,70 @@ function RailMore({
               style={{ top: pos.top, left: pos.left }}
               onKeyDown={onMenuKeyDown}
             >
-              {/* Notion-style "Recently" live quick list */}
-              <div className={s.railRecentHead}>
-                <span className={s.railRecentEyebrow}>Recently</span>
+              {/* Top-level peer entries: Recently, Calendar, and future More apps */}
+              <div className={s.railMorePeers}>
                 <button
                   type="button"
                   role="menuitem"
-                  className={[
-                    s.railRecentAllBtn,
-                    isRecentlyRoute ? s.railRecentAllBtnActive : '',
-                  ]
+                  className={[s.railMorePeerRow, isRecentlyRoute ? s.railMorePeerRowActive : '']
                     .join(' ')
                     .trim()}
                   data-rail-more-item="recently"
                   aria-current={isRecentlyRoute ? 'page' : undefined}
+                  onClick={() => {
+                    close();
+                    navigate(routes.recently());
+                  }}
+                >
+                  <span className={s.railMorePeerIcon}>
+                    <IconRecently size={15} />
+                  </span>
+                  <span className={s.railMorePeerLabel}>Recently</span>
+                  {isRecentlyRoute ? (
+                    <span className={s.railMoreCheck} aria-hidden>
+                      <IconCheck size={12} />
+                    </span>
+                  ) : null}
+                </button>
+
+                {MORE_EXTRA_ITEMS.map((item) => {
+                  const isCurrent = item.match(pathname);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="menuitem"
+                      className={[s.railMorePeerRow, isCurrent ? s.railMorePeerRowActive : '']
+                        .join(' ')
+                        .trim()}
+                      data-rail-more-item={item.id}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      onClick={() => {
+                        close();
+                        navigate(item.path);
+                      }}
+                    >
+                      <span className={s.railMorePeerIcon}>{item.icon}</span>
+                      <span className={s.railMorePeerLabel}>{item.label}</span>
+                      {isCurrent ? (
+                        <span className={s.railMoreCheck} aria-hidden>
+                          <IconCheck size={12} />
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className={s.wsMenuDivider} />
+
+              {/* Compact Notion-style quick recent jump list */}
+              <div className={s.railRecentHead}>
+                <span className={s.railRecentEyebrow}>Recent</span>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={s.railRecentAllBtn}
                   onClick={() => {
                     close();
                     navigate(routes.recently());
@@ -418,45 +469,6 @@ function RailMore({
                   );
                 })}
               </div>
-
-              {/* Extensible slot for additional More items */}
-              {MORE_EXTRA_ITEMS.length > 0 ? (
-                <>
-                  <div className={s.wsMenuDivider} />
-                  <div className={s.railMoreList}>
-                    {MORE_EXTRA_ITEMS.map((item) => {
-                      const isCurrent = item.match(pathname);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          role="menuitem"
-                          className={[s.railMoreRow, isCurrent ? s.railMoreRowActive : '']
-                            .join(' ')
-                            .trim()}
-                          data-rail-more-item={item.id}
-                          aria-current={isCurrent ? 'page' : undefined}
-                          onClick={() => {
-                            close();
-                            navigate(item.path);
-                          }}
-                        >
-                          <span className={s.railMoreIcon}>{item.icon}</span>
-                          <span className={s.railMoreCopy}>
-                            <span className={s.railMoreTitle}>{item.label}</span>
-                            <span className={s.railMoreDesc}>{item.description}</span>
-                          </span>
-                          {isCurrent ? (
-                            <span className={s.railMoreCheck} aria-hidden>
-                              <IconCheck size={12} />
-                            </span>
-                          ) : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              ) : null}
             </div>,
             document.body,
           )

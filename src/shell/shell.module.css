@@ -1367,6 +1367,61 @@
   animation: railMorePop 120ms var(--ease);
 }
 
+.railMorePeers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 2px;
+}
+
+.railMorePeerRow {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.railMorePeerRow:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.railMorePeerRowActive {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.railMorePeerIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: inherit;
+  flex: 0 0 auto;
+}
+
+.railMorePeerLabel {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-ui);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 18px;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .railRecentHead {
   display: flex;
   align-items: center;

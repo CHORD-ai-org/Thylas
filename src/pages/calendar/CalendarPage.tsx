@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CALENDAR_SWATCHES,
   SWATCH_BY_ID,
@@ -674,191 +675,197 @@ export function CalendarPage() {
       )}
 
       {/* Day Overflow Modal ("另外 N 项") */}
-      {overflowDay ? (
-        <div
-          className={s.modalBackdrop}
-          role="presentation"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setOverflowDay(null);
-          }}
-        >
-          <div className={s.modalCard} role="dialog" aria-label={`Events on ${overflowDay}`}>
-            <div className={s.modalHead}>
-              <h2 className={s.modalTitle}>
-                {overflowDay} · {lunarDayLabel(overflowDay)}
-              </h2>
-              <button type="button" className={s.arrowBtn} onClick={() => setOverflowDay(null)}>
-                <IconClose size={14} />
-              </button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {overflowEvents.map((ev) => {
-                const swatch = SWATCH_BY_ID[ev.color];
-                return (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    className={s.eventBar}
-                    style={{ background: swatch.bg, color: swatch.fg, height: 28, margin: 0 }}
-                    onClick={() => openEdit(ev)}
-                  >
-                    <span className={s.eventBarTitle}>{ev.title}</span>
+      {overflowDay
+        ? createPortal(
+            <div
+              className={s.modalBackdrop}
+              role="presentation"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) setOverflowDay(null);
+              }}
+            >
+              <div className={s.modalCard} role="dialog" aria-label={`Events on ${overflowDay}`}>
+                <div className={s.modalHead}>
+                  <h2 className={s.modalTitle}>
+                    {overflowDay} · {lunarDayLabel(overflowDay)}
+                  </h2>
+                  <button type="button" className={s.arrowBtn} onClick={() => setOverflowDay(null)}>
+                    <IconClose size={14} />
                   </button>
-                );
-              })}
-            </div>
-            <div className={s.modalFoot}>
-              <Button size="sm" variant="primary" onClick={() => openCreate(overflowDay)}>
-                + 在此日新建
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setOverflowDay(null)}>
-                关闭
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {overflowEvents.map((ev) => {
+                    const swatch = SWATCH_BY_ID[ev.color];
+                    return (
+                      <button
+                        key={ev.id}
+                        type="button"
+                        className={s.eventBar}
+                        style={{ background: swatch.bg, color: swatch.fg, height: 28, margin: 0 }}
+                        onClick={() => openEdit(ev)}
+                      >
+                        <span className={s.eventBarTitle}>{ev.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className={s.modalFoot}>
+                  <Button size="sm" variant="primary" onClick={() => openCreate(overflowDay)}>
+                    + 在此日新建
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setOverflowDay(null)}>
+                    关闭
+                  </Button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {/* Create / Edit Event Modal */}
-      {draft ? (
-        <div
-          className={s.modalBackdrop}
-          role="presentation"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setDraft(null);
-          }}
-        >
-          <form className={s.modalCard} onSubmit={saveDraft} role="dialog" aria-label="Event editor">
-            <div className={s.modalHead}>
-              <h2 className={s.modalTitle}>{draft.id ? '编辑日程' : '新建日程'}</h2>
-              <button type="button" className={s.arrowBtn} onClick={() => setDraft(null)}>
-                <IconClose size={14} />
-              </button>
-            </div>
-
-            <div className={s.field}>
-              <label className={s.fieldLabel}>标题</label>
-              <input
-                type="text"
-                className={s.input}
-                placeholder="例如：Paper Ablation 实验周"
-                value={draft.title}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                autoFocus
-                data-cal-input-title
-              />
-            </div>
-
-            <div className={s.fieldRow}>
-              <div className={s.field}>
-                <label className={s.fieldLabel}>开始日期</label>
-                <input
-                  type="date"
-                  className={s.input}
-                  value={draft.startDate}
-                  onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-                />
-              </div>
-              <div className={s.field}>
-                <label className={s.fieldLabel}>结束日期</label>
-                <input
-                  type="date"
-                  className={s.input}
-                  value={draft.endDate}
-                  onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div className={s.fieldRow}>
-              <div className={s.field}>
-                <label className={s.fieldLabel}>时间（可选）</label>
-                <input
-                  type="time"
-                  className={s.input}
-                  value={draft.startTime}
-                  onChange={(e) => setDraft({ ...draft, startTime: e.target.value })}
-                />
-              </div>
-              <div className={s.field}>
-                <label className={s.fieldLabel}>分类</label>
-                <input
-                  type="text"
-                  className={s.input}
-                  placeholder="Product / Research / Life"
-                  value={draft.category}
-                  onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div className={s.field}>
-              <label className={s.fieldLabel}>颜色</label>
-              <div className={s.swatchRow}>
-                {CALENDAR_SWATCHES.map((sw) => (
-                  <button
-                    key={sw.id}
-                    type="button"
-                    className={[s.swatchBtn, draft.color === sw.id ? s.swatchBtnOn : '']
-                      .join(' ')
-                      .trim()}
-                    style={{ background: sw.bg }}
-                    aria-label={sw.label}
-                    onClick={() => setDraft({ ...draft, color: sw.id })}
-                  >
-                    {draft.color === sw.id ? '✓' : ''}
+      {draft
+        ? createPortal(
+            <div
+              className={s.modalBackdrop}
+              role="presentation"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) setDraft(null);
+              }}
+            >
+              <form className={s.modalCard} onSubmit={saveDraft} role="dialog" aria-label="Event editor">
+                <div className={s.modalHead}>
+                  <h2 className={s.modalTitle}>{draft.id ? '编辑日程' : '新建日程'}</h2>
+                  <button type="button" className={s.arrowBtn} onClick={() => setDraft(null)}>
+                    <IconClose size={14} />
                   </button>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            <label className={s.checkRow}>
-              <input
-                type="checkbox"
-                checked={draft.isTask}
-                onChange={(e) => setDraft({ ...draft, isTask: e.target.checked })}
-              />
-              <span>同步到待办任务视图</span>
-            </label>
+                <div className={s.field}>
+                  <label className={s.fieldLabel}>标题</label>
+                  <input
+                    type="text"
+                    className={s.input}
+                    placeholder="例如：Paper Ablation 实验周"
+                    value={draft.title}
+                    onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                    autoFocus
+                    data-cal-input-title
+                  />
+                </div>
 
-            <div className={s.field}>
-              <label className={s.fieldLabel}>备注</label>
-              <textarea
-                className={s.textarea}
-                placeholder="补充地点、链接或说明…"
-                value={draft.note}
-                onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-              />
-            </div>
+                <div className={s.fieldRow}>
+                  <div className={s.field}>
+                    <label className={s.fieldLabel}>开始日期</label>
+                    <input
+                      type="date"
+                      className={s.input}
+                      value={draft.startDate}
+                      onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
+                    />
+                  </div>
+                  <div className={s.field}>
+                    <label className={s.fieldLabel}>结束日期</label>
+                    <input
+                      type="date"
+                      className={s.input}
+                      value={draft.endDate}
+                      onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
+                    />
+                  </div>
+                </div>
 
-            <div className={s.modalFoot}>
-              {draft.id ? (
-                <button
-                  type="button"
-                  className={s.dangerBtn}
-                  onClick={() => {
-                    deleteCalendarEvent(draft.id!);
-                    setDraft(null);
-                    pushToast({ message: '已删除日程', tone: 'plain' });
-                  }}
-                >
-                  删除
-                </button>
-              ) : (
-                <span />
-              )}
-              <div style={{ display: 'flex', gap: 8 }}>
-                <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
-                  取消
-                </Button>
-                <Button size="sm" variant="primary" type="submit" data-cal-save>
-                  保存
-                </Button>
-              </div>
-            </div>
-          </form>
-        </div>
-      ) : null}
+                <div className={s.fieldRow}>
+                  <div className={s.field}>
+                    <label className={s.fieldLabel}>时间（可选）</label>
+                    <input
+                      type="time"
+                      className={s.input}
+                      value={draft.startTime}
+                      onChange={(e) => setDraft({ ...draft, startTime: e.target.value })}
+                    />
+                  </div>
+                  <div className={s.field}>
+                    <label className={s.fieldLabel}>分类</label>
+                    <input
+                      type="text"
+                      className={s.input}
+                      placeholder="Product / Research / Life"
+                      value={draft.category}
+                      onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className={s.field}>
+                  <label className={s.fieldLabel}>颜色</label>
+                  <div className={s.swatchRow}>
+                    {CALENDAR_SWATCHES.map((sw) => (
+                      <button
+                        key={sw.id}
+                        type="button"
+                        className={[s.swatchBtn, draft.color === sw.id ? s.swatchBtnOn : '']
+                          .join(' ')
+                          .trim()}
+                        style={{ background: sw.bg }}
+                        aria-label={sw.label}
+                        onClick={() => setDraft({ ...draft, color: sw.id })}
+                      >
+                        {draft.color === sw.id ? '✓' : ''}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label className={s.checkRow}>
+                  <input
+                    type="checkbox"
+                    checked={draft.isTask}
+                    onChange={(e) => setDraft({ ...draft, isTask: e.target.checked })}
+                  />
+                  <span>同步到待办任务视图</span>
+                </label>
+
+                <div className={s.field}>
+                  <label className={s.fieldLabel}>备注</label>
+                  <textarea
+                    className={s.textarea}
+                    placeholder="补充地点、链接或说明…"
+                    value={draft.note}
+                    onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+                  />
+                </div>
+
+                <div className={s.modalFoot}>
+                  {draft.id ? (
+                    <button
+                      type="button"
+                      className={s.dangerBtn}
+                      onClick={() => {
+                        deleteCalendarEvent(draft.id!);
+                        setDraft(null);
+                        pushToast({ message: '已删除日程', tone: 'plain' });
+                      }}
+                    >
+                      删除
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
+                      取消
+                    </Button>
+                    <Button size="sm" variant="primary" type="submit" data-cal-save>
+                      保存
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

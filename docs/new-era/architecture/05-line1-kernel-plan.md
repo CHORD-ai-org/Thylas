@@ -40,17 +40,17 @@
 
 ## W3 · Bus Ring 0 内核（~2 h）
 
-- [ ] **契约**：落地 `src/lib/bus.ts`（仅依赖 `./component.ts`）
-- [ ] **内核模块**：
+- [x] **契约**：落地 `src/lib/bus.ts`（仅依赖 `./component.ts`）
+- [x] **内核模块**：
   - `server/bus/authz.ts`（`Self ∩ Workspace ∩ Project` 三层交集 + `Zero-Leak` 发现过滤 + `aggregate_wiring` 防提权）
   - `server/bus/governance.ts`（四态策略矩阵 + `Conservative / Balanced / Autonomous` 三档预设 + `ScopedLease` 校验与扣减 + Ring 0 三条不可覆盖红线）
   - `server/bus/undoLedger.ts`（`UndoRecord` 登记、`bus.undo` 并发 `expectedRevision` 保护、`stale_conflict` 诚实回报）
   - `server/bus/eventRouter.ts`（五道护栏：确定性谓词过滤、按 `coalesceKey` 时间窗合并、`P0/P1/P2` 优先级、滑动令牌桶配额 + `deferred_inbox`、`visitedEdges` + `causationDepth` 环路熔断）
   - `server/bus/auditLog.ts`（Append-Only 不可变因果审计账本）
   - `server/bus/bus.ts`（组装 `ThylasBus` 完整 7 步确定性管线 + `discover / describe / snapshot / invoke / undo / resolveGate / subscribe`）
-- [ ] **验收测试**：`server/bus/bus.test.ts`（10 条 Ring 0 强制不变量）
+- [x] **验收测试**：`server/bus/bus.test.ts`（10 条 Ring 0 强制不变量）
 
-**W3 过关门禁**：**10/10 条 Ring 0 不变量单测全绿**（含假可逆检测、Lease 用尽回收、事件折叠与死循环熔断）。
+**W3 过关门禁**：**10/10 条 Ring 0 不变量单测全绿**（含假可逆检测、Lease 用尽回收、事件折叠与死循环熔断）。✅ **已通过（10/10 全绿，25ms）**
 
 ---
 
@@ -77,5 +77,5 @@
 | --- | --- | --- | --- |
 | **W1** | `component.ts` + Registry + Idempotency + Conformance Suite | 8 条 Conformance 全绿 | ✅ 已完成（19/19） |
 | **W2** | 5 个内置组件（`purpose-doc / gcal / thread / files / note`） | 5×8 套件 + 领域单测全绿 | ✅ 已完成（44/44） |
-| **W3** | `bus.ts` + Ring 0 六模块（AuthZ / Gov / Undo / Event / Audit） | 10 条 Ring 0 不变量全绿 | ⬜ 待启动 |
+| **W3** | `bus.ts` + Ring 0 六模块（AuthZ / Gov / Undo / Event / Audit） | 10 条 Ring 0 不变量全绿 | ✅ 已完成（10/10） |
 | **W4** | `aggregate.ts` + Manager/Health/Wiring/Facade + 3 模板 | 8 条不变量 + E2E 冒烟 + 全仓 Build 全绿 | ⬜ 待启动 |
