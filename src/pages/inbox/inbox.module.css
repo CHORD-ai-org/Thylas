@@ -34,7 +34,6 @@
   background: var(--bg-app);
   color: var(--ink);
   overflow: hidden;
-  animation: inboxEnter var(--dur-base) var(--ease);
 }
 
 .listPane,

@@ -1,0 +1,161 @@
+.card {
+  position: relative;
+  flex: 0 0 auto;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background-color: #0c0d10;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 16px 16px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 256px;
+  cursor: grab;
+  touch-action: none;
+  transition: height 180ms var(--ease);
+}
+
+.svgExpanded {
+  height: 410px;
+}
+
+.svgPanning {
+  cursor: grabbing;
+}
+
+.nodeGroup {
+  cursor: pointer;
+  transition: opacity 150ms var(--ease);
+}
+
+.nodeGroupDragging {
+  cursor: grabbing;
+}
+
+.edgeLine {
+  transition: opacity 150ms var(--ease), stroke-width 150ms var(--ease);
+}
+
+.controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(18, 20, 24, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(8px);
+}
+
+.ctrlBtn {
+  composes: focusInside from '../../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  font: var(--t-mono-s);
+  font-size: 12px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 110ms var(--ease), color 110ms var(--ease);
+}
+
+.ctrlBtn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+}
+
+.ctrlBtnOn {
+  background: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
+}
+
+.hintBadge {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(18, 20, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font: var(--t-mono-s);
+  font-size: 9.5px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.hoverPill {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 36px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(16, 18, 22, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hoverTitle {
+  font: var(--t-ui);
+  font-size: 11.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hoverKind {
+  flex: 0 0 auto;
+  font: var(--t-mono-s);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-surface);
+  font: var(--t-mono-s);
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legendDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.legendDotMissing {
+  border: 1px dashed #f59e0b;
+  background: transparent;
+}

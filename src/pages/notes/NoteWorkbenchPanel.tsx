@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  buildNoteGraph,
   buildOfflineInsight,
   computeNoteStats,
   diffLines,
@@ -10,6 +9,9 @@ import {
   linkFirstMention,
   type WorkbenchTab,
 } from '../../lib/notes-workbench';
+import { ObsidianGraph } from './ObsidianGraph';
+import { clearNoteEmoji, setNoteEmoji, useNoteEmojis } from '../../state/noteEmojis';
+import { NoteEmojiPicker } from '../../components/NoteEmojiPicker';
 import { relativeTime } from '../../lib/relative';
 import type { Note } from '../../data/types';
 import { ask } from '../../services/ai/client';
@@ -107,6 +109,8 @@ export function NoteWorkbenchPanel({
   const coworkers = coworkersView();
   const selection = useAiSelection();
   const snapshots = useNoteSnapshots(note.id);
+  const emojis = useNoteEmojis();
+  const [emojiOpen, setEmojiOpen] = useState(false);
 
   /* Reading progress synced with `[data-scroll-region="notes-reader"]` */
   const [readPct, setReadPct] = useState(0);
@@ -114,7 +118,6 @@ export function NoteWorkbenchPanel({
 
   /* Graph UI state */
   const [showSiblings, setShowSiblings] = useState(true);
-  const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
 
   /* AI Copilot state */
   const [cwId, setCwId] = useState(coworkers[0]?.id ?? '');
@@ -146,18 +149,6 @@ export function NoteWorkbenchPanel({
       ),
     [note, liveBody, all, outgoing, incoming],
   );
-  const graph = useMemo(
-    () =>
-      buildNoteGraph(
-        { ...note, body: liveBody },
-        all,
-        outgoing.map((n) => n.id),
-        incoming.map((n) => n.id),
-        showSiblings,
-      ),
-    [note, liveBody, all, outgoing, incoming, showSiblings],
-  );
-
   const peerCandidates = useMemo(() => {
     const linked = new Set([note.id, ...outgoing.map((n) => n.id)]);
     return all
@@ -264,8 +255,6 @@ export function NoteWorkbenchPanel({
     { id: 'ai', label: 'AI' },
     { id: 'info', label: 'Info' },
   ];
-
-  const nodeMap = new Map(graph.nodes.map((n) => [n.id, n]));
 
   return (
     <div className={s.wrap} data-note-workbench>
@@ -430,126 +419,16 @@ export function NoteWorkbenchPanel({
             </button>
           </div>
 
-          <div className={s.graphCard} data-note-graph>
-            <svg className={s.graphSvg} viewBox="0 0 280 210" aria-label="Note link graph">
-              {graph.edges.map((edge) => {
-                const a = nodeMap.get(edge.from);
-                const b = nodeMap.get(edge.to);
-                if (!a || !b) return null;
-                const lit = hoverNodeId === edge.from || hoverNodeId === edge.to;
-                const stroke =
-                  edge.kind === 'outgoing'
-                    ? '#60a5fa'
-                    : edge.kind === 'incoming'
-                      ? '#f59e0b'
-                      : '#94a3b8';
-                return (
-                  <line
-                    key={edge.id}
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    stroke={stroke}
-                    strokeOpacity={lit ? 0.95 : edge.kind === 'dangling' ? 0.45 : 0.42}
-                    strokeWidth={lit ? 1.8 : 1.2}
-                    strokeDasharray={edge.kind === 'dangling' ? '3 3' : undefined}
-                  />
-                );
-              })}
-
-              {graph.nodes.map((node) => {
-                const isCenter = node.kind === 'center';
-                const fill =
-                  node.kind === 'center'
-                    ? '#34d399'
-                    : node.kind === 'outgoing'
-                      ? '#60a5fa'
-                      : node.kind === 'incoming'
-                        ? '#f59e0b'
-                        : node.kind === 'both'
-                          ? '#a78bfa'
-                          : node.kind === 'dangling'
-                            ? '#1f2328'
-                            : '#525866';
-                const stroke = node.kind === 'dangling' ? '#f59e0b' : 'rgba(255,255,255,0.18)';
-                const r = isCenter ? 8 : node.kind === 'sibling' ? 4.5 : 6;
-                const shortLabel =
-                  node.title.length > 16 ? `${node.title.slice(0, 15)}…` : node.title;
-                return (
-                  <g
-                    key={node.id}
-                    className={s.graphNodeBtn}
-                    onMouseEnter={() => setHoverNodeId(node.id)}
-                    onMouseLeave={() => setHoverNodeId(null)}
-                    onClick={() => {
-                      if (node.kind === 'center') return;
-                      if (node.noteId) onOpenNote(node.noteId);
-                      else onCreateNote(node.title);
-                    }}
-                  >
-                    {isCenter ? (
-                      <circle
-                        cx={node.x}
-                        cy={node.y}
-                        r={15}
-                        fill="rgba(52, 211, 153, 0.12)"
-                        stroke="rgba(52, 211, 153, 0.35)"
-                        strokeWidth={1}
-                      />
-                    ) : null}
-                    <circle
-                      cx={node.x}
-                      cy={node.y}
-                      r={r}
-                      fill={fill}
-                      stroke={stroke}
-                      strokeWidth={node.kind === 'dangling' ? 1.2 : 1}
-                      strokeDasharray={node.kind === 'dangling' ? '2 2' : undefined}
-                    />
-                    <text
-                      x={node.x}
-                      y={node.y + (isCenter ? 24 : 15)}
-                      textAnchor="middle"
-                      fontSize={isCenter ? 9.5 : 8.5}
-                      fill={
-                        isCenter
-                          ? '#eceef2'
-                          : hoverNodeId === node.id
-                            ? '#eceef2'
-                            : 'rgba(200,204,212,0.7)'
-                      }
-                      fontFamily="var(--ui)"
-                    >
-                      {shortLabel}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-            <div className={s.graphLegend}>
-              <span className={s.legendItem}>
-                <span className={s.legendDot} style={{ background: '#34d399' }} />
-                Active
-              </span>
-              <span className={s.legendItem}>
-                <span className={s.legendDot} style={{ background: '#60a5fa' }} />
-                Out
-              </span>
-              <span className={s.legendItem}>
-                <span className={s.legendDot} style={{ background: '#f59e0b' }} />
-                In
-              </span>
-              <span className={s.legendItem}>
-                <span className={s.legendDot} style={{ border: '1px dashed #f59e0b' }} />
-                Missing
-              </span>
-              <span className={s.legendItem}>
-                <span className={s.legendDot} style={{ background: '#525866' }} />
-                Scope
-              </span>
-            </div>
-          </div>
+          <ObsidianGraph
+            note={{ ...note, body: liveBody }}
+            all={all}
+            emojis={emojis}
+            outgoingNotes={outgoing}
+            incomingNotes={incoming}
+            showSiblings={showSiblings}
+            onOpenNote={onOpenNote}
+            onCreateNote={onCreateNote}
+          />
 
           <section className={s.section}>
             <div className={s.secHead}>
@@ -563,7 +442,10 @@ export function NoteWorkbenchPanel({
                 {outgoing.map((n) => (
                   <li key={n.id}>
                     <button type="button" className={s.linkRow} onClick={() => onOpenNote(n.id)}>
-                      <span className={s.linkTitle}>{n.title}</span>
+                      <span className={s.linkTitle}>
+                        {emojis[n.id] ? `${emojis[n.id]} ` : ''}
+                        {n.title}
+                      </span>
                       <span className={s.linkMeta}>→</span>
                     </button>
                   </li>
@@ -789,9 +671,28 @@ export function NoteWorkbenchPanel({
               <span className={s.metaKey}>Home</span>
               <span className={s.metaVal}>{scopeLabelOf(note)}</span>
             </div>
-            <div className={s.metaCell}>
-              <span className={s.metaKey}>Edited</span>
-              <span className={s.metaVal}>{relativeTime(note.updatedAt)}</span>
+            <div className={s.metaCell} style={{ position: 'relative' }}>
+              <span className={s.metaKey}>Icon</span>
+              <button
+                type="button"
+                className={s.toggleMini}
+                style={{ alignSelf: 'flex-start', marginTop: 2 }}
+                onClick={() => setEmojiOpen((v) => !v)}
+              >
+                {emojis[note.id] ? `${emojis[note.id]} Change` : '+ Set emoji'}
+              </button>
+              {emojiOpen ? (
+                <NoteEmojiPicker
+                  value={emojis[note.id]}
+                  align="right"
+                  onSelect={(em) => {
+                    setNoteEmoji(note.id, em);
+                    pushToast({ message: `Set icon ${em}`, tone: 'ok' });
+                  }}
+                  onClear={() => clearNoteEmoji(note.id)}
+                  onClose={() => setEmojiOpen(false)}
+                />
+              ) : null}
             </div>
             <div className={s.metaCell}>
               <span className={s.metaKey}>Length</span>

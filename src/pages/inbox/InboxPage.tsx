@@ -538,6 +538,7 @@ export function InboxPage() {
       {/* Right Pane: Reading & Action Stage */}
       {selectedItem ? (
         <InboxDetail
+          key={selectedItem.id}
           item={selectedItem}
           status={statusOfItem(selectedItem, inbox)}
           snoozeLabel={inbox.snoozeLabels[selectedItem.id]}

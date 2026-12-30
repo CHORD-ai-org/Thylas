@@ -14,14 +14,14 @@
 
 ## W1 · Component 底座与 Conformance 套件（~40 min）
 
-- [ ] **契约**：落地 `src/lib/component.ts`（完整类型 + 错误/快照/预算纯辅助函数，零外部依赖）
-- [ ] **宿主运行时**：
+- [x] **契约**：落地 `src/lib/component.ts`（完整类型 + 错误/快照/预算纯辅助函数，零外部依赖）
+- [x] **宿主运行时**：
   - `server/components/storage.ts`（可注入 `ScopedStateStore`：内存版用于单测 + 本地原子 JSON 文件版用于真实落盘）
   - `server/components/idempotency.ts`（`(instanceId, commandId, key)` 持久化查重 + `argsHash` 冲突检测）
   - `server/components/registry.ts`（`ComponentDefinition` 注册、实例化、`ComponentRuntimeDeps` 隔离注入、超时/`AbortSignal` 封装）
-- [ ] **验收套件**：`server/components/conformance.ts` + `conformance.test.ts`（通用 `runComponentConformanceSuite` 覆盖 8 条不变量）
+- [x] **验收套件**：`server/components/conformance.ts` + `conformance.test.ts`（通用 `runComponentConformanceSuite` 覆盖 8 条不变量）
 
-**W1 过关门禁**：用 1 个测试用 Dummy Component 跑通全部 **8/8 条 Conformance 不变量**，`npm run check` 与 `eslint` 零报错。
+**W1 过关门禁**：用 1 个测试用 Dummy Component 跑通全部 **8/8 条 Conformance 不变量**，`npm run check` 与 `eslint` 零报错。✅ **已通过（内存 + 原子文件双存储 19/19 测试全绿）**
 
 ---
 
@@ -75,7 +75,7 @@
 
 | 波次 | 关键产物 | 自动化门禁 | 状态 |
 | --- | --- | --- | --- |
-| **W1** | `component.ts` + Registry + Idempotency + Conformance Suite | 8 条 Conformance 全绿 | ⬜ 待启动 |
+| **W1** | `component.ts` + Registry + Idempotency + Conformance Suite | 8 条 Conformance 全绿 | ✅ 已完成（19/19） |
 | **W2** | 5 个内置组件（`purpose-doc / gcal / thread / files / note`） | 5×8 套件 + 领域单测全绿 | ⬜ 待启动 |
 | **W3** | `bus.ts` + Ring 0 六模块（AuthZ / Gov / Undo / Event / Audit） | 10 条 Ring 0 不变量全绿 | ⬜ 待启动 |
 | **W4** | `aggregate.ts` + Manager/Health/Wiring/Facade + 3 模板 | 8 条不变量 + E2E 冒烟 + 全仓 Build 全绿 | ⬜ 待启动 |

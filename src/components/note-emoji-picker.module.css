@@ -1,0 +1,159 @@
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: calc(var(--z-overlay) + 2);
+  width: 288px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg-float);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.popoverRight {
+  left: auto;
+  right: 0;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-overlay) + 1);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  font: var(--t-mono-s);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ghostBtn {
+  composes: focusInside from '../styles/grammar.module.css';
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  font: var(--t-caption);
+  font-size: 11px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 110ms var(--ease), color 110ms var(--ease);
+}
+
+.ghostBtn:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.removeBtn {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.22);
+  background: rgba(248, 113, 113, 0.06);
+}
+
+.removeBtn:hover {
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+}
+
+.customRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.customInput {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  font: var(--t-ui);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.customInput::placeholder {
+  color: var(--ink-3);
+}
+
+.customInput:focus {
+  outline: none;
+  border-color: var(--line-strong);
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.groupLabel {
+  font: var(--t-caption);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  padding-left: 2px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.emojiBtn {
+  composes: focusInside from '../styles/grammar.module.css';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 7px;
+  font-size: 17px;
+  line-height: 1;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 100ms var(--ease), transform 100ms var(--ease), border-color 100ms var(--ease);
+}
+
+.emojiBtn:hover {
+  background: var(--tint-hover);
+  transform: scale(1.1);
+}
+
+.emojiBtnActive {
+  background: rgba(96, 165, 250, 0.14);
+  border-color: rgba(96, 165, 250, 0.35);
+}

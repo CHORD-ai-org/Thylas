@@ -8,6 +8,13 @@ import { ChatDock } from '../pages/chat/ChatDock';
 import { ToastStack } from '../components/ToastStack';
 import s from './shell.module.css';
 
+function routeStageKey(pathname: string): string {
+  /* Split-pane Inbox owns item switching internally: keying by full pathname
+     tore down the left queue and replayed `routeIn` on every message click. */
+  if (pathname === '/inbox' || pathname.startsWith('/inbox/')) return 'inbox';
+  return pathname;
+}
+
 export function AppShell() {
   const { railCollapsed, paletteOpen } = useApp();
   const { dock } = useChat();
@@ -25,9 +32,9 @@ export function AppShell() {
       <div className={s.work}>
         <div className={s.dockRow}>
           <div className={s.dockMain}>
-            {/* Keyed on the path: every route change replays the enter
-                transition. Search-only changes keep the mounted page. */}
-            <div className={s.routeStage} key={location.pathname} data-route-stage>
+            {/* Keyed on the stage: entering a surface replays the enter
+                transition, while switching items inside Inbox stays mounted. */}
+            <div className={s.routeStage} key={routeStageKey(location.pathname)} data-route-stage>
               <Outlet />
             </div>
           </div>

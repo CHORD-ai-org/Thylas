@@ -9,6 +9,8 @@ import { createNote, getNoteById, removeNote, renameNote, saveNote, useNotes } f
 import { isBookmarked, toggleBookmark, useBookmarks } from '../state/bookmarks';
 import { setNotesView, useNotesUi, type NotesView } from '../state/notesUi';
 import { saveNoteSnapshot } from '../state/noteSnapshots';
+import { clearNoteEmoji, setNoteEmoji, useNoteEmojis } from '../state/noteEmojis';
+import { NoteEmojiPicker } from '../components/NoteEmojiPicker';
 import { pushToast } from '../state/toast';
 import { displayNameOf, useUser } from '../state/user';
 import type { Note } from '../data/types';
@@ -54,7 +56,9 @@ export function NotesPage() {
   const user = useUser();
   const all = useNotes();
   useBookmarks();
+  const emojis = useNoteEmojis();
   const ui = useNotesUi();
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const userInitial = (displayNameOf(user, USER.name).trim()[0] ?? 'C').toUpperCase();
   const [scope, setScope] = useState<string>('all');
   const [query, setQuery] = useState('');
@@ -344,7 +348,10 @@ export function NotesPage() {
             aria-current={n.id === noteId ? 'page' : undefined}
             onClick={() => openNote(n.id)}
           >
-            <span className={s.noteRowTitle}>{n.title}</span>
+            <span className={s.noteRowTitle}>
+              {emojis[n.id] ? `${emojis[n.id]} ` : ''}
+              {n.title}
+            </span>
             <span className={s.noteRowMeta}>
               {scopeLabel(n)} · {relativeTime(n.updatedAt)}
             </span>
@@ -541,22 +548,49 @@ export function NotesPage() {
 
               <div className={s.readerWrap}>
                 <article className={s.reader} data-notion-doc>
-                  {/* Signature Notion folded-page icon above the document title */}
-                  <div className={s.docGlyph} aria-hidden>
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
-                      <path
-                        d="M6.2 2.8h7.2L19 8.4v11.2a1.6 1.6 0 0 1-1.6 1.6H6.2a1.6 1.6 0 0 1-1.6-1.6V4.4a1.6 1.6 0 0 1 1.6-1.6Z"
-                        stroke="currentColor"
-                        strokeWidth="1.65"
-                        strokeLinejoin="round"
+                  {/* Clickable Notion icon / emoji picker above the document title */}
+                  <div className={s.docGlyphWrap}>
+                    <button
+                      type="button"
+                      className={s.docGlyph}
+                      aria-label={emojis[note.id] ? 'Change note icon' : 'Add note icon'}
+                      title={emojis[note.id] ? 'Change emoji' : 'Add emoji'}
+                      onClick={() => setEmojiOpen((v) => !v)}
+                      data-note-icon-btn
+                    >
+                      {emojis[note.id] ? (
+                        <span className={s.docEmoji} aria-hidden>
+                          {emojis[note.id]}
+                        </span>
+                      ) : (
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden>
+                          <path
+                            d="M6.2 2.8h7.2L19 8.4v11.2a1.6 1.6 0 0 1-1.6 1.6H6.2a1.6 1.6 0 0 1-1.6-1.6V4.4a1.6 1.6 0 0 1 1.6-1.6Z"
+                            stroke="currentColor"
+                            strokeWidth="1.65"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M13.2 2.8v5.8H19"
+                            stroke="currentColor"
+                            strokeWidth="1.65"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      )}
+                    </button>
+                    {!emojis[note.id] ? <span className={s.docIconHint}>Add icon</span> : null}
+                    {emojiOpen ? (
+                      <NoteEmojiPicker
+                        value={emojis[note.id]}
+                        onSelect={(em) => {
+                          setNoteEmoji(note.id, em);
+                          pushToast({ message: `Set icon ${em}`, tone: 'ok' });
+                        }}
+                        onClear={() => clearNoteEmoji(note.id)}
+                        onClose={() => setEmojiOpen(false)}
                       />
-                      <path
-                        d="M13.2 2.8v5.8H19"
-                        stroke="currentColor"
-                        strokeWidth="1.65"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    ) : null}
                   </div>
 
                   {/* Title row + quiet right-aligned "+ Add page" ghost control */}
@@ -804,7 +838,13 @@ export function NotesPage() {
                         onClick={() => openNote(n.id)}
                       >
                         <span className={s.indexGlyph}>
-                          <RecentGlyph kind="note" size={18} />
+                          {emojis[n.id] ? (
+                            <span style={{ fontSize: 18, lineHeight: 1 }} aria-hidden>
+                              {emojis[n.id]}
+                            </span>
+                          ) : (
+                            <RecentGlyph kind="note" size={18} />
+                          )}
                         </span>
                         <div className={s.indexRowMain}>
                           <span className={s.indexRowTitle}>{n.title}</span>
