@@ -7,6 +7,7 @@ import { WorkspaceHomePage } from '../pages/WorkspaceHome';
 import { ThreadDetailPage } from '../pages/threads/ThreadDetailPage';
 import { Recently } from '../pages/Recently';
 import { CalendarPage } from '../pages/calendar/CalendarPage';
+import { QuemiraPage } from '../pages/quemira/QuemiraPage';
 import { FilesPage, FileDetailPage } from '../pages/Files';
 import { ProjectsPage } from '../pages/Projects';
 import { ProjectDetailPage } from '../pages/ProjectDetail';
@@ -58,6 +59,7 @@ export const routerChildren = [
   { path: 'inbox/:itemId', element: <InboxPage /> },
   { path: 'recently', element: <Recently /> },
   { path: 'calendar', element: <CalendarPage /> },
+  { path: 'quemira', element: <QuemiraPage /> },
   { path: 'w/:wsId', element: <WorkspaceHomePage /> },
   { path: 'w/:wsId/t/:threadId', element: <ThreadDetailPage /> },
   { path: 'w/:wsId/projects', element: <ProjectsPage /> },

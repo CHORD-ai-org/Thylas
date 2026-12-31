@@ -97,12 +97,17 @@ const DEFAULT_PORT = 8787;
  * refused. Checked against the provider's own documentation before shipping.
  */
 const DEFAULT_MODELS: Record<ProviderId, string[]> = {
-  deepseek: ['deepseek-chat', 'deepseek-reasoner'],
-  openai: ['gpt-4o-mini', 'gpt-4o'],
-  anthropic: ['claude-sonnet-4-5', 'claude-haiku-4-5'],
-  openrouter: ['openai/gpt-4o-mini', 'deepseek/deepseek-chat'],
-  kimi: ['kimi-k2.6', 'kimi-k2.5'],
-  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro'],
+  deepseek: ['deepseek-flash', 'deepseek-v4-pro'],
+  openai: ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.1-terra', 'gpt-6-luna'],
+  anthropic: ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-fable-5-2', 'claude-haiku-5-5'],
+  openrouter: [
+    'anthropic/claude-sonnet-5-6',
+    'openai/gpt-6.2-sol',
+    'deepseek/deepseek-flash',
+    'google/gemini-3.8-flash',
+  ],
+  kimi: ['kimi-k3.1-pro', 'kimi-k3.2-flash'],
+  gemini: ['gemini-3.8-flash', 'gemini-4-carbon'],
 };
 
 type ProviderSpec = {

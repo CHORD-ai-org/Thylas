@@ -11,6 +11,7 @@ export const routes = {
   inboxItem: (itemId: Id) => `/inbox/${itemId}`,
   recently: () => '/recently',
   calendar: () => '/calendar',
+  quemira: () => '/quemira',
   workspace: (wsId: Id) => `/w/${wsId}`,
   thread: (wsId: Id, threadId: Id) => `/w/${wsId}/t/${threadId}`,
   projects: (wsId: Id) => `/w/${wsId}/projects`,

@@ -1,0 +1,813 @@
+/* Quemira (/quemira) — Deep Cosmic Starfield & Cobalt Provenance View.
+   Intentionally owns an independent optical universe matching the approved
+   reference screenshots: matte indigo-black canvas, faint nebula cluster
+   contours, razor-sharp #2563EB electric cobalt provenance labels, zero
+   plastic bevels. */
+
+.page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 72% 62% at 50% 48%, rgba(44, 48, 86, 0.22) 0%, rgba(16, 17, 26, 0.94) 68%, #0d0e15 100%),
+    #101119;
+  color: #e6e8f0;
+}
+
+/* ---- Floating Chrome Top Bar -------------------------------------------- */
+
+.floatingTop {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 20;
+  flex-wrap: wrap;
+}
+
+.chromeGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+.brandPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: rgba(15, 16, 25, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(10px);
+}
+
+.brandName {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f3f4f8;
+}
+
+.coreTag {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(206, 212, 232, 0.65);
+}
+
+.viewSwitch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  height: 32px;
+  border-radius: 7px;
+  background: rgba(15, 16, 25, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(10px);
+  gap: 2px;
+}
+
+.viewBtn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: rgba(206, 212, 232, 0.68);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.viewBtn:hover {
+  color: #f3f4f8;
+}
+
+.viewBtnOn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.searchWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.searchInput {
+  height: 32px;
+  width: 210px;
+  padding: 0 10px 0 28px;
+  border-radius: 7px;
+  background: rgba(15, 16, 25, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  color: #eef0f7;
+  outline: none;
+  transition: border-color 120ms ease, width 160ms ease;
+}
+
+.searchInput::placeholder {
+  color: rgba(190, 198, 224, 0.45);
+}
+
+.searchInput:focus {
+  border-color: #2563eb;
+  width: 250px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 9px;
+  color: rgba(190, 198, 224, 0.48);
+  pointer-events: none;
+  display: inline-flex;
+}
+
+.filterGroup {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  height: 32px;
+  border-radius: 7px;
+  background: rgba(15, 16, 25, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(10px);
+  gap: 2px;
+}
+
+.filterBtn {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  color: rgba(198, 204, 226, 0.62);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.filterBtn:hover {
+  color: #f3f4f8;
+}
+
+.filterBtnOn {
+  background: rgba(37, 99, 235, 0.24);
+  color: #dbeafe;
+}
+
+/* ---- Interactive Starfield Viewport ------------------------------------- */
+
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+
+.viewportDragging {
+  cursor: grabbing;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.overlaySvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.worldLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* ---- Star Nodes & Razor-Sharp Cobalt Provenance Labels ------------------ */
+
+.nodeWrap {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 8px;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 180ms ease;
+  outline: none;
+  z-index: 2;
+}
+
+.nodeLinked {
+  z-index: 8;
+}
+
+.nodeFocus {
+  z-index: 14;
+}
+
+.nodeDim {
+  opacity: 0.16;
+}
+
+.nodeDot {
+  position: relative;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(236, 240, 255, 0.78);
+  box-shadow: 0 0 8px rgba(176, 192, 255, 0.55);
+  transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.nodeDotSource {
+  width: 4.5px;
+  height: 4.5px;
+  background: rgba(196, 212, 255, 0.85);
+}
+
+.nodeDotObject {
+  width: 6px;
+  height: 6px;
+  background: #e9edff;
+  box-shadow: 0 0 10px rgba(140, 168, 255, 0.65);
+}
+
+.nodeDotFocus {
+  background: #ffffff;
+  transform: scale(1.2);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45), 0 0 14px rgba(59, 130, 246, 0.9);
+}
+
+/* Iconic 18x18px sharp cobalt reticle square around active star */
+.reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(59, 130, 246, 0.92);
+  background: rgba(37, 99, 235, 0.08);
+  pointer-events: none;
+}
+
+/* Muted idle dual-line floating text */
+.idleLabel {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 196px;
+  pointer-events: none;
+  text-align: left;
+}
+
+.idleLabelBelow {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+
+.idleTitle {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgba(226, 230, 244, 0.66);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.idleSub {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  line-height: 1.2;
+  color: rgba(168, 176, 206, 0.44);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Iconic Electric Cobalt (#2563EB) inline rectangular hero label */
+.cobaltMainTag {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 1px;
+  background: #2563eb;
+  color: #ffffff;
+  white-space: nowrap;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.48);
+  pointer-events: auto;
+}
+
+.cobaltMainTagLeft {
+  left: auto;
+  right: calc(100% + 6px);
+}
+
+.cobaltMainTitle {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.cobaltMainMeta {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  color: rgba(235, 243, 255, 0.88);
+}
+
+/* Stacked Electric Cobalt Source Tag (`2026-12-30.md / Memory → Source`) */
+.cobaltSourceTag {
+  position: absolute;
+  left: calc(100% + 3px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 8px;
+  border-radius: 1px;
+  background: #2563eb;
+  color: #ffffff;
+  white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.44);
+  pointer-events: auto;
+}
+
+.cobaltSourceTagLeft {
+  left: auto;
+  right: calc(100% + 3px);
+  text-align: right;
+}
+
+.cobaltSourceName {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.cobaltSourceRel {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 9.5px;
+  line-height: 1.2;
+  color: rgba(224, 236, 255, 0.86);
+}
+
+/* ---- Bottom Dashed Epoch Baseline & Controls ---------------------------- */
+
+.epochBaseline {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.dashedRule {
+  height: 1px;
+  width: 100%;
+  border-top: 1px dashed rgba(210, 218, 244, 0.16);
+}
+
+.bottomMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.statsStrip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  color: rgba(182, 190, 218, 0.54);
+  pointer-events: auto;
+}
+
+.datasetPill {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(15, 16, 25, 0.65);
+  color: rgba(198, 206, 234, 0.62);
+}
+
+.zoomControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(15, 16, 25, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.zoomBtn {
+  height: 24px;
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
+  color: rgba(214, 220, 240, 0.78);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.zoomBtn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+.zoomReadout {
+  min-width: 40px;
+  text-align: center;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  color: rgba(190, 198, 226, 0.68);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Slide-over Provenance Inspector Drawer ----------------------------- */
+
+.drawer {
+  position: absolute;
+  top: 58px;
+  right: 16px;
+  bottom: 56px;
+  width: 332px;
+  max-width: calc(100vw - 32px);
+  border-radius: 10px;
+  background: rgba(14, 15, 23, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 25;
+}
+
+.drawerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.drawerKindBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 3px;
+  background: #2563eb;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.drawerClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  color: rgba(196, 204, 230, 0.65);
+  cursor: pointer;
+}
+
+.drawerClose:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.drawerScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drawerTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #f3f5fc;
+}
+
+.drawerSummary {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: rgba(206, 212, 232, 0.8);
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.metaCell {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.025);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metaKey {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  color: rgba(168, 176, 208, 0.56);
+  text-transform: uppercase;
+}
+
+.metaVal {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+  color: #e6e9f5;
+}
+
+.lineageGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lineageLabel {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  color: rgba(176, 184, 216, 0.58);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.lineageRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.lineageRow:hover {
+  border-color: rgba(37, 99, 235, 0.65);
+  background: rgba(37, 99, 235, 0.12);
+}
+
+.lineageRowTitle {
+  font-size: 12px;
+  color: #ebeffa;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lineageRowRel {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  color: #93c5fd;
+  flex: 0 0 auto;
+}
+
+.drawerFoot {
+  padding: 11px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawerBtnPrimary {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.drawerBtnPrimary:hover {
+  background: #1d4ed8;
+}
+
+.drawerBtnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(220, 226, 244, 0.85);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.drawerBtnGhost:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ---- Phase 2 Grid Placeholder (matches uploaded Chinese sidebar mockup) - */
+
+.gridShell {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  background: var(--bg-paper);
+  color: var(--ink);
+}
+
+.gridSide {
+  border-right: 1px solid var(--line);
+  background: var(--bg-rail);
+  padding: 58px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.gridGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gridGroupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.gridNavItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gridNavItem:hover {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.gridNavItemOn {
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.gridBadgePink {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
+  color: #f472b6;
+}
+
+.gridMain {
+  padding: 66px 32px 32px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gridCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .gridShell {
+    grid-template-columns: 1fr;
+  }
+  .gridCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.gridCard {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.gridCard:hover {
+  border-color: var(--line-strong);
+}
+
+.gridCardKind {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.gridCardTitle {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--ink);
+}
+
+.gridCardSub {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}

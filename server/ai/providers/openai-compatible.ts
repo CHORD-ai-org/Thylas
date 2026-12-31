@@ -18,8 +18,8 @@ function mapReasoningEffort(model: string, effort: string | undefined): 'low' | 
   if (!effort) return null;
   const low = model.toLowerCase();
   /* Only attach reasoning_effort on models known to accept OpenAI's parameter
-     so DeepSeek, Kimi, and standard chat models never fail with 400. */
-  if (!/(^|\/)(o[134](-|$)|gpt-5)/.test(low)) return null;
+     so DeepSeek, Kimi, and legacy chat models never fail with 400. */
+  if (!/(^|\/)(o[134](-|$)|gpt-5|gpt-6)/.test(low)) return null;
   if (effort === 'minimal' || effort === 'low') return 'low';
   if (effort === 'medium') return 'medium';
   if (effort === 'high' || effort === 'max') return 'high';

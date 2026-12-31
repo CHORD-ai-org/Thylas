@@ -14,7 +14,7 @@ describe('resolveProvider', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.choice.provider.id).toBe('deepseek');
-    expect(result.choice.model).toBe('deepseek-chat');
+    expect(result.choice.model).toBe('deepseek-flash');
   });
 
   it('takes the provider the request names, with that provider default model', () => {
@@ -23,15 +23,15 @@ describe('resolveProvider', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.choice.provider.id).toBe('openai');
-    expect(result.choice.model).toBe('gpt-4o-mini');
+    expect(result.choice.model).toBe('gpt-6.2-sol');
   });
 
   it('takes the model when the provider serves it', () => {
     const c = config({ DEEPSEEK_API_KEY: 'sk-d' });
-    const result = resolveProvider(c, { provider: 'deepseek', model: 'deepseek-reasoner' });
+    const result = resolveProvider(c, { provider: 'deepseek', model: 'deepseek-v4-pro' });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.choice.model).toBe('deepseek-reasoner');
+    expect(result.choice.model).toBe('deepseek-v4-pro');
   });
 
   it('refuses a model outside the provider allowlist', () => {
@@ -63,11 +63,11 @@ describe('resolveProvider', () => {
 
   it('resolves a model on its own when exactly one provider serves it', () => {
     const c = config({ DEEPSEEK_API_KEY: 'sk-d', KIMI_API_KEY: 'sk-k' });
-    const result = resolveProvider(c, { model: 'kimi-k2.6' });
+    const result = resolveProvider(c, { model: 'kimi-k3.1-pro' });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.choice.provider.id).toBe('kimi');
-    expect(result.choice.model).toBe('kimi-k2.6');
+    expect(result.choice.model).toBe('kimi-k3.1-pro');
   });
 
   it('asks for the provider when two of them serve the same model', () => {
@@ -75,10 +75,10 @@ describe('resolveProvider', () => {
     const c2 = readConfig({
       DEEPSEEK_API_KEY: 'sk-d',
       OPENAI_API_KEY: 'sk-o',
-      OPENAI_MODELS: 'deepseek-chat',
+      OPENAI_MODELS: 'deepseek-flash',
     });
     expect(c.defaultProvider).toBe('deepseek');
-    const result = resolveProvider(c2, { model: 'deepseek-chat' });
+    const result = resolveProvider(c2, { model: 'deepseek-flash' });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.kind).toBe('contract');
@@ -125,7 +125,7 @@ describe('providerSummaries', () => {
   it('lists the models each provider may serve', () => {
     const c = config({ DEEPSEEK_API_KEY: 'sk' });
     const deepseek = providerSummaries(c).find((p) => p.id === 'deepseek');
-    expect(deepseek?.models).toContain('deepseek-chat');
+    expect(deepseek?.models).toContain('deepseek-flash');
     expect(deepseek?.label).toBe('DeepSeek');
   });
 });

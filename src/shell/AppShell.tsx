@@ -12,6 +12,7 @@ function routeStageKey(pathname: string): string {
   /* Split-pane Inbox owns item switching internally: keying by full pathname
      tore down the left queue and replayed `routeIn` on every message click. */
   if (pathname === '/inbox' || pathname.startsWith('/inbox/')) return 'inbox';
+  if (pathname === '/quemira' || pathname.startsWith('/quemira/')) return 'quemira';
   const threadMatch = /^\/w\/([^/]+)\/t\/[^/]+$/.exec(pathname);
   if (threadMatch) return `thread:${threadMatch[1]}`;
   return pathname;

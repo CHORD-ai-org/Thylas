@@ -175,6 +175,21 @@ const MORE_EXTRA_ITEMS: readonly RailMoreEntry[] = [
     ),
     match: (pathname) => pathname === routes.calendar() || pathname.startsWith(`${routes.calendar()}/`),
   },
+  {
+    id: 'quemira',
+    label: 'Quemira',
+    description: '星空溯源与共享认知空间 (GSC Core)',
+    path: routes.quemira(),
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <circle cx="8" cy="8" r="1.9" />
+        <circle cx="3" cy="4.2" r="1.1" />
+        <circle cx="13" cy="11.8" r="1.1" />
+        <path d="M4 5l2.5 1.8M9.5 9.2L12 11" />
+      </svg>
+    ),
+    match: (pathname) => pathname === routes.quemira() || pathname.startsWith(`${routes.quemira()}/`),
+  },
 ];
 
 function RailMore({

@@ -277,7 +277,7 @@ export function ProviderConfigPanel({
             value={newModel}
             onChange={(e) => setNewModel(e.target.value)}
             onKeyDown={handleModelKeyDown}
-            placeholder="Add model id (e.g. gpt-4.1, claude-sonnet-4-6, deepseek-r1)"
+            placeholder="Add model id (e.g. gpt-6.3-astra, claude-opus-5-6, deepseek-v4-pro)"
             spellCheck={false}
           />
           <Button size="sm" onClick={handleAddModel} disabled={!trimmedNewModel}>

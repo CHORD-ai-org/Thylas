@@ -5,7 +5,7 @@ describe('readConfig', () => {
   it('keeps the model defaults when nothing is set', () => {
     const c = readConfig({});
     expect(c.baseUrl).toBe('https://api.deepseek.com');
-    expect(c.model).toBe('deepseek-chat');
+    expect(c.model).toBe('deepseek-flash');
     expect(c.timeoutMs).toBe(30_000);
     expect(c.apiKey).toBe('');
   });
@@ -91,7 +91,7 @@ describe('readConfig — providers', () => {
   it('defaults to the first provider that has a key', () => {
     const c = readConfig({ OPENAI_API_KEY: 'sk-openai' });
     expect(c.defaultProvider).toBe('openai');
-    expect(c.defaultModel).toBe('gpt-4o-mini');
+    expect(c.defaultModel).toBe('gpt-6.2-sol');
   });
 
   it('honours AI_DEFAULT_PROVIDER when that provider has a key', () => {
@@ -122,10 +122,10 @@ describe('readConfig — providers', () => {
   });
 
   it('uses AI_DEFAULT_MODEL only when the default provider serves it', () => {
-    const ok = readConfig({ DEEPSEEK_API_KEY: 'sk', AI_DEFAULT_MODEL: 'deepseek-reasoner' });
-    expect(ok.defaultModel).toBe('deepseek-reasoner');
-    const ignored = readConfig({ DEEPSEEK_API_KEY: 'sk', AI_DEFAULT_MODEL: 'gpt-4o' });
-    expect(ignored.defaultModel).toBe('deepseek-chat');
+    const ok = readConfig({ DEEPSEEK_API_KEY: 'sk', AI_DEFAULT_MODEL: 'deepseek-v4-pro' });
+    expect(ok.defaultModel).toBe('deepseek-v4-pro');
+    const ignored = readConfig({ DEEPSEEK_API_KEY: 'sk', AI_DEFAULT_MODEL: 'gpt-6.3-astra' });
+    expect(ignored.defaultModel).toBe('deepseek-flash');
   });
 
   it('keeps a pinned DeepSeek model allowed even when the list is replaced', () => {

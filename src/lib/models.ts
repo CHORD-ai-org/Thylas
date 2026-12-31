@@ -125,12 +125,24 @@ type KnownModelSpec = {
 };
 
 const KNOWN_MODELS: Record<string, KnownModelSpec> = {
-  /* DeepSeek */
+  /* DeepSeek (V4 / V4.1 flagship + legacy aliases) */
+  'deepseek-flash': {
+    displayName: 'DeepSeek V4.1 Flash',
+    tagline: 'Multimodal daily & thinking model',
+    tier: 'fast',
+    contextLabel: '1M',
+  },
+  'deepseek-v4-pro': {
+    displayName: 'DeepSeek V4 Pro',
+    tagline: 'Flagship MoE reasoning & coding',
+    tier: 'reasoning',
+    contextLabel: '1M',
+  },
   'deepseek-chat': {
     displayName: 'DeepSeek Chat',
-    tagline: 'Fast everyday synthesis & writing',
+    tagline: 'Legacy alias (routes to V4.1 Flash)',
     tier: 'balanced',
-    contextLabel: '128K',
+    contextLabel: '1M',
   },
   'deepseek-reasoner': {
     displayName: 'DeepSeek Reasoner',
@@ -151,7 +163,31 @@ const KNOWN_MODELS: Record<string, KnownModelSpec> = {
     contextLabel: '128K',
   },
 
-  /* OpenAI */
+  /* OpenAI (GPT-6 family + legacy aliases) */
+  'gpt-6.3-astra': {
+    displayName: 'GPT-6.3 Astra',
+    tagline: 'Flagship reasoning, coding & agents',
+    tier: 'reasoning',
+    contextLabel: '1M',
+  },
+  'gpt-6.2-sol': {
+    displayName: 'GPT-6.2 Sol',
+    tagline: 'Balanced everyday workhorse & coding',
+    tier: 'balanced',
+    contextLabel: '1M',
+  },
+  'gpt-6.1-terra': {
+    displayName: 'GPT-6.1 Terra',
+    tagline: 'Visual reasoning & computer use',
+    tier: 'balanced',
+    contextLabel: '1M',
+  },
+  'gpt-6-luna': {
+    displayName: 'GPT-6 Luna',
+    tagline: 'Ultra-fast lightweight high-volume model',
+    tier: 'fast',
+    contextLabel: '1M',
+  },
   'gpt-4o': {
     displayName: 'GPT-4o',
     tagline: 'Strong all-around writing & analysis',
@@ -195,7 +231,31 @@ const KNOWN_MODELS: Record<string, KnownModelSpec> = {
     contextLabel: '200K',
   },
 
-  /* Anthropic */
+  /* Anthropic (Claude 5.6 / 5.5 / Fable 5.2 + legacy aliases) */
+  'claude-fable-5-2': {
+    displayName: 'Claude Fable 5.2',
+    tagline: 'Frontier multi-repo reasoning & agents',
+    tier: 'reasoning',
+    contextLabel: '1M',
+  },
+  'claude-opus-5-6': {
+    displayName: 'Claude Opus 5.6',
+    tagline: 'Deep agentic coding & knowledge work',
+    tier: 'reasoning',
+    contextLabel: '1M',
+  },
+  'claude-sonnet-5-6': {
+    displayName: 'Claude Sonnet 5.6',
+    tagline: 'Best balance of speed & intelligence',
+    tier: 'balanced',
+    contextLabel: '1M',
+  },
+  'claude-haiku-5-5': {
+    displayName: 'Claude Haiku 5.5',
+    tagline: 'High-volume, low-latency routing & Q&A',
+    tier: 'fast',
+    contextLabel: '1M',
+  },
   'claude-sonnet-4-5': {
     displayName: 'Claude Sonnet 4.5',
     tagline: 'Balanced writing, synthesis & code',
@@ -204,19 +264,19 @@ const KNOWN_MODELS: Record<string, KnownModelSpec> = {
   },
   'claude-sonnet-4-6': {
     displayName: 'Claude Sonnet 4.6',
-    tagline: 'Flagship balanced reasoning & craft',
+    tagline: 'Balanced reasoning & craft',
     tier: 'balanced',
     contextLabel: '200K',
   },
   'claude-opus-4-5': {
     displayName: 'Claude Opus 4.5',
-    tagline: 'Deepest long-form research & design',
+    tagline: 'Deep long-form research & design',
     tier: 'reasoning',
     contextLabel: '200K',
   },
   'claude-opus-4-6': {
     displayName: 'Claude Opus 4.6',
-    tagline: 'Maximum depth for complex architectures',
+    tagline: 'Deep architecture & synthesis',
     tier: 'reasoning',
     contextLabel: '200K',
   },
@@ -227,7 +287,19 @@ const KNOWN_MODELS: Record<string, KnownModelSpec> = {
     contextLabel: '200K',
   },
 
-  /* Kimi (Moonshot) */
+  /* Kimi (Moonshot K3 family + legacy K2) */
+  'kimi-k3.1-pro': {
+    displayName: 'Kimi K3.1 Pro',
+    tagline: 'Flagship MoE with native vision',
+    tier: 'reasoning',
+    contextLabel: '1M',
+  },
+  'kimi-k3.2-flash': {
+    displayName: 'Kimi K3.2 Flash',
+    tagline: 'High-speed long-context daily driver',
+    tier: 'fast',
+    contextLabel: '1M',
+  },
   'kimi-k2.6': {
     displayName: 'Kimi K2.6',
     tagline: 'Long-context synthesis & agentic tasks',
@@ -242,6 +314,30 @@ const KNOWN_MODELS: Record<string, KnownModelSpec> = {
   },
 
   /* OpenRouter defaults */
+  'anthropic/claude-sonnet-5-6': {
+    displayName: 'Claude Sonnet 5.6 (Router)',
+    tagline: 'Anthropic route via OpenRouter',
+    tier: 'router',
+    contextLabel: '1M',
+  },
+  'openai/gpt-6.2-sol': {
+    displayName: 'GPT-6.2 Sol (Router)',
+    tagline: 'OpenAI route via OpenRouter',
+    tier: 'router',
+    contextLabel: '1M',
+  },
+  'deepseek/deepseek-flash': {
+    displayName: 'DeepSeek V4.1 Flash (Router)',
+    tagline: 'DeepSeek route via OpenRouter',
+    tier: 'router',
+    contextLabel: '1M',
+  },
+  'google/gemini-3.8-flash': {
+    displayName: 'Gemini 3.8 Flash (Router)',
+    tagline: 'Google route via OpenRouter',
+    tier: 'router',
+    contextLabel: '1M',
+  },
   'openai/gpt-4o-mini': {
     displayName: 'GPT-4o Mini (Router)',
     tagline: 'Quick OpenAI route via OpenRouter',
@@ -255,7 +351,19 @@ const KNOWN_MODELS: Record<string, KnownModelSpec> = {
     contextLabel: '128K',
   },
 
-  /* Gemini */
+  /* Gemini (4 / 3.8 + legacy 2.5) */
+  'gemini-4-carbon': {
+    displayName: 'Gemini 4 Carbon',
+    tagline: 'Flagship reasoning, science & code',
+    tier: 'reasoning',
+    contextLabel: '1M',
+  },
+  'gemini-3.8-flash': {
+    displayName: 'Gemini 3.8 Flash',
+    tagline: 'High-efficiency multimodal everyday model',
+    tier: 'fast',
+    contextLabel: '1M',
+  },
   'gemini-2.5-pro': {
     displayName: 'Gemini 2.5 Pro',
     tagline: 'Deep multimodal & long-context reasoning',
@@ -321,8 +429,8 @@ function humanizeToken(token: string): string {
 function inferTier(providerId: string, modelId: string): ModelTier {
   const low = modelId.toLowerCase();
   if (providerId === 'openrouter') return 'router';
-  if (/(reasoner|\br1\b|\bo[134]\b|think|opus)/.test(low)) return 'reasoning';
-  if (/(mini|haiku|flash|lite|nano|turbo)/.test(low)) return 'fast';
+  if (/(reasoner|\br1\b|\bo[134]\b|think|opus|fable|astra|carbon|\bpro\b)/.test(low)) return 'reasoning';
+  if (/(mini|haiku|flash|lite|nano|turbo|luna)/.test(low)) return 'fast';
   return 'balanced';
 }
 
