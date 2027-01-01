@@ -1,8 +1,11 @@
-/* Quemira (/quemira) — Deep Cosmic Starfield & Cobalt Provenance View.
-   Intentionally owns an independent optical universe matching the approved
-   reference screenshots: matte indigo-black canvas, faint nebula cluster
-   contours, razor-sharp #2563EB electric cobalt provenance labels, zero
-   plastic bevels. */
+/* Quemira (/quemira) — 10x Deep Cosmic Starfield & Cobalt Provenance View.
+   Optical layers:
+   0. Vignetted indigo-obsidian ground + whisper-subtle SVG film grain
+   1. Cached offscreen density-field nebula + 4 Marching-Squares iso-contours
+   2. High-DPR main canvas (dust, 100+ filament satellites, cluster watermarks, signal pulses)
+   3. Razor-sharp SVG provenance edges (relation-coded) + elbow leaders
+   4. Collision-culled Semantic Zoom typography + vertically relaxed #2563EB tags
+   5. Floating matte chrome + live Epoch Scrubber + draggable Minimap + Inspector */
 
 .page {
   position: relative;
@@ -13,9 +16,20 @@
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(ellipse 72% 62% at 50% 48%, rgba(44, 48, 86, 0.22) 0%, rgba(16, 17, 26, 0.94) 68%, #0d0e15 100%),
-    #101119;
+    radial-gradient(ellipse 76% 66% at 48% 46%, rgba(42, 46, 84, 0.24) 0%, rgba(13, 14, 22, 0.96) 66%, #090a10 100%),
+    #0d0e16;
   color: #e6e8f0;
+}
+
+/* Subtle static optical film-grain layer eliminates dark gradient banding. */
+.page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  z-index: 1;
 }
 
 /* ---- Floating Chrome Top Bar -------------------------------------------- */
@@ -49,9 +63,9 @@
   height: 32px;
   padding: 0 11px;
   border-radius: 7px;
-  background: rgba(15, 16, 25, 0.78);
+  background: rgba(12, 13, 21, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
 }
 
 .brandName {
@@ -76,9 +90,9 @@
   padding: 2px;
   height: 32px;
   border-radius: 7px;
-  background: rgba(15, 16, 25, 0.78);
+  background: rgba(12, 13, 21, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
   gap: 2px;
 }
 
@@ -97,7 +111,7 @@
 }
 
 .viewBtnOn {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.13);
   color: #ffffff;
   font-weight: 500;
 }
@@ -110,25 +124,25 @@
 
 .searchInput {
   height: 32px;
-  width: 210px;
+  width: 205px;
   padding: 0 10px 0 28px;
   border-radius: 7px;
-  background: rgba(15, 16, 25, 0.8);
+  background: rgba(12, 13, 21, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
   font-size: 12px;
   color: #eef0f7;
   outline: none;
-  transition: border-color 120ms ease, width 160ms ease;
+  transition: border-color 140ms ease, width 180ms ease;
 }
 
 .searchInput::placeholder {
-  color: rgba(190, 198, 224, 0.45);
+  color: rgba(190, 198, 224, 0.44);
 }
 
 .searchInput:focus {
   border-color: #2563eb;
-  width: 250px;
+  width: 256px;
 }
 
 .searchIcon {
@@ -145,9 +159,9 @@
   padding: 2px;
   height: 32px;
   border-radius: 7px;
-  background: rgba(15, 16, 25, 0.78);
+  background: rgba(12, 13, 21, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
   gap: 2px;
 }
 
@@ -167,7 +181,7 @@
 }
 
 .filterBtnOn {
-  background: rgba(37, 99, 235, 0.24);
+  background: rgba(37, 99, 235, 0.28);
   color: #dbeafe;
 }
 
@@ -181,6 +195,7 @@
   overflow: hidden;
   cursor: grab;
   user-select: none;
+  z-index: 2;
 }
 
 .viewportDragging {
@@ -205,14 +220,34 @@
   overflow: visible;
 }
 
-.worldLayer {
+/* ---- Cluster Watermark Layer (Semantic Zoom Macro Signposts) ------------ */
+
+.clusterWatermark {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-  transform-origin: 0 0;
-  pointer-events: none;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(196, 206, 240, 0.32);
+  pointer-events: auto;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.clusterWatermark:hover {
+  color: rgba(235, 242, 255, 0.82);
+  background: rgba(37, 99, 235, 0.12);
+}
+
+.clusterWatermarkDim {
+  opacity: 0.18;
 }
 
 /* ---- Star Nodes & Razor-Sharp Cobalt Provenance Labels ------------------ */
@@ -220,24 +255,29 @@
 .nodeWrap {
   position: absolute;
   transform: translate(-50%, -50%);
-  padding: 8px;
+  padding: 10px;
   pointer-events: auto;
   cursor: pointer;
-  transition: opacity 180ms ease;
+  transition: opacity 200ms ease;
   outline: none;
-  z-index: 2;
+  z-index: 3;
 }
 
 .nodeLinked {
-  z-index: 8;
+  z-index: 9;
 }
 
 .nodeFocus {
-  z-index: 14;
+  z-index: 15;
 }
 
 .nodeDim {
-  opacity: 0.16;
+  opacity: 0.14;
+}
+
+.nodeFuture {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .nodeDot {
@@ -245,67 +285,82 @@
   width: 5px;
   height: 5px;
   border-radius: 999px;
-  background: rgba(236, 240, 255, 0.78);
-  box-shadow: 0 0 8px rgba(176, 192, 255, 0.55);
-  transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  background: rgba(238, 242, 255, 0.86);
+  box-shadow: 0 0 8px rgba(174, 192, 255, 0.58);
+  transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .nodeDotSource {
   width: 4.5px;
   height: 4.5px;
-  background: rgba(196, 212, 255, 0.85);
+  background: rgba(191, 219, 254, 0.92);
+  box-shadow: 0 0 7px rgba(147, 197, 253, 0.5);
 }
 
 .nodeDotObject {
   width: 6px;
   height: 6px;
-  background: #e9edff;
-  box-shadow: 0 0 10px rgba(140, 168, 255, 0.65);
+  background: #f3f6ff;
+  box-shadow: 0 0 11px rgba(129, 140, 248, 0.72);
 }
 
 .nodeDotFocus {
   background: #ffffff;
-  transform: scale(1.2);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45), 0 0 14px rgba(59, 130, 246, 0.9);
+  transform: scale(1.22);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.5), 0 0 16px rgba(59, 130, 246, 0.95);
 }
 
-/* Iconic 18x18px sharp cobalt reticle square around active star */
+/* Precision 4-corner bracket reticle (telescope finder feel) */
 .reticle {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   transform: translate(-50%, -50%);
-  border: 1px solid rgba(59, 130, 246, 0.92);
-  background: rgba(37, 99, 235, 0.08);
   pointer-events: none;
 }
 
-/* Muted idle dual-line floating text */
+.reticleCorner {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-color: rgba(96, 165, 250, 0.95);
+  border-style: solid;
+}
+
+.rcTL { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+.rcTR { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+.rcBL { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
+.rcBR { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
+
+/* Muted collision-culled idle dual-line text */
 .idleLabel {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 6px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-width: 196px;
+  max-width: 184px;
   pointer-events: none;
   text-align: left;
+  transition: opacity 180ms ease;
+}
+
+.idleLabelAbove {
+  bottom: calc(100% - 2px);
 }
 
 .idleLabelBelow {
-  bottom: auto;
-  top: calc(100% + 6px);
+  top: calc(100% - 2px);
 }
 
 .idleTitle {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1.25;
-  color: rgba(226, 230, 244, 0.66);
+  color: rgba(226, 232, 248, 0.68);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -313,35 +368,37 @@
 
 .idleSub {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
-  font-size: 10px;
+  font-size: 9.5px;
   line-height: 1.2;
-  color: rgba(168, 176, 206, 0.44);
+  color: rgba(164, 174, 208, 0.44);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Iconic Electric Cobalt (#2563EB) inline rectangular hero label */
+/* Screen-space positioned crisp #2563EB provenance tags (zero overlap!) */
+.cobaltLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+
 .cobaltMainTag {
   position: absolute;
-  left: calc(100% + 6px);
-  top: 50%;
-  transform: translateY(-50%);
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  padding: 5px 10px;
+  max-width: 440px;
+  padding: 5px 10px 5px 9px;
   border-radius: 1px;
   background: #2563eb;
+  border-left: 2px solid #bfdbfe;
   color: #ffffff;
   white-space: nowrap;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.56);
   pointer-events: auto;
-}
-
-.cobaltMainTagLeft {
-  left: auto;
-  right: calc(100% + 6px);
+  cursor: pointer;
 }
 
 .cobaltMainTitle {
@@ -349,97 +406,243 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cobaltMainMeta {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
-  font-size: 10.5px;
+  font-size: 10px;
   color: rgba(235, 243, 255, 0.88);
+  flex: 0 0 auto;
 }
 
-/* Stacked Electric Cobalt Source Tag (`2026-12-30.md / Memory → Source`) */
 .cobaltSourceTag {
   position: absolute;
-  left: calc(100% + 3px);
-  top: 50%;
-  transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   gap: 1px;
+  max-width: 240px;
   padding: 4px 8px;
   border-radius: 1px;
-  background: #2563eb;
+  background: rgba(37, 99, 235, 0.96);
   color: #ffffff;
   white-space: nowrap;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.44);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48);
   pointer-events: auto;
+  cursor: pointer;
+  transition: background-color 120ms ease;
 }
 
-.cobaltSourceTagLeft {
-  left: auto;
-  right: calc(100% + 3px);
-  text-align: right;
+.cobaltSourceTag:hover {
+  background: #1d4ed8;
+}
+
+.cobaltSourceTag[data-rel='supports'] {
+  border-left: 2px solid #6ee7b7;
+}
+
+.cobaltSourceTag[data-rel='challenges'] {
+  border-left: 2px solid #fcd34d;
+}
+
+.cobaltSourceTag[data-rel='references'] {
+  border-left: 2px solid #a5b4fc;
 }
 
 .cobaltSourceName {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.25;
   color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cobaltSourceRel {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
   font-size: 9.5px;
   line-height: 1.2;
-  color: rgba(224, 236, 255, 0.86);
+  color: rgba(224, 236, 255, 0.88);
 }
 
-/* ---- Bottom Dashed Epoch Baseline & Controls ---------------------------- */
+/* ---- Bottom Interactive Epoch Timeline & Minimap ------------------------ */
 
-.epochBaseline {
+.bottomDock {
   position: absolute;
   left: 16px;
   right: 16px;
   bottom: 14px;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
   pointer-events: none;
-  z-index: 15;
+  z-index: 18;
 }
 
-.dashedRule {
+.timelineBlock {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.timelineTrackWrap {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.timelineDashed {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed rgba(210, 220, 248, 0.22);
+  pointer-events: none;
+}
+
+.timelineFill {
+  position: absolute;
+  left: 0;
+  top: 50%;
   height: 1px;
-  width: 100%;
-  border-top: 1px dashed rgba(210, 218, 244, 0.16);
+  background: #3b82f6;
+  pointer-events: none;
 }
 
-.bottomMetaRow {
+.timelineTicks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.timelineTick {
+  position: absolute;
+  bottom: 50%;
+  width: 2px;
+  border-radius: 1px;
+  background: rgba(165, 180, 252, 0.45);
+  transform: translateX(-50%);
+}
+
+.timelineRange {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  z-index: 2;
+  height: 22px;
+}
+
+.timelineRange::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+  background: #2563eb;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.8);
+  cursor: pointer;
+}
+
+.timelineMetaRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .statsStrip {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
   font-size: 10.5px;
-  color: rgba(182, 190, 218, 0.54);
-  pointer-events: auto;
+  color: rgba(186, 196, 226, 0.58);
 }
 
 .datasetPill {
   padding: 1px 6px;
   border-radius: 4px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(15, 16, 25, 0.65);
-  color: rgba(198, 206, 234, 0.62);
+  background: rgba(12, 13, 21, 0.72);
+  color: rgba(206, 214, 240, 0.68);
+}
+
+.playBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 13, 21, 0.78);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10px;
+  color: rgba(226, 234, 255, 0.82);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.playBtn:hover {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.2);
+}
+
+.rightDock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+  pointer-events: auto;
+}
+
+/* Draggable Constellation Minimap */
+.minimap {
+  position: relative;
+  width: 132px;
+  height: 78px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(10, 11, 18, 0.84);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.minimapViewport {
+  position: absolute;
+  border: 1px solid rgba(96, 165, 250, 0.85);
+  background: rgba(37, 99, 235, 0.12);
+  pointer-events: none;
+}
+
+.minimapDot {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(214, 224, 255, 0.58);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.minimapDotFocus {
+  width: 4px;
+  height: 4px;
+  background: #60a5fa;
+  box-shadow: 0 0 6px #3b82f6;
 }
 
 .zoomControls {
@@ -448,14 +651,13 @@
   gap: 2px;
   padding: 2px;
   border-radius: 7px;
-  background: rgba(15, 16, 25, 0.82);
+  background: rgba(12, 13, 21, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  pointer-events: auto;
+  backdrop-filter: blur(12px);
 }
 
 .zoomBtn {
-  height: 24px;
+  height: 22px;
   min-width: 24px;
   padding: 0 7px;
   border-radius: 5px;
@@ -472,7 +674,7 @@
 }
 
 .zoomReadout {
-  min-width: 40px;
+  min-width: 38px;
   text-align: center;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
   font-size: 10.5px;
@@ -486,14 +688,14 @@
   position: absolute;
   top: 58px;
   right: 16px;
-  bottom: 56px;
+  bottom: 132px;
   width: 332px;
   max-width: calc(100vw - 32px);
   border-radius: 10px;
-  background: rgba(14, 15, 23, 0.92);
+  background: rgba(12, 13, 21, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.11);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.66);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -514,7 +716,7 @@
   align-items: center;
   height: 20px;
   padding: 0 7px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: #2563eb;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
   font-size: 10.5px;
@@ -545,7 +747,7 @@
   padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
 }
 
 .drawerTitle {
@@ -559,7 +761,7 @@
 .drawerSummary {
   margin: 0;
   font-size: 12.5px;
-  line-height: 1.6;
+  line-height: 1.62;
   color: rgba(206, 212, 232, 0.8);
 }
 
@@ -623,7 +825,7 @@
 
 .lineageRow:hover {
   border-color: rgba(37, 99, 235, 0.65);
-  background: rgba(37, 99, 235, 0.12);
+  background: rgba(37, 99, 235, 0.14);
 }
 
 .lineageRowTitle {
@@ -695,6 +897,7 @@
   grid-template-columns: 232px minmax(0, 1fr);
   background: var(--bg-paper);
   color: var(--ink);
+  z-index: 2;
 }
 
 .gridSide {
@@ -774,6 +977,9 @@
   }
   .gridCards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .minimap {
+    display: none;
   }
 }
 

@@ -71,7 +71,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     memoryCount: 4,
     x: -415,
     y: -185,
-    epoch: '2026-12',
+    epoch: '2026-12-30',
   },
   {
     id: 'mem-launch-date',
@@ -84,7 +84,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     clusterIds: ['cl-launch'],
     x: -295,
     y: -18,
-    epoch: '2026-12',
+    epoch: '2026-12-28',
   },
   {
     id: 'src-launch-plan',
@@ -97,7 +97,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     memoryCount: 5,
     x: -182,
     y: 94,
-    epoch: '2026-12',
+    epoch: '2026-12-18',
   },
   {
     id: 'src-ines',
@@ -110,7 +110,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     memoryCount: 4,
     x: -95,
     y: 175,
-    epoch: '2026-12',
+    epoch: '2026-11-26',
   },
   {
     id: 'mem-press-kit',
@@ -136,7 +136,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     clusterIds: ['cl-launch'],
     x: -435,
     y: 52,
-    epoch: '2026-11',
+    epoch: '2026-11-08',
   },
   {
     id: 'mem-product-lead',
@@ -190,7 +190,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     memoryCount: 3,
     x: 210,
     y: -275,
-    epoch: '2026-11',
+    epoch: '2026-10-18',
   },
   {
     id: 'src-interviews',
@@ -203,7 +203,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     memoryCount: 4,
     x: 372,
     y: -268,
-    epoch: '2026-11',
+    epoch: '2026-10-10',
   },
   {
     id: 'mem-weak-signal',
@@ -281,7 +281,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     memoryCount: 4,
     x: 382,
     y: -195,
-    epoch: '2026-11',
+    epoch: '2026-10-25',
   },
 
   /* ---- Cluster 3: 用户画像与衰减 (Right-bottom nebula) ---- */
@@ -363,7 +363,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     memoryCount: 3,
     x: -145,
     y: -255,
-    epoch: '2026-11',
+    epoch: '2026-10-15',
   },
   {
     id: 'mem-max-two-panes',
@@ -404,7 +404,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     memoryCount: 4,
     x: 42,
     y: 238,
-    epoch: '2026-11',
+    epoch: '2026-10-22',
   },
   {
     id: 'con-provenance',
@@ -417,7 +417,7 @@ export const QUEMIRA_NODES: QuemiraNode[] = [
     clusterIds: ['cl-gsc'],
     x: 138,
     y: 162,
-    epoch: '2026-11',
+    epoch: '2026-11-02',
   },
   {
     id: 'dec-no-auto-verify',

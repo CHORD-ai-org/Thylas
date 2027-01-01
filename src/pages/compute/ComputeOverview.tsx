@@ -10,8 +10,9 @@ import {
 } from '../../state/computeSets';
 import { pushToast } from '../../state/toast';
 import { Button } from '../../components/ui';
-import { IconBranch, IconClose, IconPlus } from '../../components/icons';
+import { IconClose, IconPlus } from '../../components/icons';
 import { PlainLayout } from '../../shell/layouts';
+import { ComputeSetCard } from './ComputeSetCard';
 import s from './computeSets.module.css';
 
 type HomeMode = 'marketplace' | 'mybase';
@@ -57,13 +58,25 @@ export function ComputeOverview() {
   const communitySets = useMemo(() => sets.filter((item) => item.origin === 'community'), [sets]);
   const myBaseSets = useMemo(() => sets.filter((item) => item.origin === 'custom'), [sets]);
 
-  const instanceCountBySet = useMemo(() => {
-    const map = new Map<string, number>();
+  const { instanceCountBySet, activeCountBySet } = useMemo(() => {
+    const total = new Map<string, number>();
+    const active = new Map<string, number>();
     for (const inst of instances) {
-      map.set(inst.setId, (map.get(inst.setId) ?? 0) + 1);
+      total.set(inst.setId, (total.get(inst.setId) ?? 0) + 1);
+      if (inst.state === 'running' || inst.state === 'queued') {
+        active.set(inst.setId, (active.get(inst.setId) ?? 0) + 1);
+      }
+    }
+    return { instanceCountBySet: total, activeCountBySet: active };
+  }, [instances]);
+
+  const backendTypeById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const b of backends) {
+      map.set(b.id, b.type);
     }
     return map;
-  }, [instances]);
+  }, [backends]);
 
   const handleFork = (set: ComputeSet) => {
     const forked = forkComputeSet(set.id);
@@ -90,64 +103,18 @@ export function ComputeOverview() {
     navigate(routes.computeSet(created.id));
   };
 
-  const renderCard = (set: ComputeSet, reason?: string) => {
-    const instCount = instanceCountBySet.get(set.id) ?? 0;
-    return (
-      <article
-        key={set.id}
-        className={s.setCard}
-        data-origin={set.origin}
-        data-compute-set-card={set.id}
-      >
-        <div className={s.setCardTop}>
-          <span className={s.originBadge}>
-            <span className={s.originDot} data-origin={set.origin} aria-hidden />
-            <span>
-              {set.origin === 'official'
-                ? 'Official'
-                : set.origin === 'community'
-                  ? 'Community'
-                  : 'MyBase'}
-            </span>
-          </span>
-          <span className={s.versionMono}>{set.version}</span>
-        </div>
-
-        <div className={s.setCardBody}>
-          <button
-            type="button"
-            className={s.setCardTitle}
-            onClick={() => navigate(routes.computeSet(set.id))}
-          >
-            {set.name}
-          </button>
-          <p className={s.setCardSub}>{set.subtitle}</p>
-          {reason ? <span className={s.matchReason}>{reason}</span> : null}
-          {set.forkedFrom ? (
-            <span className={s.forkLineage}>forked from {set.forkedFrom.name}</span>
-          ) : null}
-        </div>
-
-        <div className={s.setCardFoot}>
-          <span className={s.setStats}>
-            {set.nodes.length} nodes · {instCount} inst · {set.boundBackendIds.length} dev
-          </span>
-          <button
-            type="button"
-            className={s.forkBtn}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleFork(set);
-            }}
-            data-compute-fork={set.id}
-          >
-            <IconBranch size={12} />
-            <span>{set.origin === 'custom' ? 'Duplicate' : 'Remix'}</span>
-          </button>
-        </div>
-      </article>
-    );
-  };
+  const renderCard = (set: ComputeSet, reason?: string) => (
+    <ComputeSetCard
+      key={set.id}
+      set={set}
+      instCount={instanceCountBySet.get(set.id) ?? 0}
+      activeCount={activeCountBySet.get(set.id) ?? 0}
+      backendTypes={backendTypeById}
+      matchReason={reason}
+      onOpen={(item) => navigate(routes.computeSet(item.id))}
+      onFork={handleFork}
+    />
+  );
 
   return (
     <PlainLayout size="console">
@@ -317,14 +284,20 @@ export function ComputeOverview() {
                   setCreateOpen(true);
                 }}
               >
-                <span className={s.createIcon}>
-                  <IconPlus size={15} />
-                </span>
-                <div>
-                  <p className={s.instName}>Create custom Compute Set</p>
+                <div className={s.createBay}>
+                  <span className={s.createIcon}>
+                    <IconPlus size={16} />
+                  </span>
+                </div>
+                <div className={s.createBody}>
+                  <p className={s.createTitle}>Create custom Compute Set</p>
                   <p className={s.setCardSub}>
                     Assemble a new workflow DAG and bind local, SSH, or cloud backends.
                   </p>
+                </div>
+                <div className={s.createFoot}>
+                  <span>Blank blueprint</span>
+                  <span>+ New</span>
                 </div>
               </button>
 
