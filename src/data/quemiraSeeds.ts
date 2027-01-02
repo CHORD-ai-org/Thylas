@@ -1,4 +1,13 @@
-import type { QuemiraCluster, QuemiraEdge, QuemiraNode } from '../lib/quemira';
+import type {
+  QuemiraActivityEntry,
+  QuemiraAutomation,
+  QuemiraCluster,
+  QuemiraConversationRef,
+  QuemiraEdge,
+  QuemiraNode,
+  QuemiraProfileItem,
+  QuemiraProposal,
+} from '../lib/quemira';
 
 /**
  * Curated Quemira (GSC Core) starfield seed dataset.
@@ -501,4 +510,216 @@ export const QUEMIRA_EDGES: QuemiraEdge[] = [
   { id: 'e-g5', from: 'con-provenance', to: 'mem-source-turn', relation: 'supports' },
   { id: 'e-g6', from: 'src-schema', to: 'src-launch-plan', relation: 'references' },
   { id: 'e-g7', from: 'hyp-dual-store', to: 'con-provenance', relation: 'references' },
+];
+
+/* ---- Grid View Seeds: Proposals, Automations, Profile, Conversations ---- */
+
+export const QUEMIRA_PROPOSALS: QuemiraProposal[] = [
+  {
+    id: 'prop-rename-launch',
+    kind: 'rename_cluster',
+    title: '为「CHORD 产品发布」提议新语义名',
+    rationale: '近 7 日新增 11 条 GTM / 定价与发布包关联记录，新名称更贴合当前簇群语义。',
+    targetClusterId: 'cl-launch',
+    suggestedValue: 'Launch & Go-to-Market',
+    createdLabel: '12 分钟前',
+    state: 'pending',
+  },
+  {
+    id: 'prop-promote-decay',
+    kind: 'promote_memory',
+    title: '将「双轨用户画像存储」晋升为正式决策',
+    rationale: '已获 saltmarsh-veterinary.md 与 checklist.md 两份独立证据交叉引用，无冲突信号。',
+    targetNodeId: 'hyp-dual-store',
+    targetClusterId: 'cl-profile',
+    suggestedValue: 'active',
+    createdLabel: '1 小时前',
+    state: 'pending',
+  },
+  {
+    id: 'prop-link-schema',
+    kind: 'link_object',
+    title: '将 schema.sql 同步归入「CHORD 产品发布」',
+    rationale: 'launch-plan.md 中三次提及 thread_artifacts 与 source_turn 验收门禁。',
+    targetNodeId: 'src-schema',
+    targetClusterId: 'cl-launch',
+    suggestedValue: 'CHORD 产品发布',
+    createdLabel: '3 小时前',
+    state: 'pending',
+  },
+];
+
+export const QUEMIRA_AUTOMATIONS: QuemiraAutomation[] = [
+  {
+    id: 'auto-notes-sync',
+    name: '本地 Notes 增量摄入',
+    description: '监听 Thylas 笔记变更，抽取事实片段并生成带 source_label 的记忆草稿。',
+    cadence: '每 30 分钟',
+    pipeline: 'Notes → Raw → Memory Draft',
+    enabled: true,
+    lastRunLabel: '14 分钟前',
+    itemsProcessed: 24,
+  },
+  {
+    id: 'auto-cluster-name',
+    name: 'Cluster 自动归块与语义命名',
+    description: '根据向量邻近度归并新条目，并在簇群重心漂移时发出命名提案等待裁决。',
+    cadence: '每日 09:00',
+    pipeline: 'Embed → Cluster → Proposal',
+    enabled: true,
+    lastRunLabel: '今天 09:00',
+    itemsProcessed: 11,
+  },
+  {
+    id: 'auto-profile-decay',
+    name: '用户画像 14 天衰减复核',
+    description: '定期计算隐式行为置信度半衰期，过期洞察自动标灰等待你确认留存或遗忘。',
+    cadence: '每周一 08:30',
+    pipeline: 'Implicit Signals → Decay Check',
+    enabled: true,
+    lastRunLabel: '2 天前',
+    itemsProcessed: 7,
+  },
+  {
+    id: 'auto-conflict-scan',
+    name: '溯源冲突与过期版本扫描',
+    description: '检测同一主题下的时间/口径冲突（例如定价变更、截止日期偏移）并标记 challenges 连线。',
+    cadence: '每 6 小时',
+    pipeline: 'Provenance Diff → Flag',
+    enabled: false,
+    lastRunLabel: '已暂停',
+    itemsProcessed: 3,
+  },
+  {
+    id: 'auto-weekly-digest',
+    name: '每周认知增量简报',
+    description: '聚合本周新增原始材料、被晋升的核心决策与未裁决提案，推送至 Inbox。',
+    cadence: '每周五 18:00',
+    pipeline: 'Digest → Inbox Stream',
+    enabled: true,
+    lastRunLabel: '上周五',
+    itemsProcessed: 1,
+  },
+];
+
+export const QUEMIRA_PROFILE_ITEMS: QuemiraProfileItem[] = [
+  {
+    id: 'pf-exp-1',
+    track: 'explicit',
+    label: '界面偏好哑光黑曜石与克制黑白层级，反感高饱和霓虹渐变',
+    evidence: '由你在设计评审中明确声明',
+    confidence: 100,
+    pinned: true,
+  },
+  {
+    id: 'pf-exp-2',
+    track: 'explicit',
+    label: 'AI 产出物默认标记为 draft，必须经过人工确认或证据闭环',
+    evidence: '源自决策记录 dec-no-auto-verify',
+    confidence: 100,
+    pinned: true,
+  },
+  {
+    id: 'pf-exp-3',
+    track: 'explicit',
+    label: '拒绝编造虚假遥测数字，离线预览数据必须诚实标注来源',
+    evidence: '由你在规范准则中锁定',
+    confidence: 100,
+    pinned: true,
+  },
+  {
+    id: 'pf-imp-1',
+    track: 'implicit',
+    label: '审阅长方案时倾向先看结构化线框图，再确认细节参数',
+    evidence: '近 14 天在 5 次规划审批中均先审布局再推进代码',
+    confidence: 84,
+    decayDaysLeft: 11,
+  },
+  {
+    id: 'pf-imp-2',
+    track: 'implicit',
+    label: '偏好双栏主从或可折叠抽屉，避免全屏表单堆叠',
+    evidence: '观察自 Thread / Compute / Skill 详情页定稿偏好',
+    confidence: 76,
+    decayDaysLeft: 8,
+  },
+  {
+    id: 'pf-imp-3',
+    track: 'implicit',
+    label: '对中英混排技术标签接受度高（专业术语保留英文，导航用中文）',
+    evidence: '基于近期 18 条界面反馈文本分布',
+    confidence: 62,
+    decayDaysLeft: 4,
+  },
+];
+
+export const QUEMIRA_CONVERSATIONS: QuemiraConversationRef[] = [
+  {
+    id: 'qconv-1',
+    title: '梳理我在「分布式认知」上的核心观点',
+    clusterId: 'cl-gsc',
+    awaitingUser: true,
+    timeLabel: '10m',
+  },
+  {
+    id: 'qconv-2',
+    title: '对照我的 Personal Model 审视发布计划',
+    clusterId: 'cl-launch',
+    timeLabel: '2h',
+  },
+  {
+    id: 'qconv-3',
+    title: '弱网上传与 IndexedDB 冲突合并边界',
+    clusterId: 'cl-offline',
+    timeLabel: '昨天',
+  },
+  {
+    id: 'qconv-4',
+    title: '14 天半衰期置信度阈值校准',
+    clusterId: 'cl-profile',
+    timeLabel: '3 天前',
+  },
+];
+
+export const QUEMIRA_ACTIVITY_LOG: QuemiraActivityEntry[] = [
+  {
+    id: 'act-1',
+    actor: 'agent',
+    verb: '提议将关联组重命名为',
+    targetTitle: 'Launch & Go-to-Market',
+    targetClusterId: 'cl-launch',
+    timeLabel: '12 分钟前',
+  },
+  {
+    id: 'act-2',
+    actor: 'sync',
+    verb: '从会议纪要抽取了记忆',
+    targetTitle: 'Quemira 星空视角将在 1 月 18 日内测发布',
+    targetNodeId: 'mem-launch-date',
+    timeLabel: '38 分钟前',
+  },
+  {
+    id: 'act-3',
+    actor: 'agent',
+    verb: '新增交叉支持连线至',
+    targetTitle: '双轨用户画像存储假说',
+    targetNodeId: 'hyp-dual-store',
+    timeLabel: '1 小时前',
+  },
+  {
+    id: 'act-4',
+    actor: 'user',
+    verb: '锁定并验证了核心决策',
+    targetTitle: 'Agent 产物默认为 draft，不自动标为已验证',
+    targetNodeId: 'dec-no-auto-verify',
+    timeLabel: '3 小时前',
+  },
+  {
+    id: 'act-5',
+    actor: 'system',
+    verb: '索引了最新表结构文件',
+    targetTitle: 'schema.sql',
+    targetNodeId: 'src-schema',
+    timeLabel: '昨天',
+  },
 ];

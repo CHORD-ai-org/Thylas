@@ -178,3 +178,160 @@ export function formatPrimaryTagSub(node: QuemiraNode): string {
 export function clampZoom(zoom: number): number {
   return Math.min(2.4, Math.max(0.35, zoom));
 }
+
+/* ---- Grid View (Cognitive Vault) domain types & pure helpers ---------- */
+
+export type QuemiraGridSection =
+  | 'start'
+  | 'overview'
+  | 'automations'
+  | 'clusters'
+  | 'raw'
+  | 'objects'
+  | 'profile'
+  | 'sync';
+
+export type QuemiraProposalKind = 'rename_cluster' | 'promote_memory' | 'link_object';
+
+export type QuemiraProposalState = 'pending' | 'accepted' | 'dismissed';
+
+export type QuemiraProposal = {
+  id: string;
+  kind: QuemiraProposalKind;
+  title: string;
+  rationale: string;
+  targetClusterId?: string;
+  targetNodeId?: string;
+  suggestedValue?: string;
+  createdLabel: string;
+  state: QuemiraProposalState;
+};
+
+export type QuemiraAutomation = {
+  id: string;
+  name: string;
+  description: string;
+  cadence: string;
+  pipeline: string;
+  enabled: boolean;
+  lastRunLabel: string;
+  itemsProcessed: number;
+};
+
+export type QuemiraProfileTrack = 'explicit' | 'implicit';
+
+export type QuemiraProfileItem = {
+  id: string;
+  track: QuemiraProfileTrack;
+  label: string;
+  evidence: string;
+  /** 0..100 confidence / retention strength (for implicit half-life decay bar). */
+  confidence: number;
+  decayDaysLeft?: number;
+  pinned?: boolean;
+};
+
+export type QuemiraConversationRef = {
+  id: string;
+  title: string;
+  clusterId?: string;
+  awaitingUser?: boolean;
+  timeLabel: string;
+};
+
+export type QuemiraActivityEntry = {
+  id: string;
+  actor: 'user' | 'agent' | 'sync' | 'system';
+  verb: string;
+  targetTitle: string;
+  targetNodeId?: string;
+  targetClusterId?: string;
+  timeLabel: string;
+};
+
+export type QuemiraSortKey = 'recent' | 'connections' | 'title';
+
+export type ClusterGlyphKind = 'stack' | 'grid' | 'rings' | 'shelf';
+
+/** Stable hash mapping a cluster id to one of 4 subtle cover tone buckets. */
+export function clusterToneIndex(id: string): 0 | 1 | 2 | 3 {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return (hash % 4) as 0 | 1 | 2 | 3;
+}
+
+/** Deterministic geometric glyph chosen by cluster scale & membership shape. */
+export function clusterGlyphKind(memberCount: number, toneIndex: number): ClusterGlyphKind {
+  if (memberCount >= 7) return 'grid';
+  if (memberCount >= 5) return 'stack';
+  if (toneIndex % 2 === 0) return 'rings';
+  return 'shelf';
+}
+
+export function sectionForNode(node: Pick<QuemiraNode, 'kind'>): 'raw' | 'objects' {
+  return node.kind === 'source' ? 'raw' : 'objects';
+}
+
+/** Real 7-day daily totals summed across all clusters' `activity7d` arrays. */
+export function aggregate7DayActivity(
+  clusters: readonly Pick<QuemiraCluster, 'activity7d'>[],
+): number[] {
+  const days = [0, 0, 0, 0, 0, 0, 0];
+  for (const cl of clusters) {
+    for (let i = 0; i < 7; i += 1) {
+      days[i] = (days[i] ?? 0) + (cl.activity7d[i] ?? 0);
+    }
+  }
+  return days;
+}
+
+/** Count direct incoming + outgoing provenance connections for each node id. */
+export function countConnectionsByNode(edges: readonly QuemiraEdge[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const e of edges) {
+    counts.set(e.from, (counts.get(e.from) ?? 0) + 1);
+    counts.set(e.to, (counts.get(e.to) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export function filterAndSortNodes(
+  nodes: readonly QuemiraNode[],
+  options: {
+    query?: string;
+    kindFilter?: QuemiraNodeKind | 'all';
+    sortBy?: QuemiraSortKey;
+    connections?: Map<string, number>;
+  } = {},
+): QuemiraNode[] {
+  const { query = '', kindFilter = 'all', sortBy = 'recent', connections } = options;
+  const filtered = nodes.filter((node) => {
+    if (kindFilter !== 'all' && node.kind !== kindFilter) return false;
+    return nodeMatchesQuery(node, query);
+  });
+
+  return filtered.sort((a, b) => {
+    if (sortBy === 'title') return a.title.localeCompare(b.title);
+    if (sortBy === 'connections') {
+      const ca = connections?.get(a.id) ?? a.memoryCount ?? 0;
+      const cb = connections?.get(b.id) ?? b.memoryCount ?? 0;
+      if (cb !== ca) return cb - ca;
+    }
+    return b.epoch.localeCompare(a.epoch) || a.title.localeCompare(b.title);
+  });
+}
+
+export function isValidGridSection(raw: string | null | undefined): raw is QuemiraGridSection {
+  return (
+    raw === 'start' ||
+    raw === 'overview' ||
+    raw === 'automations' ||
+    raw === 'clusters' ||
+    raw === 'raw' ||
+    raw === 'objects' ||
+    raw === 'profile' ||
+    raw === 'sync'
+  );
+}
