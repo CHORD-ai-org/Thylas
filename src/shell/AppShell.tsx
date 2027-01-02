@@ -13,6 +13,8 @@ function routeStageKey(pathname: string): string {
      tore down the left queue and replayed `routeIn` on every message click. */
   if (pathname === '/inbox' || pathname.startsWith('/inbox/')) return 'inbox';
   if (pathname === '/quemira' || pathname.startsWith('/quemira/')) return 'quemira';
+  const skillMatch = /^\/skills\/([^/]+)/.exec(pathname);
+  if (skillMatch) return `skill:${skillMatch[1]}`;
   const threadMatch = /^\/w\/([^/]+)\/t\/[^/]+$/.exec(pathname);
   if (threadMatch) return `thread:${threadMatch[1]}`;
   return pathname;

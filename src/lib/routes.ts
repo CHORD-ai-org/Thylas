@@ -34,6 +34,10 @@ export const routes = {
   coworker: (coworkerId: Id) => `/coworkers/${coworkerId}`,
   /* Skills are global capability modules; materials live per workspace in Files. */
   skills: () => '/skills',
+  skill: (skillId: string, tab?: 'overview' | 'try' | 'spec' | 'lineage') =>
+    tab && tab !== 'overview'
+      ? `/skills/${encodeURIComponent(skillId)}/${tab}`
+      : `/skills/${encodeURIComponent(skillId)}`,
   /* User is the person's own surface. Account was renamed, and the old path
      is a redirect — no page keeps the old name. */
   profileInit: () => '/user/profile',

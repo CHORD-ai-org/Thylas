@@ -15,6 +15,7 @@ import { BoardsPage, BoardDetailPage } from '../pages/Boards';
 import { ProcessesPage, RunDetailPage } from '../pages/Processes';
 import { NotesPage } from '../pages/Notes';
 import { SkillsPage } from '../pages/Skills';
+import { SkillDetailPage } from '../pages/skills/SkillDetailPage';
 import { ChatPage } from '../pages/chat/ChatPage';
 import { ArtifactLibrary } from '../pages/artifacts/ArtifactLibrary';
 import { CoworkerDirectory } from '../pages/coworkers/CoworkerDirectory';
@@ -79,6 +80,8 @@ export const routerChildren = [
   { path: 'coworkers/:coworkerId', element: <CoworkerDetail /> },
   { path: 'coworkers/:coworkerId/:lens', element: <CoworkerDetail /> },
   { path: 'skills', element: <SkillsPage /> },
+  { path: 'skills/:skillId', element: <SkillDetailPage /> },
+  { path: 'skills/:skillId/:tab', element: <SkillDetailPage /> },
   { path: 'artifacts', element: <ArtifactLibrary /> },
   { path: 'artifacts/new', element: <ArtifactNew /> },
   { path: 'artifacts/:artifactId', element: <ArtifactDetail /> },

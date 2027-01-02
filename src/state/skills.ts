@@ -18,7 +18,19 @@ export type MineSkill = {
   category: string;
   source: 'mine';
   enabled: boolean;
+  /** Optional enriched contract fields (backward-compatible with v2 storage). */
+  inputs?: string;
+  outputs?: string;
+  failsWhen?: string;
+  verify?: string;
+  body?: string;
+  forkedFrom?: { name: string; repo?: string; commit?: string };
+  updatedAt?: number;
 };
+
+export type ResolvedSkill =
+  | { kind: 'official'; skill: OfficialSkill }
+  | { kind: 'mine'; skill: MineSkill };
 
 export type SkillsState = {
   version: 2;
@@ -35,6 +47,27 @@ export const CATALOG_META = { repo: catalog.repo, commit: catalog.commit, fetche
 
 export function repoUrlFor(path: string): string {
   return `https://github.com/${catalog.repo}/blob/main/${path}`;
+}
+
+export function categoryLabelFor(categoryId: string): string {
+  return CATALOG_CATEGORIES.find((c) => c.id === categoryId)?.label ?? categoryId;
+}
+
+export function findSkillById(
+  idOrName: string,
+  state: SkillsState = snapshot,
+): ResolvedSkill | null {
+  let decoded = idOrName;
+  try {
+    decoded = decodeURIComponent(idOrName);
+  } catch {
+    /* keep raw string */
+  }
+  const mine = state.mine.find((x) => x.id === decoded);
+  if (mine) return { kind: 'mine', skill: mine };
+  const official = CATALOG_SKILLS.find((x) => x.name === decoded);
+  if (official) return { kind: 'official', skill: official };
+  return null;
 }
 
 const EMPTY: SkillsState = { version: 2, mine: [], enabled: {} };
@@ -128,18 +161,90 @@ export function toggleMine(id: string): void {
   commit({ ...snapshot, mine: snapshot.mine.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s)) });
 }
 
-export function createSkill(input: { name: string; description?: string; category?: string }): MineSkill {
+export function createSkill(input: {
+  name: string;
+  description?: string;
+  category?: string;
+  inputs?: string;
+  outputs?: string;
+  failsWhen?: string;
+  verify?: string;
+  body?: string;
+  forkedFrom?: { name: string; repo?: string; commit?: string };
+}): MineSkill {
   const name = input.name.trim() || 'Untitled skill';
   const skill: MineSkill = {
     id: `sk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     name,
-    description: (input.description ?? '').trim().slice(0, 200),
+    description: (input.description ?? '').trim().slice(0, 240),
     category: (input.category ?? '').trim().slice(0, 40) || '我的',
     source: 'mine',
     enabled: true,
+    ...(input.inputs !== undefined ? { inputs: input.inputs } : {}),
+    ...(input.outputs !== undefined ? { outputs: input.outputs } : {}),
+    ...(input.failsWhen !== undefined ? { failsWhen: input.failsWhen } : {}),
+    ...(input.verify !== undefined ? { verify: input.verify } : {}),
+    ...(input.body !== undefined ? { body: input.body } : {}),
+    ...(input.forkedFrom ? { forkedFrom: input.forkedFrom } : {}),
+    updatedAt: Date.now(),
   };
   commit({ ...snapshot, mine: [skill, ...snapshot.mine] });
   return skill;
+}
+
+export function forkOfficialSkill(name: string, body = ''): MineSkill | null {
+  const source = CATALOG_SKILLS.find((s) => s.name === name);
+  if (!source) return null;
+  return createSkill({
+    name: `${source.name}-custom`,
+    description: source.description,
+    category: source.category,
+    inputs: source.inputs,
+    outputs: source.outputs,
+    failsWhen: source.failsWhen,
+    verify: source.verify,
+    body: body.trim(),
+    forkedFrom: {
+      name: source.name,
+      repo: catalog.repo,
+      commit: catalog.commit,
+    },
+  });
+}
+
+export function duplicateMineSkill(id: string): MineSkill | null {
+  const source = snapshot.mine.find((s) => s.id === id);
+  if (!source) return null;
+  return createSkill({
+    name: `${source.name} (copy)`,
+    description: source.description,
+    category: source.category,
+    inputs: source.inputs,
+    outputs: source.outputs,
+    failsWhen: source.failsWhen,
+    verify: source.verify,
+    body: source.body,
+    forkedFrom: source.forkedFrom ?? { name: source.name },
+  });
+}
+
+export function updateMineSkill(
+  id: string,
+  patch: Partial<Pick<MineSkill, 'name' | 'description' | 'category' | 'inputs' | 'outputs' | 'failsWhen' | 'verify' | 'body'>>,
+): MineSkill | null {
+  let updated: MineSkill | null = null;
+  const mine = snapshot.mine.map((s) => {
+    if (s.id !== id) return s;
+    updated = {
+      ...s,
+      ...patch,
+      name: patch.name !== undefined ? patch.name.trim() || s.name : s.name,
+      updatedAt: Date.now(),
+    };
+    return updated;
+  });
+  if (updated) commit({ ...snapshot, mine });
+  return updated;
 }
 
 export function removeSkill(id: string): void {

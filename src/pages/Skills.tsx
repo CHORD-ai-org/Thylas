@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { routes } from '../lib/routes';
+import { extractUpstreamShort, humanizeSkillTitle } from '../lib/skill-doc';
 import { PlainLayout } from '../shell/layouts';
 import { Button, EmptyState, SectionLabel } from '../components/ui';
 import { IconPlus, IconSearch, IconSkill } from '../components/icons';
@@ -28,11 +31,11 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function SkillsPage() {
+  const navigate = useNavigate();
   const state = useSkills();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('all');
   const [adding, setAdding] = useState(false);
-  const [openName, setOpenName] = useState<string>('');
 
   const needle = query.trim().toLowerCase();
   const match = (name: string, description: string, cat: string) =>
@@ -79,8 +82,9 @@ export function SkillsPage() {
           <AddSkillForm
             onDone={() => setAdding(false)}
             onCreate={(input) => {
-              createSkill(input);
+              const created = createSkill(input);
               setAdding(false);
+              navigate(routes.skill(created.id, 'spec'));
             }}
           />
         ) : null}
@@ -90,7 +94,7 @@ export function SkillsPage() {
           {mine.length === 0 ? (
             <EmptyState
               title="No custom skills yet"
-              hint="Create your own skills to automate recurring work."
+              hint="Create your own skills or fork an official entry to customize its contract."
               action={
                 <Button size="sm" onClick={() => setAdding(true)} data-add-skill-empty>
                   <IconPlus size={12} /> Add skill
@@ -100,7 +104,11 @@ export function SkillsPage() {
           ) : (
             <ul className={s.grid}>
               {mine.map((skill) => (
-                <MineCard key={skill.id} skill={skill} />
+                <MineCard
+                  key={skill.id}
+                  skill={skill}
+                  onOpen={() => navigate(routes.skill(skill.id))}
+                />
               ))}
             </ul>
           )}
@@ -154,8 +162,7 @@ export function SkillsPage() {
                   key={skill.name}
                   skill={skill}
                   enabled={isOfficialEnabled(skill, state)}
-                  open={openName === skill.name}
-                  onOpen={() => setOpenName((v) => (v === skill.name ? '' : skill.name))}
+                  onOpen={() => navigate(routes.skill(skill.name))}
                 />
               ))}
             </ul>
@@ -190,7 +197,10 @@ function SkillToggle({
       disabled={blocked}
       title={blocked ? 'Blocked — this skill declares unmet dependencies' : undefined}
       className={[s.switch, enabled ? s.switchOn : ''].join(' ').trim()}
-      onClick={onToggle}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
       data-skill-toggle={name}
     >
       <span className={s.knob} />
@@ -198,22 +208,51 @@ function SkillToggle({
   );
 }
 
-function MineCard({ skill }: { skill: MineSkill }) {
+function MineCard({ skill, onOpen }: { skill: MineSkill; onOpen: () => void }) {
   return (
-    <li className={s.card} data-skill-card={skill.name} data-enabled={skill.enabled || undefined}>
+    <li className={s.card} data-skill-card={skill.name} data-enabled={skill.enabled || undefined} data-origin="mine">
       <div className={s.cardTop}>
-        <span className={s.cardIcon}>
-          <IconSkill size={14} />
-        </span>
-        <span className={s.cardName}>{skill.name}</span>
-        <SkillToggle name={skill.name} enabled={skill.enabled} blocked={false} onToggle={() => toggleMine(skill.id)} />
+        <button
+          type="button"
+          className={s.cardOpen}
+          onClick={onOpen}
+          data-skill-open={skill.name}
+        >
+          <span className={[s.cardIcon, s.cardIconMine].join(' ')}>
+            <IconSkill size={14} />
+          </span>
+          <span className={s.cardTitleStack}>
+            <span className={s.cardName}>{skill.name}</span>
+            {skill.forkedFrom ? (
+              <span className={s.cardSlug}>↳ forked from {skill.forkedFrom.name}</span>
+            ) : (
+              <span className={s.cardSlug}>{skill.category}</span>
+            )}
+          </span>
+        </button>
+        <div className={s.cardControls}>
+          <SkillToggle name={skill.name} enabled={skill.enabled} blocked={false} onToggle={() => toggleMine(skill.id)} />
+        </div>
       </div>
       <p className={s.cardDesc}>{skill.description || '—'}</p>
       <div className={s.cardFoot}>
-        <span className={s.cardCat}>{skill.category}</span>
-        <button type="button" className={s.link} onClick={() => removeSkill(skill.id)} data-skill-remove={skill.name}>
-          Remove
-        </button>
+        <span className={[s.status, s.statusOn].join(' ')} data-skill-status="mine">
+          My skill
+        </span>
+        <div className={s.cardFootActions}>
+          <button
+            type="button"
+            className={s.link}
+            onClick={(e) => {
+              e.stopPropagation();
+              removeSkill(skill.id);
+            }}
+            data-skill-remove={skill.name}
+          >
+            Remove
+          </button>
+          <span className={s.openArrow} aria-hidden>↗</span>
+        </div>
       </div>
     </li>
   );
@@ -222,15 +261,14 @@ function MineCard({ skill }: { skill: MineSkill }) {
 function OfficialCard({
   skill,
   enabled,
-  open,
   onOpen,
 }: {
   skill: OfficialSkill;
   enabled: boolean;
-  open: boolean;
   onOpen: () => void;
 }) {
   const blocked = skill.status === 'blocked';
+  const upstream = extractUpstreamShort(skill.source);
   return (
     <li className={s.card} data-skill-card={skill.name} data-enabled={enabled || undefined}>
       <div className={s.cardTop}>
@@ -238,73 +276,39 @@ function OfficialCard({
           type="button"
           className={s.cardOpen}
           onClick={onOpen}
-          aria-expanded={open}
           data-skill-open={skill.name}
         >
-          <span className={s.cardIcon}>
+          <span className={[s.cardIcon, blocked ? s.cardIconBlocked : ''].join(' ').trim()}>
             <IconSkill size={14} />
           </span>
-          <span className={s.cardName}>{skill.name}</span>
+          <span className={s.cardTitleStack}>
+            <span className={s.cardName}>{humanizeSkillTitle(skill.name)}</span>
+            <span className={s.cardSlug}>{upstream || skill.name}</span>
+          </span>
         </button>
-        <SkillToggle name={skill.name} enabled={enabled} blocked={blocked} onToggle={() => toggleOfficial(skill.name)} />
+        <div className={s.cardControls}>
+          <SkillToggle name={skill.name} enabled={enabled} blocked={blocked} onToggle={() => toggleOfficial(skill.name)} />
+        </div>
       </div>
       <p className={s.cardDesc}>{skill.description || '—'}</p>
       <div className={s.cardFoot}>
         <span className={[s.status, s.statusOn].join(' ')} data-skill-status={skill.status}>
           {STATUS_LABEL[skill.status] ?? skill.status}
         </span>
-        <a className={s.link} href={repoUrlFor(skill.path)} target="_blank" rel="noreferrer">
-          Source
-        </a>
+        <div className={s.cardFootActions}>
+          <a
+            className={s.link}
+            href={repoUrlFor(skill.path)}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+          >
+            Source
+          </a>
+          <span className={s.openArrow} aria-hidden>↗</span>
+        </div>
       </div>
-      {open ? <SkillDetail skill={skill} /> : null}
     </li>
-  );
-}
-
-function SkillDetail({ skill }: { skill: OfficialSkill }) {
-  const [body, setBody] = useState<string | null>(null);
-  const [error, setError] = useState('');
-  if (body === null && error === '') {
-    void import('../data/skills-bodies.json')
-      .then((mod) => setBody((mod.default as Record<string, string>)[skill.name] ?? ''))
-      .catch(() => setError('Could not load skill documentation.'));
-  }
-  const sections = (body ?? '')
-    .split(/\n(?=## )/)
-    .map((chunk) => {
-      const at = chunk.indexOf('\n');
-      return {
-        heading: chunk.slice(0, at === -1 ? undefined : at).replace(/^##\s*/, ''),
-        text: at === -1 ? '' : chunk.slice(at + 1).trim(),
-      };
-    })
-    .filter((sec) => sec.heading !== '');
-  return (
-    <div className={s.detail} data-skill-detail={skill.name}>
-      <dl className={s.fields}>
-        <dt>inputs</dt>
-        <dd>{skill.inputs || '—'}</dd>
-        <dt>outputs</dt>
-        <dd>{skill.outputs || '—'}</dd>
-        <dt>fails_when</dt>
-        <dd>{skill.failsWhen || '—'}</dd>
-        <dt>verify</dt>
-        <dd>{skill.verify || '—'}</dd>
-      </dl>
-      {error !== '' ? (
-        <p className={s.detailNote}>{error}</p>
-      ) : body === null ? (
-        <p className={s.detailNote}>Loading details…</p>
-      ) : (
-        sections.map((sec) => (
-          <div key={sec.heading} className={s.detailSection}>
-            <h3 className={s.detailHeading}>{sec.heading}</h3>
-            <p className={s.detailText}>{sec.text}</p>
-          </div>
-        ))
-      )}
-    </div>
   );
 }
 
@@ -356,7 +360,7 @@ function AddSkillForm({
           Cancel
         </Button>
         <Button size="sm" variant="primary" type="submit" data-add-skill-submit>
-          Create
+          Create &amp; Edit Spec
         </Button>
       </div>
     </form>
