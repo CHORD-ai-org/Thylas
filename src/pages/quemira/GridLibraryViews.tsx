@@ -219,7 +219,7 @@ export function GridLibraryViews({
                   <span>
                     {mode === 'raw'
                       ? `${node.memoryCount ?? linkCount} 条关联记忆`
-                      : `${node.sourceLabel ?? node.origin} · ${linkCount} links`}
+                      : `${node.sourceLabel ?? node.origin} · ${linkCount} ${linkCount === 1 ? 'link' : 'links'}`}
                   </span>
                   <button
                     type="button"
@@ -271,7 +271,9 @@ export function GridLibraryViews({
                   {node.summary}
                 </span>
                 <span className={s.clusterMetaMono} style={{ textAlign: 'right' }}>
-                  {node.kind === 'source' ? `${node.memoryCount ?? linkCount} mem` : `${linkCount} links`}
+                  {node.kind === 'source'
+                    ? `${node.memoryCount ?? linkCount} mem`
+                    : `${linkCount} ${linkCount === 1 ? 'link' : 'links'}`}
                 </span>
                 <span className={s.clusterMetaMono} style={{ textAlign: 'right' }}>
                   {node.epoch}

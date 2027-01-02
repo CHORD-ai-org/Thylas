@@ -20,7 +20,7 @@ import s from './quemiraGrid.module.css';
 
 /* ---- Minimalist 56px Geometric SVG Symbols (≤6 primitives, 1.2px stroke) ---- */
 
-function ClusterGlyph({ kind }: { kind: ClusterGlyphKind }) {
+function ClusterGlyph({ kind }: { kind: ClusterGlyphKind | 'orbit' }) {
   const p = {
     width: 54,
     height: 54,
@@ -31,6 +31,15 @@ function ClusterGlyph({ kind }: { kind: ClusterGlyphKind }) {
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
   };
+  if (kind === 'orbit') {
+    return (
+      <svg {...p} aria-hidden>
+        <circle cx="12" cy="12" r="2.2" />
+        <ellipse cx="12" cy="12" rx="8.5" ry="3.8" transform="rotate(-24 12 12)" opacity="0.78" />
+        <circle cx="18.8" cy="8.8" r="1.4" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
   if (kind === 'stack') {
     return (
       <svg {...p} aria-hidden>
@@ -66,7 +75,15 @@ function ClusterGlyph({ kind }: { kind: ClusterGlyphKind }) {
   );
 }
 
-const TONE_CLASSES = [s.tone0, s.tone1, s.tone2, s.tone3] as const;
+const TONE_CLASSES = [s.tone0, s.tone1, s.tone2, s.tone3, s.tone4] as const;
+
+const CLUSTER_VISUAL_BY_ID: Record<string, { tone: 0 | 1 | 2 | 3 | 4; glyph: ClusterGlyphKind | 'orbit' }> = {
+  'cl-launch': { tone: 0, glyph: 'stack' },
+  'cl-gsc': { tone: 3, glyph: 'orbit' },
+  'cl-profile': { tone: 1, glyph: 'rings' },
+  'cl-offline': { tone: 4, glyph: 'grid' },
+  'cl-interviews': { tone: 2, glyph: 'shelf' },
+};
 
 export type GridClustersProps = {
   clusters: readonly QuemiraCluster[];
@@ -420,24 +437,16 @@ export function GridClusterViews({
           {sortedClusters.map((cl) => {
             const members = membersByCluster.get(cl.id) ?? [];
             const pendingCount = pendingByCluster.get(cl.id)?.length ?? 0;
-            const tone = clusterToneIndex(cl.id);
-            const glyph = clusterGlyphKind(members.length, tone);
+            const visual = CLUSTER_VISUAL_BY_ID[cl.id];
+            const tone = visual?.tone ?? clusterToneIndex(cl.id);
+            const glyph = visual?.glyph ?? clusterGlyphKind(members.length, tone);
             const maxAct = Math.max(1, ...cl.activity7d);
             const totalAct = cl.activity7d.reduce((a, b) => a + b, 0);
 
             return (
-              <div
+              <article
                 key={cl.id}
-                role="button"
-                tabIndex={0}
                 className={s.clusterCard}
-                onClick={() => onOpenCluster(cl.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenCluster(cl.id);
-                  }
-                }}
                 data-quemira-cluster-card={cl.id}
               >
                 <div className={[s.clusterCover, TONE_CLASSES[tone]].join(' ')}>
@@ -457,7 +466,7 @@ export function GridClusterViews({
                         className={s.sparkCell}
                         style={{
                           height: `${Math.max(14, Math.round((val / maxAct) * 100))}%`,
-                          opacity: val === 0 ? 0.2 : 0.45 + (val / maxAct) * 0.55,
+                          opacity: val === 0 ? 0.2 : 0.48 + (val / maxAct) * 0.52,
                         }}
                       />
                     ))}
@@ -465,11 +474,17 @@ export function GridClusterViews({
                 </div>
 
                 <div className={s.clusterCardBody}>
-                  <span className={s.clusterCardTitle}>{cl.name}</span>
+                  <button
+                    type="button"
+                    className={s.cardStretchTitle}
+                    onClick={() => onOpenCluster(cl.id)}
+                  >
+                    {cl.name}
+                  </button>
                   <span className={s.clusterCardDesc}>{cl.description}</span>
                 </div>
 
-                <div className={s.clusterCardFoot}>
+                <div className={s.clusterCardFoot} style={{ position: 'relative', zIndex: 2 }}>
                   <span className={s.clusterMetaMono}>
                     {members.length} 成员 · {totalAct} events/7d
                   </span>
@@ -484,7 +499,7 @@ export function GridClusterViews({
                     星空 ↗
                   </button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -493,35 +508,33 @@ export function GridClusterViews({
           {sortedClusters.map((cl) => {
             const members = membersByCluster.get(cl.id) ?? [];
             const pendingCount = pendingByCluster.get(cl.id)?.length ?? 0;
-            const tone = clusterToneIndex(cl.id);
+            const visual = CLUSTER_VISUAL_BY_ID[cl.id];
+            const tone = visual?.tone ?? clusterToneIndex(cl.id);
             const maxAct = Math.max(1, ...cl.activity7d);
             const totalAct = cl.activity7d.reduce((a, b) => a + b, 0);
 
             return (
               <div
                 key={cl.id}
-                role="button"
-                tabIndex={0}
                 className={s.shelfRow}
-                onClick={() => onOpenCluster(cl.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenCluster(cl.id);
-                  }
-                }}
+                style={{ position: 'relative' }}
               >
                 <span
                   className={s.shelfSpine}
                   style={{
-                    color: ['#60a5fa', '#34d399', '#f59e0b', '#a78bfa'][tone],
+                    color: ['#60a5fa', '#34d399', '#f59e0b', '#a78bfa', '#38bdf8'][tone],
                   }}
                   aria-hidden
                 />
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                  <span className={s.clusterCardTitle} style={{ fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <button
+                    type="button"
+                    className={s.cardStretchTitle}
+                    style={{ fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                    onClick={() => onOpenCluster(cl.id)}
+                  >
                     {cl.name}
-                  </span>
+                  </button>
                   {pendingCount > 0 ? <span className={s.pinkDot} title={`${pendingCount} 条待裁决提案`} /> : null}
                 </div>
                 <span className={s.clusterCardDesc} style={{ WebkitLineClamp: 1 }}>
@@ -542,6 +555,7 @@ export function GridClusterViews({
                 <button
                   type="button"
                   className={s.starJumpBtn}
+                  style={{ position: 'relative', zIndex: 2 }}
                   onClick={(e) => {
                     e.stopPropagation();
                     onFocusInStarfield(members[0]?.id);

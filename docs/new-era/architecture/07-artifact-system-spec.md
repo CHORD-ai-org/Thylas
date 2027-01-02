@@ -249,68 +249,14 @@ export type CanonicalArtifact = {
 
 ---
 
-## Part IV · 具体分波次执行方案（Wave A1 → A5）
+## Part IV · 执行路线总览（详细手册见独立执行计划）
 
-每波均设硬过关门禁（`tsc` + `eslint` + `vitest`），每波可独立提交验收。
+> **文件级改动清单、HTTP 端点、PowerShell 验证命令、可勾选 Todo 与最终 Done Definition 已单独收口至权威执行手册：[`08-artifact-mvp-execution-plan.md`](08-artifact-mvp-execution-plan.md)。**
 
-### Wave A1 · 共享契约与纯算法模块（~35 min）
-- **新增 / 修改**：
-  - `src/lib/artifacts.ts`（新建）：导出四维 Taxonomy 常量与类型、核心数据契约、旧 `ArtifactKind → ArtifactClassification` 兼容映射、`verifyEvidenceSpan()`（空白归一化逐字节校验）、`assessOverlap()`（标题/Trigram 查重）、`/api/artifacts` Wire 协议与校验器；
-  - `src/lib/artifacts.test.ts`（新建）：覆盖 Taxonomy 校验、旧 `external` 迁移映射、引文核验正反例、查重与去重指纹稳定性。
-- **门禁**：`npx tsc --noEmit`、`npx eslint src/lib/artifacts*.ts`、`npx vitest run src/lib/artifacts.test.ts` 全绿。
-
-### Wave A2 · 3 个 Line 1 Artifact 组件 + `agg.artifact-pipeline`（~1.5 h）
-- **新增**：
-  - `server/components/core/artifactStore.ts`（`core.artifact-store`：强版本、状态与版本分离、前向回滚、关系边 CRUD、新鲜度检查）；
-  - `server/components/core/artifactInbox.ts`（`core.artifact-inbox`：指纹幂等暂存、查重冲突检出、审核编辑、提交回写）；
-  - `server/components/core/artifactExtractor.ts`（`core.artifact-extractor`：消费快照 + Purpose 权重、确定性轨 + 可注入 `LlmExtractFn` 轨 + 强制引文校验）；
-  - `server/aggregates/templates/artifactPipeline.ts`（`agg.artifact-pipeline`：含原子化 `artifact_pipeline.commit_candidate` Facade 与 Saga 回滚）；
-  - `server/components/core/artifacts.test.ts`（3 个组件全部跑通 `runComponentConformanceSuite` 8 条不变量 + 假引文拦截 + `CONTRADICTS` 检出 + Facade 提交与失败 Saga 回滚）。
-- **门禁**：3×8 Conformance + 管线专项单测 100% 通过，`tsc` / `eslint` 零告警。
-
-### Wave A3 · 服务端 HTTP API 与本地原子持久化（~1 h）
-- **新增 / 修改**：
-  - `server/routes/artifacts.ts`（新建）：严格 B1 鉴权（`session → workspace 成员校验 → safeSegment`），挂接基于 `createFileStateStore` 的 `ComponentRegistry + ThylasBus + AggregateManager`，暴露 REST 端点：
-    - `GET /api/artifacts?workspaceId=...&status=...&category=...`
-    - `POST /api/artifacts`（直接人工新建）
-    - `GET /api/artifacts/:id`
-    - `POST /api/artifacts/:id/versions`（追加新版本，带 `expectedRevision` 409 乐观锁）
-    - `POST /api/artifacts/:id/status`（状态跃迁，不涨版本）
-    - `POST /api/artifacts/:id/rollback`（前向回滚）
-    - `POST /api/artifacts/:id/relations`（建立/删除关系边）
-    - `POST /api/artifacts/extract`（拉取选中源快照 + 可选 Purpose 权重 → 走 `extractor` → 写入 `inbox` → 返回含 overlap 与引文校验结果的候选）
-    - `GET /api/artifacts/inbox` · `PATCH /api/artifacts/inbox/:candidateId` · `POST /api/artifacts/inbox/commit`
-  - `server/router.ts`（修改）：挂载 `ARTIFACTS_API_PATH`；
-  - `server/routes/artifacts.test.ts`（新建）：真实 HTTP 路由单测（`401/403/400/409`、冷重启持久化、提取→审核→提交→回滚全链路）。
-- **门禁**：真实 HTTP 测试全绿，零临时文件残留。
-
-### Wave A4 · 前端双模接入 + 升级 `ExtractPanel` 与 Artifacts 治理面（~1.5 h）
-- **新增 / 修改**：
-  - `src/services/artifacts/client.ts`（新建）：类型安全的 `/api/artifacts` 客户端；
-  - `src/state/artifacts.ts` & `src/state/artifactCandidates.ts`（修改）：升级为 `local | api` 双模，后端不可用时优雅保留本地原型能力，后端就绪时全走真实 API 持久化；
-  - `src/pages/chat/ExtractPanel.tsx`（修改）：
-    - 选源扩展为 **Thread 当前对话 + Notes + Workspace Files** 多选（显示源版本号）；
-    - 候选卡片展示 **主/辅语义类别徽标**、**`NEW / ENHANCE / DUPLICATE / CONTRADICTS` 关系徽章**、**原文证据高亮与核验状态（`✓ Verified` / `⚠ Unverified`）**、**`explicit` vs `inferred` 标记**与 `extractorMode` 诚实标签；
-    - 支持一键全部接受已核验项、内联改名/改类/改正文、冲突项显式确认；
-  - Artifacts 详情页（修改）：展示四维分类标签、七维度治理头（含 `authored by · applied by · authority`）、有向关系边跳转列表、版本历史 Diff 与一键前向回滚按钮。
-- **门禁**：`npm run check`、`npx eslint`、`npm test`、`npm run build` + 实机浏览器 `1440×900` Dark/Warm/Light 视觉验收。
-
-### Wave A5 · 生态闭环：Purpose 权重 + Chat `@artifact` 复用 + 新鲜度巡检（~1 h）
-- **修改**：
-  - 提取请求自动读取当前 Workspace/Project 的 `SpaceOverview`（`Purpose + Current Focus`）注入权重提示；
-  - Chat `Composer` / `InvokePalette` 的 `@artifact` 列表接入真实 `ACCEPTED` 资产（自动过滤 `deprecated / archived`，显式绑定后写入 `ContextSnapshot`）；
-  - 接入 `artifact.check_staleness`：比对 `derived_from` 源 `revision` 与当前版本，在 Artifacts 详情页诚实展示 `stale` 提示并提供“重新核对”入口；
-  - `server/artifacts.e2e.test.ts`（新建）：验证“对话 + 笔记提取 → 查重冲突 → 审定提交 → `@artifact` 跨线程引用 → 源更新后触发 `stale` 检测”全链路。
-- **门禁**：端到端测试 + 全仓 `npm run check && npm run build` 全部通过。
-
----
-
-## 执行总看板（总预估：~5.5 小时协作工时 / 约 2,600–3,500 行含单测）
-
-| 波次 | 核心产出 | 自动化过关门禁 | 状态 |
+| 波次 | 核心产出 | 预计工时 | 自动化过关门禁 |
 | --- | --- | --- | --- |
-| **Wave A1** | `src/lib/artifacts.ts` + 纯函数校验与查重 | `artifacts.test.ts` + `tsc` + `eslint` | ⬜ 待启动 |
-| **Wave A2** | 3 个 Line 1 Artifact 组件 + `agg.artifact-pipeline` | 3×8 Conformance + Facade Saga 单测 | ⬜ 待启动 |
-| **Wave A3** | `server/routes/artifacts.ts` + 本地原子落盘 | 真实 HTTP 路由与冷重启持久化单测 | ⬜ 待启动 |
-| **Wave A4** | 前端双模状态 + 升级 `ExtractPanel` 与治理详情页 | 全套单测 + Build + 浏览器 3 主题验收 | ⬜ 待启动 |
-| **Wave A5** | Purpose 权重 + Chat `@artifact` + `stale` 新鲜度闭环 | 端到端闭环集成测试 + 全仓 Build | ⬜ 待启动 |
+| **Wave A1** | `src/lib/artifacts.ts` + 纯函数校验与查重 | ~35 min | `artifacts.test.ts` + `tsc` + `eslint` |
+| **Wave A2** | 3 个 Line 1 Artifact 组件 + `agg.artifact-pipeline` | ~1.5 h | 3×8 Conformance + 假引文拦截 + Facade Saga 单测 |
+| **Wave A3** | `server/routes/artifacts.ts` + 本地原子落盘 | ~1 h | 真实 HTTP 路由（`401/403/400/409`）与冷重启持久化单测 |
+| **Wave A4** | 前端双模状态 + 升级 `ExtractPanel` 与治理详情页 | ~1.5 h | 全套单测 + Build + 浏览器 3 主题验收 |
+| **Wave A5** | Purpose 权重 + Chat `@artifact` + `stale` 新鲜度闭环 | ~1 h | 端到端闭环集成测试 + 全仓 Build |

@@ -11,7 +11,7 @@
 | **0 · 总纲、全局设计与 Move UP** | [`00-work-agent-system-and-move-up.md`](00-work-agent-system-and-move-up.md)<br>[`global-design/01-boundaries-and-case-bank.md`](global-design/01-boundaries-and-case-bank.md) | 🟡 **全局设计步骤一待审（CP-1A/B/C）** | 六元素 Work Agent System + Move UP；**步骤一已完成**：四域功能边界清单 + 8 个正/反/对抗设计样本库（`S1–S8`，对齐 12.28 Work Model 与 1.1 四人默认 Coworker 组合），待创始人 Checkpoint 审定后进入步骤二逆向推导 |
 | **0.5 · Line 1：Component–Bus–Aggregate** | [`architecture/01-component-bus-aggregate.md`](architecture/01-component-bus-aggregate.md)<br>[`architecture/02-component-spec.md`](architecture/02-component-spec.md)<br>[`architecture/03-bus-spec.md`](architecture/03-bus-spec.md)<br>[`architecture/04-aggregate-spec.md`](architecture/04-aggregate-spec.md)<br>[`architecture/05-line1-kernel-plan.md`](architecture/05-line1-kernel-plan.md) | ✅ **Line 1 设计封板 + 最小内核 W1–W4 已交付** | 3 份零依赖共享契约（`src/lib/{component,bus,aggregate}.ts`）+ 5 个内置组件 + Bus Ring 0 + 3 个核心集合体模板，**82/82 内核测试全绿**；下一步可接 W5（HTTP API / 真实 MCP / 前端 Projection UI）或切回 Line 2 |
 | **0.6 · Line 2：Coworker Memory** | [`coworkers/01-memory-survey-mining.md`](coworkers/01-memory-survey-mining.md) | 🟢 **Checkpoint 1 已锁定存档** | 已锁定 4 项核心决策（双轨 Procedural、Constraint/Feedback 双区、Component 版本锚定、一期本地混合检索），暂存待切回启动 Stage 2 |
-| **0.7 · Artifact 系统与提取管线** | [`architecture/06-artifact-taxonomy.md`](architecture/06-artifact-taxonomy.md)<br>[`architecture/07-artifact-system-spec.md`](architecture/07-artifact-system-spec.md) | 🟢 **Taxonomy v2.0 + 设计与执行计划已封板** | 四维正交 Taxonomy（8 语义类 × 6 分面 × 来源/认识论 × 8 关系边）+ 基于 Line 1 的 3 组件/1 集合体方案 + Wave A1→A5 文件级 MVP 执行计划 |
+| **0.7 · Artifact 系统与提取管线** | [`architecture/06-artifact-taxonomy.md`](architecture/06-artifact-taxonomy.md)<br>[`architecture/07-artifact-system-spec.md`](architecture/07-artifact-system-spec.md)<br>[`architecture/08-artifact-mvp-execution-plan.md`](architecture/08-artifact-mvp-execution-plan.md) | 🟢 **Taxonomy + 设计规范 + 独立执行手册已齐** | 四维正交 Taxonomy v2.0 + 3 组件/1 集合体系统设计规范 + 独立 Wave A1→A5 文件级执行与验收手册 |
 | **1 · 对话系统 MVP** | [`chat-mvp/MVP-BOUNDARY-SPEC.md`](chat-mvp/MVP-BOUNDARY-SPEC.md)<br>[`chat-mvp/MVP-DESIGN.md`](chat-mvp/MVP-DESIGN.md)<br>[`chat-mvp/plans/INDEX.md`](chat-mvp/plans/INDEX.md) | 🟠 **M1 界面完成，M2 待编码** | M1 视觉已达标；M2-1 ~ M2-4（契约/字节级上下文组装/SpaceOverview/三组消融与 G1 检查点）与 M3 已拆成可执行子计划 |
 | **2 · Coworker 系统 v2.0** | [`coworkers/SYSTEM-DESIGN.md`](coworkers/SYSTEM-DESIGN.md)<br>[`coworkers/DETAIL-UI-DESIGN.md`](coworkers/DETAIL-UI-DESIGN.md)<br>[`coworkers/AVATAR-VISUAL-SYSTEM.md`](coworkers/AVATAR-VISUAL-SYSTEM.md) | 🟢 **设计 100% · UI/头像已落地 · 运行时待建** | Living Desk + 3 镜头 UI、双层头像生成管线（v3.0）已上线验收；v2.0 后台运行时 / 记忆 / 真实组件操作层待排期 |
 | **3 · 真实连接器底座** | [`connectors/CONNECTOR-FOUNDATION.md`](connectors/CONNECTOR-FOUNDATION.md) | ✅ **M0–M2 已交付** | 通用 AES-256-GCM 加密存储 + OAuth 2.0 PKCE 底座 + Google Calendar 只读连接器已上线并通过 19 个单测与实机验收；可直接泛化接入 GitHub / Drive / Notion / Linear |
@@ -34,7 +34,8 @@ docs/new-era/
 │   ├── 04-aggregate-spec.md                  ← Aggregate 统一设计规范 v1.0（动态装配 · Work Model 映射 · 优雅降级）
 │   ├── 05-line1-kernel-plan.md               ← Line 1 最小可运行内核（W1 → W4）执行计划与验收看板
 │   ├── 06-artifact-taxonomy.md               ← Artifact 四维正交 Taxonomy 规范 v2.0（8 语义类 · 6 分面 · 8 关系边）
-│   └── 07-artifact-system-spec.md            ← Artifact 系统设计方案、MVP 技术路径与 Wave A1→A5 执行计划
+│   ├── 07-artifact-system-spec.md            ← Artifact 系统架构设计方案与 MVP 技术路径
+│   └── 08-artifact-mvp-execution-plan.md     ← Artifact MVP 独立执行计划与验收手册（Wave A1 → A5）
 ├── chat-mvp/                                 ← 对话系统 MVP 边界、架构与 M1–M3 执行计划
 │   ├── MVP-BOUNDARY-SPEC.md
 │   ├── MVP-DESIGN.md

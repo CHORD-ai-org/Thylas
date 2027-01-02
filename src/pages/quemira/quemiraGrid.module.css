@@ -592,6 +592,31 @@
   color: rgba(226, 194, 156, 0.76);
 }
 
+.tone4 {
+  background:
+    radial-gradient(ellipse 90% 90% at 50% 42%, rgba(56, 189, 248, 0.16), transparent 72%),
+    #0e151d;
+  color: rgba(125, 211, 252, 0.78);
+}
+
+.cardStretchTitle {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font-size: 14.5px;
+  font-weight: 550;
+  color: #f3f5fc;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.cardStretchTitle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .tone3 {
   background:
     radial-gradient(ellipse 90% 90% at 50% 42%, rgba(132, 108, 186, 0.18), transparent 72%),
@@ -658,7 +683,7 @@
 .clusterCardDesc {
   font-size: 12px;
   line-height: 1.5;
-  color: rgba(192, 202, 228, 0.65);
+  color: rgba(202, 212, 238, 0.74);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1145,7 +1170,12 @@
   gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  padding-bottom: 4px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.hStrip::-webkit-scrollbar {
+  display: none;
 }
 
 .hStripCard {
